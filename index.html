@@ -156,6 +156,15 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .atune .notes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .atune .notes button[aria-pressed=true]{background:#0e5f8f;border-color:var(--sky);box-shadow:0 0 8px #1ec8ff88}
 .atune .notes button[aria-pressed=false]{opacity:.4}
+/* Auto Tune แบบ BandLab: สีแดง */
+.atune.bl{--bg:#1d0709;--line:#8a2530;--sky:#ff5a66;--text:#ffecee;background:#120203cc}
+.atune.bl>div{background:linear-gradient(160deg,#4a0d14,#170406);border-color:var(--sky);box-shadow:0 0 24px #ff2e4066}
+.atune.bl h3{text-shadow:0 0 10px #ff2e40}
+.atune.bl button:hover,.atune.bl button:focus-visible,.atune.bl select:focus-visible{box-shadow:0 0 10px #ff2e4088}
+.atune.bl .fx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.atune.bl .fx button[aria-pressed=true]{background:#d81f31;border-color:#ff9aa2}
+.atune.bl input[type=range]{width:100%;accent-color:#ff2e40;height:32px}
+.strip.tuned.bl>b::after{color:#ff5a66}
 </style>
 </head>
 <body>
@@ -1076,8 +1085,8 @@ function tuneWorklet(){
       this.P=sampleRate/f;
       const m=69+12*Math.log2(f/(p.ref??440)),steps={Chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],Major:[0,2,4,5,7,9,11],Minor:[0,2,3,5,7,8,10]}[p.scale];
       if(this.avg===null||Math.abs(m-this.avg)>.8)this.avg=m;else this.avg+=(m-this.avg)*(1-Math.exp(-dt/.12));
-      const ok=n=>steps.includes((n-p.key+120)%12)&&!p.off?.includes((n+120)%12);
-      let best=null;for(let n=Math.floor(m)-3;n<=m+3;n++)if(ok(n)&&(best===null||Math.abs(n-this.avg)<Math.abs(best-this.avg)))best=n;
+      const ok=n=>(p.robot?(n-p.key+120)%12===0:steps.includes((n-p.key+120)%12))&&!p.off?.includes((n+120)%12);
+      let best=null;for(let n=Math.floor(m)-(p.robot?7:3);n<=m+(p.robot?7:3);n++)if(ok(n)&&(best===null||Math.abs(n-this.avg)<Math.abs(best-this.avg)))best=n;
       // ต้องใกล้โน้ตใหม่ชัดเจนจึงเปลี่ยน กันเสียงสั่นระหว่างสองโน้ต
       if(best===null)best=this.avg;
       if(this.note!==null&&ok(this.note)&&Math.abs(this.note-this.avg)-Math.abs(best-this.avg)<.15)best=this.note;
@@ -1087,7 +1096,9 @@ function tuneWorklet(){
       const tau=(p.speed+(this.held>.15?p.human*4:0))/1000;
       this.cur+=(diff-this.cur)*(tau?1-Math.exp(-dt/tau):1);
       const shift=this.cur-(m-this.avg)*(1-(p.vib??50)/100);
-      this.ratio=2**((shift+(p.trans||0))/12);
+      let up=0;
+      if(p.harm){const root=Math.round(best);let n=root;for(let c=0;c<p.harm&&n<root+24;){n++;if(steps.includes((n-p.key+120)%12))c++}up=n-root}
+      this.ratio=2**((shift+up+(p.trans||0))/12);
       this.port.postMessage?.([m,m+shift+(p.trans||0)]);
     }
     // PSOLA: ตัดเสียงทีละคาบแล้ววางใหม่ตามคาบเป้าหมาย โทนเสียง (formant) ของคนร้องไม่เพี้ยน
@@ -1125,7 +1136,13 @@ function tuneWorklet(){
 }
 const RANGES={'Soprano':[220,1100],'Alto / Tenor':[120,700],'Low Male':[70,350],'Instrument':[60,1100]};
 const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const tuneParams=t=>({...t,range:RANGES[t.input]});
+// แบบ BandLab: ปรับแค่ Level กับเอฟเฟกต์ ค่าของแบบเดิมเก็บไว้ไม่ถูกแก้
+const BL_FX={classic:['Classic',[]],duet:['Duet',[2]],harmony:['Big Harmony',[2,4]],robot:['Robot',[]]};
+function tuneParams(t){
+  if(t.style!=='bl')return {...t,range:RANGES[t.input]};
+  const rest=100-(t.level??70), robot=t.fx==='robot';
+  return {input:t.input,range:RANGES[t.input],key:t.key,scale:t.scale,robot,speed:robot?0:rest*1.2,flex:robot?0:rest,human:0,vib:robot?0:rest,trans:0,ref:440,track:50,off:[]};
+}
 const tuneLoads=new WeakMap();
 function loadTune(ctx){
   if(!tuneLoads.has(ctx)){
@@ -1137,23 +1154,32 @@ function loadTune(ctx){
 function routeTune(c,t){
   const ctx=c.input.context;
   if(t?.on&&!ctx.tuneReady){loadTune(ctx).then(applyMix,()=>say('อุปกรณ์นี้เปิด Auto Tune ไม่ได้'));return}
-  if(t?.on){
-    if(c.tune)c.tune.port.postMessage(tuneParams(t));
-    else{
-      c.tune=new AudioWorkletNode(ctx,'tune',{outputChannelCount:[2],processorOptions:tuneParams(t)});
-      c.input.disconnect();c.input.connect(c.tune).connect(c.pan);
-      const hist=c.hist=[];c.tune.port.onmessage=e=>{hist.push(e.data);if(hist.length>240)hist.shift()};
-    }
-  }else if(c.tune){c.input.disconnect();c.tune.disconnect();c.tune=null;c.input.connect(c.pan)}
+  const voices=t?.on&&t.style==='bl'?BL_FX[t.fx||'classic'][1]:[];
+  if(c.tune&&(!t?.on||voices.length!==c.harm.length)){
+    c.input.disconnect();c.tune.disconnect();c.harm.forEach(h=>{h.node.disconnect();h.gain.disconnect()});
+    c.tune=null;c.input.connect(c.pan);
+  }
+  if(!t?.on)return;
+  const params=tuneParams(t);
+  if(c.tune){c.tune.port.postMessage(params);c.harm.forEach((h,i)=>h.node.port.postMessage({...params,harm:voices[i]}));return}
+  const node=o=>new AudioWorkletNode(ctx,'tune',{outputChannelCount:[2],processorOptions:o});
+  c.tune=node(params);c.input.disconnect();c.input.connect(c.tune).connect(c.pan);
+  c.harm=voices.map(harm=>{
+    const h={node:node({...params,harm}),gain:ctx.createGain()};h.gain.gain.value=.5;
+    c.input.connect(h.node).connect(h.gain).connect(c.pan);return h;
+  });
+  const hist=c.hist=[];c.tune.port.onmessage=e=>{hist.push(e.data);if(hist.length>240)hist.shift()};
 }
 const closeTune=()=>document.querySelector('.atune')?.remove();
-function openTune(k){
+function openTune(k,style='classic'){
   closeTune();
   if(!mixOf(k).tune){
     const [key,mode]=ed.key.split(' ');
     commit();setMix(k,{tune:{on:true,input:'Alto / Tenor',key:NOTES.indexOf(key),scale:mode,speed:20,flex:0,human:0}});save();
   }
+  if((mixOf(k).tune.style||'classic')!==style){commit();setMix(k,{tune:{...mixOf(k).tune,style,on:true}});save()}
   setMix(k,{tune:{vib:50,trans:0,ref:440,track:50,off:[],...mixOf(k).tune}});
+  if(style==='bl')return openTuneBL(k);
   const box=document.createElement('div'),me=ed;box.className='atune';
   box.innerHTML='<div role="dialog" aria-label="AUTO TUNE MIX ZXYN T DAW"><h3>AUTO TUNE MIX ZXYN T DAW, Insert '+k+'</h3></div>';
   const body=box.firstChild;
@@ -1208,11 +1234,39 @@ function openTune(k){
   box.onclick=e=>{if(e.target===box)closeTune()};
   document.body.append(box);
 }
+function openTuneBL(k){
+  const box=document.createElement('div'),me=ed;box.className='atune bl';
+  box.innerHTML='<div role="dialog" aria-label="Auto Tune แบบ BandLab"><h3>Auto Tune แบบ BandLab, Insert '+k+'</h3></div>';
+  const body=box.firstChild, now=()=>mixOf(k).tune;
+  const set=c=>{if(ed!==me||!now())return closeTune();setMix(k,{tune:{...now(),...c}});save()};
+  const fx=document.createElement('div');fx.className='fx';
+  const mark=()=>[...fx.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.fx===(now()?.fx||'classic')));
+  for(const [id,[name]] of Object.entries(BL_FX)){const b=btn(name,null,()=>{commit();set({fx:id,on:true});mark();power()});b.dataset.fx=id;fx.append(b)}
+  const level=document.createElement('label'),out=document.createElement('output'),range=document.createElement('input');
+  Object.assign(range,{type:'range',min:0,max:100,value:now().level??70});
+  const show=()=>out.textContent='Level '+range.value+'%';
+  range.onpointerdown=()=>commit();range.onkeydown=()=>commit();range.oninput=()=>{show();set({level:+range.value})};
+  level.append(out,range);show();body.append(fx,level);
+  const select=(name,id,list)=>{const l=document.createElement('label'),el=document.createElement('select');list.forEach(([t,v])=>el.add(new Option(t,v)));el.value=now()[id];
+    el.onchange=()=>{commit();set({[id]:id==='key'?+el.value:el.value})};l.append(name,el);body.append(l)};
+  select('Key','key',NOTES.map((x,i)=>[x,i]));
+  select('Scale','scale',['Major','Minor','Chromatic'].map(x=>[x,x]));
+  select('ชนิดเสียง','input',Object.keys(RANGES).map(x=>[x,x]));
+  const toggle=btn('',null,()=>{commit();set({on:!now().on});power()});
+  const power=()=>toggle.textContent=now()?.on?'เปิดอยู่':'ปิดอยู่ (bypass)';
+  body.append(toggle,btn('ถอดออก',null,()=>{commit();setMix(k,{tune:null});save();closeTune()}),btn('ปิดหน้าต่าง',null,closeTune));
+  mark();power();
+  box.onclick=e=>{if(e.target===box)closeTune()};
+  document.body.append(box);
+}
 function tuneMenu(k,x,y){
   if(!ed)return;
   closeTrackMenu();
   const m=document.createElement('div');m.className='tmenu';
-  m.append(btn(mixOf(k).tune?'เปิดหน้า AUTO TUNE MIX ZXYN T DAW':'ใส่ AUTO TUNE MIX ZXYN T DAW (Insert '+k+')',null,()=>{closeTrackMenu();openTune(k)}));
+  const has=style=>mixOf(k).tune&&(mixOf(k).tune.style||'classic')===style;
+  const item=(name,style)=>btn((has(style)?'เปิดหน้า ':'ใส่ ')+name+(has(style)?'':' (Insert '+k+')'),null,()=>{closeTrackMenu();openTune(k,style)});
+  const red=item('Auto Tune แบบ BandLab','bl');red.style.color='#ff5a66';
+  m.append(item('AUTO TUNE MIX ZXYN T DAW','classic'),red);
   document.body.append(m);
   m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
@@ -1257,7 +1311,7 @@ const stripName=k=>k?'Insert '+k:'Master';
 const panText=p=>p?(p<0?'ซ้าย ':'ขวา ')+Math.abs(p)+'%':'กลาง';
 function drawStrip(k){
   const el=$('strips').children[k], m=mixOf(k);
-  el.classList.toggle('tuned',!!m.tune?.on);
+  el.classList.toggle('tuned',!!m.tune?.on);el.classList.toggle('bl',m.tune?.style==='bl');
   const fader=el.querySelector('.fader'), knob=el.querySelector('.knob'), led=el.querySelector('.led');
   fader.style.setProperty('--v',m.v/VMAX);knob.style.setProperty('--r',m.p*1.35+'deg');
   const off=m.off||(k>0&&!!track(k)?.mute);
