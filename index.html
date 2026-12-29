@@ -6,13 +6,13 @@
 <title>ZXYNT DAW UNIT</title>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#07142e;--panel:#0e2350;--line:#22458c;--blue:#2f7bff;--sky:#66d4ff;--text:#eaf4ff;--dim:#93aed8;--bad:#ff8f9c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#2b3135;--panel:#3d454a;--line:#5b666d;--blue:#ff9f33;--sky:#ffb660;--text:#eef1f2;--dim:#b9c3c8;--bad:#ff8f9c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--text);font:16px/1.5 "Chakra Petch",sans-serif;min-height:100vh}
 [hidden]{display:none!important}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:10px 16px}
-button.go{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.go{background:var(--blue);border-color:var(--blue);color:#1c1f21;font-weight:600}
 :focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 .logo{font-weight:700;font-size:1.25rem;letter-spacing:.04em}
@@ -39,7 +39,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .bar button,.bar input,.bar select{height:38px;padding:0 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font:inherit;color:inherit}
 .bar input{width:64px}
 .bar label{display:flex;align-items:center;gap:4px;font-size:.8rem}
-.bar [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.bar [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#1c1f21}
 #pos{font-variant-numeric:tabular-nums;color:var(--sky);min-width:4.5em}
 #scroll{flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}
 #grid{position:relative;--head:112px}
@@ -47,11 +47,11 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .head{position:sticky;left:0;z-index:3;width:var(--head);flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.8rem;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:context-menu}
 .head span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .meter{width:6px;height:34px;flex:none;background:var(--bg);display:flex;align-items:flex-end}
-.meter i{display:block;width:100%;height:0;background:var(--sky)}
-.lane{position:relative;flex:none;width:calc(var(--beat)*var(--beats));border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,#3b63ad 0 1px,transparent 1px calc(var(--beat)*4)),repeating-linear-gradient(90deg,#1d3c7a 0 1px,transparent 1px var(--beat)),repeating-linear-gradient(90deg,#122a5a 0 1px,transparent 1px calc(var(--beat)*var(--sub)))}
+.meter i{display:block;width:100%;height:0;background:#8fe36b}
+.lane{position:relative;flex:none;width:calc(var(--beat)*var(--beats));border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,#7b888f 0 1px,transparent 1px calc(var(--beat)*4)),repeating-linear-gradient(90deg,#475157 0 1px,transparent 1px var(--beat)),repeating-linear-gradient(90deg,#353d42 0 1px,transparent 1px calc(var(--beat)*var(--sub)))}
 .muted .head span,.muted .clip{opacity:.35}
 .muted .head span::before{content:"M ";color:var(--bad)}
-.clip{position:absolute;top:3px;bottom:3px;background:#17407f;border:1px solid var(--sky);border-radius:4px;overflow:hidden;font-size:.65rem;padding:0 3px;white-space:nowrap}
+.clip{position:absolute;top:3px;bottom:3px;background:#56706a;border:1px solid #a9d6c0;border-radius:4px;overflow:hidden;font-size:.65rem;padding:0 3px;white-space:nowrap}
 .clip canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.6}
 #ruler{position:sticky;top:0;z-index:4;height:44px}
 #ruler .head{z-index:5;cursor:default}
@@ -68,7 +68,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #rec{color:#ff4d5e;border-color:#ff4d5e;font-weight:700}
 #rec[aria-pressed=true]{background:#e0243a;border-color:#e0243a;color:#fff}
 .bar button:disabled{opacity:.4}
-.sel .head{box-shadow:inset 3px 0 0 var(--sky);background:#17356e}
+.sel .head{box-shadow:inset 3px 0 0 var(--sky);background:#545f66}
 .clip.live{background:#8c1f33;border-color:#ff4d5e}
 /* กันกรอบเลือกข้อความสีฟ้าตอนลากหรือกดค้าง (iPad / มือถือ) */
 #Edit,#Edit *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -142,6 +142,8 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   </div>
   <div><button id="setClose">ปิด</button></div>
 </dialog>
+
+<dialog id="micAsk"><p id="askText"></p><div><button id="askNo">ยกเลิก</button><button class="go" id="askYes">อนุญาต</button></div></dialog>
 
 <dialog id="exp"><p>ดาวน์โหลดเป็นไฟล์เสียง</p><p><small id="expMsg" role="status"></small></p><div><button id="expNo">ปิด</button><button class="go" id="wav">WAV</button><button class="go" id="mp3">MP3</button></div></dialog>
 
@@ -411,7 +413,7 @@ function drawTrack(i){
   if(buf){
     const cv=document.createElement('canvas');cv.width=1000;cv.height=36;
     const x=cv.getContext('2d'), d=buf.getChannelData(0), size=d.length/1000;
-    x.fillStyle='#66d4ff';
+    x.fillStyle='#d5f3e2';
     for(let k=0;k<1000;k++){
       let max=0;
       for(let j=Math.floor(k*size);j<(k+1)*size;j+=8)max=Math.max(max,Math.abs(d[j]||0));
@@ -624,9 +626,27 @@ function dragHead(el){
 
 // ---------- อัดเสียง ----------
 let rec=null, arming=false;
+let micOk=false;
 async function toggleRec(){
   if(!ed||arming)return;
   if(rec)return stopBack();
+  arming=true;
+  let state;
+  try{state=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}
+  arming=false;
+  // อนุญาตแล้ว (จากครั้งก่อนหรือจากตั้งค่า) อัดได้ทันที
+  if(state==='granted'||(micOk&&state!=='denied'))return record();
+  askMic();
+}
+function askMic(message){
+  $('askText').textContent=message||'ต้องอนุญาตใช้ไมโครโฟนก่อนอัดเสียง';
+  $('askYes').textContent=message?'ลองอีกครั้ง':'อนุญาต';
+  if(!$('micAsk').open)$('micAsk').showModal();
+}
+$('askNo').onclick=()=>$('micAsk').close();
+$('askYes').onclick=()=>{$('micAsk').close();record()};
+async function record(){
+  if(!ed||arming||rec)return;
   const me=ed;
   // ใช้ track ที่เลือก ถ้ามีเสียงอยู่แล้วจะข้ามไป track ว่างถัดไป
   let n=me.sel||1;
@@ -636,6 +656,7 @@ async function toggleRec(){
   let stream;
   try{
     stream=await navigator.mediaDevices.getUserMedia(micOptions());
+    micOk=true;
     if(ed!==me){stream.getTracks().forEach(t=>t.stop());return}
     stopPlay();
     const media=new MediaRecorder(stream), chunks=[];
@@ -655,7 +676,7 @@ async function toggleRec(){
     $('rec').setAttribute('aria-pressed',true);$('rec').textContent='■ หยุดอัด';say('กำลังอัดลง track '+n);
   }catch(e){
     stream?.getTracks().forEach(t=>t.stop());
-    say(micError(e));
+    micOk=false;say(micError(e));if(ed===me)askMic(micError(e));
   }finally{arming=false}
 }
 function drawLive(){$('live').style.width='calc(var(--beat)*'+Math.max(0,position()-rec.start)+')'}
@@ -709,7 +730,7 @@ async function listDevices(){
 async function allowMic(){
   try{
     const stream=await navigator.mediaDevices.getUserMedia(micOptions());
-    stream.getTracks().forEach(t=>t.stop());
+    micOk=true;stream.getTracks().forEach(t=>t.stop());
     await listDevices();
     $('micState').textContent='ไมโครโฟน: อนุญาตแล้ว';$('micAllow').hidden=true;
   }catch(e){$('micState').textContent=micError(e)}
