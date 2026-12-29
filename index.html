@@ -109,6 +109,17 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;padding:8px;max-width:180px}
 .tmenu .swatches button{width:36px;height:36px;border:1px solid var(--line);border-radius:6px;text-align:center}
 .tmenu .swatches button[aria-pressed=true]{border:3px solid #fff}
+/* ปุ่มเปิด/ปิด (จุดเขียว) */
+.head{padding-right:16px}
+.head .on{position:absolute;right:2px;bottom:2px;width:13px;height:13px;padding:0;border:2px solid #22272a;border-radius:50%;background:#5b666d}
+.head .on::before,.strip .led::before{content:"";position:absolute;inset:-6px}
+.head .on[aria-pressed=true],.strip .led[aria-pressed=true]{background:#8fe36b}
+.strip .led{position:relative;width:11px;height:11px;padding:0;border:0;background:#5b666d}
+.strip .knob{position:relative;cursor:grab;touch-action:none;transform:rotate(var(--r,0deg))}
+.knob::before{content:"";position:absolute;inset:-5px}
+.strip .fader{width:32px;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--bg),var(--bg)) center/4px 100% no-repeat}
+.strip .fader::after{left:7px;top:calc((1 - var(--v,.8))*(100% - 22px))}
+#tip{position:fixed;z-index:10;transform:translate(-50%,-100%);padding:3px 9px;background:#15191b;border:1px solid var(--sky);border-radius:6px;font-size:.85rem;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -156,6 +167,8 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   </div>
   <input id="file" type="file" multiple accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.aif,.aiff,.aifc,.caf,.wma,.amr,.ape,.alac,.ac3,.mka,.mid3,.au,.wv,.webm,.mp4,.mov,.3gp" hidden>
 </section>
+
+<div id="tip" role="status" hidden></div>
 
 <dialog id="ren"><form method="dialog"><label>ชื่อ track<input id="renName" maxlength="40" autocomplete="off"></label><div><button value="" formnovalidate type="button" id="renNo">ยกเลิก</button><button class="go" value="ok">ตกลง</button></div></form></dialog>
 
@@ -274,14 +287,21 @@ async function renderProject(p){
     const data=await audioDb('get',akey(p.id,t.aid??t.n));
     if(!data)throw new Error('ไม่มีไฟล์เสียงในเครื่องนี้');
     const buf=await dec.decodeAudioData(data);
-    for(const q of parts(t))clips.push({buf,start:q.start*spb,off:q.off||0,dur:partDur(q,buf)});
+    for(const q of parts(t))clips.push({n:t.n,buf,start:q.start*spb,off:q.off||0,dur:partDur(q,buf)});
   }
   // ไม่มีเสียง: ได้ไฟล์เงียบ 2 วินาที
   const len=clips.length?Math.max(...clips.map(c=>c.start+c.dur)):2;
   const ctx=new OfflineAudioContext(2,Math.ceil(len*RATE),RATE);
+  const main=makeStrip(ctx,ctx.destination), inserts=new Map();
+  setStrip(main,p.mix?.[0]);
   for(const c of clips){
+    let to=main;
+    if(c.n<=INSERTS){
+      to=inserts.get(c.n);
+      if(!to){inserts.set(c.n,to=makeStrip(ctx,main.input));setStrip(to,p.mix?.[c.n])}
+    }
     const src=ctx.createBufferSource();
-    src.buffer=c.buf;src.connect(ctx.destination);src.start(c.start,c.off,c.dur);
+    src.buffer=c.buf;src.connect(to.input);src.start(c.start,c.off,c.dur);
   }
   return {audio:await ctx.startRendering(),silent:!clips.length};
 }
@@ -361,7 +381,7 @@ const audio=()=>{
   if(ac.state!=='running')ac.resume();return ac;
 };
 const track=n=>ed.tracks.find(t=>t.n===n);
-const save=(me=ed)=>col().doc(me.id).update({tracks:me.tracks,bpm:me.bpm,key:me.key}).catch(e=>{fail();throw e});
+const save=(me=ed)=>col().doc(me.id).update({tracks:me.tracks,bpm:me.bpm,key:me.key,mix:me.mix}).catch(e=>{fail();throw e});
 // ชิ้นเสียงใน track (ตัดแบ่งแล้วมีหลายชิ้นจากไฟล์เดียวกัน) เลือกด้วยคีย์ "track:ลำดับ"
 const parts=t=>t?.file?t.parts||[{start:t.start||0,off:0}]:[];
 const partDur=(p,buf)=>Math.max(0,Math.min(p.dur??Infinity,buf.duration-(p.off||0)));
@@ -435,9 +455,9 @@ async function loadAudio(){
 }
 
 // ย้อนกลับ / ทำซ้ำ
-const snapshot=()=>JSON.stringify({tracks:ed.tracks,bpm:ed.bpm,key:ed.key});
+const snapshot=()=>JSON.stringify({tracks:ed.tracks,bpm:ed.bpm,key:ed.key,mix:ed.mix});
 function commit(me=ed){
-  me.past.push(JSON.stringify({tracks:me.tracks,bpm:me.bpm,key:me.key}));
+  me.past.push(JSON.stringify({tracks:me.tracks,bpm:me.bpm,key:me.key,mix:me.mix}));
   if(me.past.length>50)me.past.shift();
   me.future=[];historyButtons();
 }
@@ -445,7 +465,7 @@ function historyButtons(){$('undo').disabled=!ed?.past.length;$('redo').disabled
 function travel(from,to){
   if(!ed||rec||!ed[from].length)return;
   const state=JSON.parse(ed[from].pop());ed[to].push(snapshot());
-  restart(()=>{Object.assign(ed,state);$('bpm').value=ed.bpm;$('key').value=ed.key;build()});
+  restart(()=>{Object.assign(ed,state);$('bpm').value=ed.bpm;$('key').value=ed.key;build();drawMix();applyMix()});
   historyButtons();save();loadAudio();
 }
 $('undo').onclick=()=>travel('past','future');
@@ -456,9 +476,9 @@ for(const m of ['Major','Minor'])for(const k of ['C','C#','D','D#','E','F','F#',
 function showEditor(p){
   if(ed&&ed.id===p.id)return;
   leaveEditor();
-  const me=ed={id:p.id,bpm:p.bpm||120,key:p.key||'C Major',tracks:(p.tracks||[]).map(t=>({...t})),cache:new Map(),past:[],future:[],sel:0,beat:0,picked:new Set()};
+  const me=ed={id:p.id,bpm:p.bpm||120,key:p.key||'C Major',tracks:(p.tracks||[]).map(t=>({...t})),mix:JSON.parse(JSON.stringify(p.mix||{})),cache:new Map(),past:[],future:[],sel:0,beat:0,picked:new Set()};
   $('bpm').value=ed.bpm;$('key').value=ed.key;say('');
-  build();historyButtons();$('scroll').scrollTo(0,0);
+  build();drawMix();applyMix();historyButtons();$('scroll').scrollTo(0,0);
   loadAudio();
 }
 function leaveEditor(){if(!ed)return;stopPlay();closeTrackMenu();ed=null}
@@ -489,17 +509,18 @@ function build(){
   const g=$('grid');g.textContent='';
   const row=(id,label)=>{
     const r=document.createElement('div');r.className='row';r.id=id;
-    r.innerHTML='<div class="head"><div class="meter"><i></i></div><span></span></div><div class="lane"></div>';
+    r.innerHTML='<div class="head"><div class="meter"><i></i></div><span></span><button class="on"></button></div><div class="lane"></div>';
     r.querySelector('span').textContent=label;g.append(r);return r;
   };
-  const ruler=row('ruler','Bar / เวลา');ruler.querySelector('.meter').remove();
+  const ruler=row('ruler','Bar / เวลา');ruler.querySelector('.meter').remove();ruler.querySelector('.on').remove();
   dragHead(ruler.lastChild);
-  for(let i=1;i<=TRACKS;i++){const r=row('t'+i,'Track '+i);bindMenu(r.firstChild,i);r.firstChild.onclick=()=>selectTrack(i);r.classList.toggle('sel',ed.sel===i);r.firstChild.tabIndex=0;drawTrack(i)}
+  for(let i=1;i<=TRACKS;i++){const r=row('t'+i,'Track '+i);bindMenu(r.firstChild,i);bindDot(r.querySelector('.on'),i);r.firstChild.onclick=()=>selectTrack(i);r.classList.toggle('sel',ed.sel===i);r.firstChild.tabIndex=0;drawTrack(i)}
   const h=document.createElement('div'), grab=document.createElement('div');h.id='playhead';grab.id='grab';h.append(grab);g.append(h);dragHead(grab);layout();
 }
 function drawTrack(i){
   const r=$('t'+i), t=track(i), lane=r.lastChild;
   r.classList.toggle('muted',!!t?.mute);lane.textContent='';
+  const dot=r.querySelector('.on');dot.setAttribute('aria-pressed',!t?.mute);dot.setAttribute('aria-label',(t?.mute?'เปิด':'ปิด')+' track '+i);
   r.querySelector('span').textContent=t?.name||t?.file||'Track '+i;
   r.classList.toggle('colored',!!t?.color);r.style.setProperty('--tc',t?.color||'');
   if(!t?.file)return;
@@ -517,6 +538,11 @@ function drawTrack(i){
   paintSoon();
 }
 
+// จุดเขียว: เปิด/ปิด track โดยไม่ไปเลือก track หรือเปิดเมนู
+function bindDot(b,i){
+  b.onpointerdown=e=>{e.stopPropagation();closeTrackMenu()};
+  b.onclick=e=>{e.stopPropagation();b.blur();toggleMute(i)};
+}
 // เมนู track: คลิกขวาหรือกดค้าง
 function closeTrackMenu(){document.querySelector('.tmenu')?.remove()}
 function bindMenu(el,i){
@@ -807,11 +833,100 @@ function drawScope(){
   const db=20*Math.log10(peak||1e-9);
   $('strips').querySelector('.master .meter i').style.height=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
 }
-// Mixer แบบ FL (ยังเป็นหน้าตาอย่างเดียว)
-for(let i=0;i<=24;i++){
+// Mixer: track 1–24 ออกที่ Insert 1–24 แล้วรวมที่ Master (track 25 ขึ้นไปเข้า Master ตรง)
+const INSERTS=24, VMAX=125;
+const mixOf=k=>({v:100,p:0,off:false,...ed?.mix[k]});
+function makeStrip(ctx,dest){
+  const input=ctx.createGain(), pan=ctx.createStereoPanner();
+  // บังคับเป็นสเตอริโอ เสียงโมโนจึงไม่เบาลงตอนแพนอยู่ตรงกลาง
+  input.channelCount=2;input.channelCountMode='explicit';
+  input.connect(pan);pan.connect(dest);
+  return {input,pan};
+}
+function setStrip(c,m){
+  c.input.gain.value=m?.off?0:(m?.v??100)/100;
+  c.pan.pan.value=(m?.p??0)/100;
+}
+const chains=new Map();
+function chain(k){
+  let c=chains.get(k);
+  if(!c){
+    let an=null, dest;
+    if(k){an=ac.createAnalyser();an.fftSize=1024;an.connect(chain(0).input);dest=an}else dest=bus();
+    c={...makeStrip(ac,dest),an,data:new Float32Array(1024)};
+    chains.set(k,c);setStrip(c,mixOf(k));
+  }
+  return c;
+}
+function applyMix(){for(const [k,c] of chains)setStrip(c,mixOf(k))}
+const stripName=k=>k?'Insert '+k:'Master';
+const panText=p=>p?(p<0?'ซ้าย ':'ขวา ')+Math.abs(p)+'%':'กลาง';
+function drawStrip(k){
+  const el=$('strips').children[k], m=mixOf(k);
+  const fader=el.querySelector('.fader'), knob=el.querySelector('.knob'), led=el.querySelector('.led');
+  fader.style.setProperty('--v',m.v/VMAX);knob.style.setProperty('--r',m.p*1.35+'deg');
+  led.setAttribute('aria-pressed',!m.off);led.setAttribute('aria-label',(m.off?'เปิด ':'ปิด ')+stripName(k));
+  fader.setAttribute('aria-valuenow',m.v);fader.setAttribute('aria-valuetext',m.v+'%');
+  knob.setAttribute('aria-valuenow',m.p);knob.setAttribute('aria-valuetext',panText(m.p));
+}
+function drawMix(){for(let k=0;k<=INSERTS;k++)drawStrip(k)}
+function setMix(k,change){
+  ed.mix[k]={...mixOf(k),...change};
+  const c=chains.get(k);if(c)setStrip(c,ed.mix[k]);
+  drawStrip(k);
+}
+function showTip(el,text){
+  const t=$('tip'), r=el.getBoundingClientRect();
+  t.textContent=text;t.hidden=false;
+  const half=t.offsetWidth/2;
+  t.style.left=Math.max(half+4,Math.min(r.left+r.width/2,innerWidth-half-4))+'px';
+  t.style.top=Math.max(t.offsetHeight+4,r.top-8)+'px';
+}
+// ลากปรับค่า (เมาส์หรือนิ้ว) ดับเบิลคลิกเพื่อกลับค่าเริ่มต้น
+function bindControl(el,k,key){
+  const vol=key==='v';
+  let drag=null;
+  const text=()=>stripName(k)+' '+(vol?'ระดับเสียง '+mixOf(k).v+'%':'แพน '+panText(mixOf(k).p));
+  const change=(value,d)=>{
+    if(value===mixOf(k)[key])return;
+    if(!d?.saved){commit();if(d)d.saved=true}
+    setMix(k,{[key]:value});
+  };
+  const end=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const d=drag;drag=null;$('tip').hidden=true;
+    if(d.saved&&ed===d.me)save();
+  };
+  el.setAttribute('role','slider');el.setAttribute('aria-label',(vol?'ระดับเสียง ':'แพน ')+stripName(k));
+  el.setAttribute('aria-valuemin',vol?0:-100);el.setAttribute('aria-valuemax',vol?VMAX:100);
+  el.onpointerdown=e=>{
+    if(!ed||e.button||drag)return;
+    e.preventDefault();el.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,from:mixOf(k)[key],me:ed,saved:false};
+    showTip(el,text());
+  };
+  el.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id||ed!==drag.me)return;
+    const dx=e.clientX-drag.x, dy=drag.y-e.clientY;
+    let v;
+    if(vol){
+      v=Math.round(Math.max(0,Math.min(VMAX,drag.from+dy/Math.max(60,el.clientHeight-22)*VMAX)));
+      if(Math.abs(v-100)<=2)v=100;
+    }else{
+      v=Math.round(Math.max(-100,Math.min(100,drag.from+dx+dy)));
+      if(Math.abs(v)<=4)v=0;
+    }
+    change(v,drag);showTip(el,text());
+  };
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=end;
+  el.ondblclick=()=>{if(!ed)return;const v=vol?100:0;if(mixOf(k)[key]!==v){change(v);save()}};
+}
+for(let i=0;i<=INSERTS;i++){
   const d=document.createElement('div');d.className=i?'strip':'strip master';
-  d.innerHTML='<b>'+(i||'M')+'</b><span>'+(i?'Insert '+i:'Master')+'</span><div class="meter"><i></i></div><div class="led"></div><div class="knob"></div><div class="fader"></div>';
+  d.innerHTML='<b>'+(i||'M')+'</b><span>'+stripName(i)+'</span><div class="meter"><i></i></div><button class="led" aria-pressed="true"></button><div class="knob"></div><div class="fader"></div>';
   $('strips').append(d);
+  d.querySelector('.led').onclick=()=>{if(!ed)return;commit();setMix(i,{off:!mixOf(i).off});save()};
+  bindControl(d.querySelector('.knob'),i,'p');bindControl(d.querySelector('.fader'),i,'v');
 }
 for(let i=1;i<=10;i++)$('slots').append(Object.assign(document.createElement('li'),{textContent:'Slot '+i}));
 function showMixer(open){$('mixer').hidden=!open;$('mix').setAttribute('aria-pressed',open)}
@@ -823,10 +938,11 @@ function startPlay(){
   audio();
   const from=ed.beat, spb=60/ed.bpm, t0=ac.currentTime+.08, nodes=new Map();
   playing={from,t0,nodes,clicks:new Set(),next:Math.ceil(from-1e-6)};
+  chain(0);applyMix();
   for(const t of ed.tracks){
     const buf=bufOf(t);if(!buf)continue;
     const gain=ac.createGain(), an=ac.createAnalyser(), list=[];
-    gain.gain.value=t.mute?0:1;an.fftSize=1024;gain.connect(an).connect(bus());
+    gain.gain.value=t.mute?0:1;an.fftSize=1024;gain.connect(an).connect(chain(t.n<=INSERTS?t.n:0).input);
     for(const q of parts(t)){
       const offset=(from-q.start)*spb, dur=partDur(q,buf), skipped=Math.max(0,offset);
       if(skipped>=dur)continue;
@@ -864,16 +980,22 @@ function movePlayhead(){
   $('time').textContent=clock(b*60/ed.bpm);
   $('pos').textContent=(Math.floor(b/BEATS)+1)+'.'+(Math.floor(b%BEATS)+1);
 }
+const level=power=>Math.max(0,Math.min(100,(10*Math.log10(power||1e-9)+60)/60*100))+'%';
 function frame(){
   if(!playing)return;
   movePlayhead();
   for(const [i,n] of playing.nodes){
     n.an.getFloatTimeDomainData(n.data);
     let sum=0;for(const v of n.data)sum+=v*v;
-    const db=10*Math.log10(sum/n.data.length||1e-9);
-    const h=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
+    const h=level(sum/n.data.length);
     $('t'+i).querySelector('.meter i').style.height=h;
-    const m=$('strips').children[i]?.querySelector('.meter i');if(m)m.style.height=h;
+    if(rec&&i===rec.n&&i<=INSERTS)$('strips').children[i].querySelector('.meter i').style.height=h;
+  }
+  for(const [k,c] of chains){
+    if(!k||rec?.n===k)continue;
+    c.an.getFloatTimeDomainData(c.data);
+    let sum=0;for(const v of c.data)sum+=v*v;
+    $('strips').children[k].querySelector('.meter i').style.height=level(sum/c.data.length);
   }
   drawScope();
   if(rec)drawLive();
