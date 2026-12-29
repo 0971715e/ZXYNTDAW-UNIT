@@ -1115,7 +1115,15 @@ function askMic(message){
 $('askNo').onclick=()=>$('micAsk').close();
 $('askYes').onclick=()=>{$('micAsk').close();record()};
 // ดึงโฟกัสกลับมาที่หน้าเพลง เพื่อให้คีย์ลัดใช้ได้หลังกดอัด หรือหลังกล่องขออนุญาตไมค์ของเบราว์เซอร์
-function grabKeys(){const s=$('scroll');window.focus();s.tabIndex=-1;s.style.outline='none';s.focus({preventScroll:true})}
+// iPad: ให้ช่องกรอกที่มองไม่เห็นรับคีย์จากคีย์บอร์ดจริง (inputmode=none จึงไม่เปิดแป้นบนจอ)
+const isPad=/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+const keyBox=Object.assign(document.createElement('input'),{id:'keys',inputMode:'none',autocomplete:'off',tabIndex:-1});
+keyBox.setAttribute('aria-hidden','true');
+keyBox.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;pointer-events:none';
+keyBox.oninput=()=>keyBox.value='';
+$('Edit').append(keyBox);
+if(isPad)$('Edit').addEventListener('click',e=>{if(!e.target.closest('input,select,label,dialog'))keyBox.focus({preventScroll:true})});
+function grabKeys(){if(isPad){window.focus();keyBox.blur();return keyBox.focus({preventScroll:true})}const s=$('scroll');window.focus();s.tabIndex=-1;s.style.outline='none';s.focus({preventScroll:true})}
 function regrabKeys(){const go=()=>{if(ed&&!document.querySelector('dialog[open]'))grabKeys()};go();setTimeout(go,300)}
 async function record(){
   if(!ed||arming||rec)return;
@@ -1289,7 +1297,7 @@ $('savebtn').onclick=saveNow;
 
 // คีย์ลัด (ใช้ e.code จึงกดได้แม้แป้นพิมพ์เป็นภาษาไทย)
 // นับว่ากำลังพิมพ์เฉพาะช่องข้อความ
-const typing=e=>e.target.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox]),textarea')||document.querySelector('dialog[open]');
+const typing=e=>e.target.id!=='keys'&&e.target.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox]),textarea')||document.querySelector('dialog[open]');
 // กดปุ่มหรือพื้นที่อื่นแล้วปล่อยช่องกรอก (Safari/iPad ไม่ย้ายโฟกัสให้เอง) คีย์ลัดจึงไม่ค้าง
 $('Edit').addEventListener('pointerdown',e=>{if(!e.target.closest('input,select,label')&&document.activeElement?.matches('input,select'))document.activeElement.blur()},true);
 $('Edit').addEventListener('click',e=>{e.target.closest('button')?.blur()});
@@ -1316,16 +1324,6 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(ed&&keyName(e)==='Space'&&!typing(e))e.preventDefault()},true);
 for(const id of ['key','bpm'])$(id).addEventListener('change',()=>$(id).blur());
 $('pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('pname').blur()});
-// ชั่วคราว: กล่องตรวจคีย์ลัด
-{const box=document.body.appendChild(document.createElement('div'));
-box.style.cssText='position:fixed;left:4px;bottom:4px;z-index:99;background:#000;color:#fff;font:12px monospace;padding:6px;white-space:pre;pointer-events:none';
-let last='ยังไม่มี',err='-',downs=0,ups=0,lastUp='-';
-addEventListener('keydown',()=>downs++,true);
-addEventListener('keyup',e=>{ups++;lastUp=(e.code||'?')+' / '+e.key+' @'+new Date().toLocaleTimeString()},true);
-addEventListener('keydown',e=>{last=(e.code||'?')+' / '+e.key+' @'+new Date().toLocaleTimeString()},true);
-addEventListener('error',e=>err=e.message);
-addEventListener('unhandledrejection',e=>err=String(e.reason));
-setInterval(()=>{const t=document.activeElement;box.textContent=['ปุ่มล่าสุด: '+last,'ปล่อยล่าสุด: '+lastUp,'จำนวน กด/ปล่อย: '+downs+'/'+ups,navigator.userAgent.match(/.{1,40}/g).join('\n'),'หน้ามีโฟกัส: '+document.hasFocus(),'โฟกัสที่: '+(t?t.tagName+'#'+t.id:'-'),'กล่องเปิด: '+(document.querySelector('dialog[open]')?.id||'-'),'arming: '+arming+'  rec: '+!!rec+'  ed: '+!!ed,'เสียง: '+(ac?.state||'-'),'error: '+err].join('\n')},300);}
 addEventListener('hashchange',render);
 mode(false);render();
 </script>
