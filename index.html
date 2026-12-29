@@ -126,10 +126,30 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #tip{position:fixed;z-index:10;transform:translate(-50%,-100%);padding:3px 9px;background:#15191b;border:1px solid var(--sky);border-radius:6px;font-size:.85rem;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 .strip.tuned>b::after{content:" AT";color:var(--sky)}
 .atune{position:fixed;inset:0;z-index:8;background:#0008;display:grid;place-items:center;padding:12px}
-.atune>div{width:min(360px,100%);max-height:100%;overflow:auto;display:grid;gap:8px;padding:14px;background:var(--panel);border:1px solid var(--sky);border-radius:8px}
+.atune>div{width:min(420px,100%);max-height:100%;overflow:auto;display:grid;gap:8px;padding:14px;background:var(--panel);border:1px solid var(--sky);border-radius:8px}
 .atune label{display:grid}
 .atune select,.atune button{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
-.atune input{padding:0;border:0;accent-color:var(--blue)}
+.atune canvas{width:100%;background:var(--bg);border-radius:6px}
+.atune .dials{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:13px}
+.dials label{justify-items:center}
+.dial{width:64px;height:64px;border-radius:50%;position:relative;cursor:ns-resize;touch-action:none;background:radial-gradient(var(--bg) 55%,#0000 57%),conic-gradient(from 225deg,var(--blue) var(--a),var(--line) 0 270deg,#0000 0)}
+.dial input{position:absolute;inset:0;width:100%;opacity:0;pointer-events:none}
+.dial:focus-within{outline:2px solid var(--sky)}
+/* Auto Tune: ธีมฟ้าล้ำสมัย */
+.atune{--bg:#061427;--line:#1d5483;--blue:#1ec8ff;--sky:#7ae6ff;--text:#e6f7ff;background:#010814cc}
+.atune>div{color:var(--text);border-radius:4px 22px;background:linear-gradient(#0d5b8a22 1px,#0000 1px) 0 0/100% 22px,linear-gradient(160deg,#0b2444,#040c1a);box-shadow:0 0 24px #1ec8ff66,inset 0 0 30px #1ec8ff1f}
+.atune h3{letter-spacing:.06em;color:var(--sky);text-shadow:0 0 10px var(--blue);border-bottom:1px solid var(--line)}
+.atune canvas{border:1px solid var(--line);box-shadow:inset 0 0 18px #1ec8ff33}
+.atune .dial{filter:drop-shadow(0 0 6px #1ec8ff99)}
+.atune output{color:var(--sky);font-size:18px}
+.atune button:hover,.atune button:focus-visible,.atune select:focus-visible{border-color:var(--sky);box-shadow:0 0 10px #1ec8ff88}
+/* ปุ่มหมุนแบบอนาคต: ขีดสเกล วงแหวนพลังงาน และเข็มแสง */
+.atune .dial{width:84px;height:84px;background:radial-gradient(circle,#0000 54%,#061427 55% 58%,#0000 59%),conic-gradient(from 225deg,#1ec8ff,#b6f4ff var(--a),#123a60 0 270deg,#0000 0);-webkit-mask:none}
+.dial::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:repeating-conic-gradient(from 224deg,#7ae6ff 0 2deg,#0000 2deg 13.5deg);-webkit-mask:radial-gradient(circle,#0000 66%,#000 67% 70%,#0000 71%);mask:radial-gradient(circle,#0000 66%,#000 67% 70%,#0000 71%)}
+.dial::after{content:"";position:absolute;inset:17px;border-radius:50%;transform:rotate(calc(var(--a) - 135deg));background:linear-gradient(#fff,#35e0ff) 50% 4px/4px 13px no-repeat,radial-gradient(circle at 50% 35%,#1b4d7d,#04101f 72%);box-shadow:0 0 0 1px #7ae6ff,0 0 14px #1ec8ff,inset 0 0 10px #1ec8ff66}
+.atune .dial:active{filter:drop-shadow(0 0 12px #7ae6ff)}
+.atune .dials{padding-top:10px;row-gap:6px}
+.atune .dials label{gap:6px}
 </style>
 </head>
 <body>
@@ -876,7 +896,7 @@ function drawScope(){
 // Mixer: track 1–150 ออกที่ Insert 1–150 แล้วรวมที่ Master
 const INSERTS=TRACKS, VMAX=100*10**(5/20); // เพดาน fader +5 dB (ค่าที่เก็บ 100 = 0 dB โปรเจกต์เดิมดังเท่าเดิม)
 const mixOf=k=>({v:100,p:0,off:false,...ed?.mix[k]});
-// ---------- Auto Tune Pro (ใส่ได้เฉพาะ Insert) ----------
+// ---------- AUTO TUNE MIX ZXYN T DAW (ใส่ได้เฉพาะ Insert) ----------
 function tuneWorklet(){
   class Tune extends AudioWorkletProcessor{
     constructor(o){super();this.p=o.processorOptions;this.port.onmessage=e=>this.p=e.data;
@@ -894,7 +914,7 @@ function tuneWorklet(){
     }
     analyse(){
       const f=this.detect(),p=this.p,dt=512/sampleRate;
-      if(!f){this.ratio=1;this.note=null;this.cur=this.held=0;return}
+      if(!f){this.port.postMessage?.(null);this.ratio=1;this.note=null;this.cur=this.held=0;return}
       this.P=sampleRate/f;
       const m=69+12*Math.log2(f/440),steps={Chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],Major:[0,2,4,5,7,9,11],Minor:[0,2,3,5,7,8,10]}[p.scale];
       let best=null;for(let n=Math.floor(m)-3;n<=m+3;n++)if(steps.includes((n-p.key+120)%12)&&(best===null||Math.abs(n-m)<Math.abs(best-m)))best=n;
@@ -904,6 +924,7 @@ function tuneWorklet(){
       const tau=(p.speed+(this.held>.15?p.human*4:0))/1000;
       this.cur+=(diff-this.cur)*(tau?1-Math.exp(-dt/tau):1);
       this.ratio=2**(this.cur/12);
+      this.port.postMessage?.([m,m+this.cur]);
     }
     read(b,d){const r=this.w-d,i=Math.floor(r),a=b[i&8191];return a+(b[(i+1)&8191]-a)*(r-i)}
     process([inp],[out]){
@@ -942,6 +963,7 @@ function routeTune(c,t){
     else{
       c.tune=new AudioWorkletNode(ctx,'tune',{outputChannelCount:[2],processorOptions:tuneParams(t)});
       c.input.disconnect();c.input.connect(c.tune).connect(c.pan);
+      const hist=c.hist=[];c.tune.port.onmessage=e=>{hist.push(e.data);if(hist.length>240)hist.shift()};
     }
   }else if(c.tune){c.input.disconnect();c.tune.disconnect();c.tune=null;c.input.connect(c.pan)}
 }
@@ -953,19 +975,42 @@ function openTune(k){
     commit();setMix(k,{tune:{on:true,input:'Alto / Tenor',key:NOTES.indexOf(key),scale:mode,speed:20,flex:0,human:0}});save();
   }
   const box=document.createElement('div'),me=ed;box.className='atune';
-  box.innerHTML='<div role="dialog" aria-label="Auto Tune Pro"><h3>Auto Tune Pro, Insert '+k+'</h3></div>';
+  box.innerHTML='<div role="dialog" aria-label="AUTO TUNE MIX ZXYN T DAW"><h3>AUTO TUNE MIX ZXYN T DAW, Insert '+k+'</h3></div>';
   const body=box.firstChild;
   const set=c=>{if(ed!==me||!mixOf(k).tune)return closeTune();setMix(k,{tune:{...mixOf(k).tune,...c}});save()};
   const field=(name,el)=>{const l=document.createElement('label');l.append(name,el);body.append(l);return l};
   const select=(name,id,list)=>{const el=document.createElement('select');list.forEach(([t,v])=>el.add(new Option(t,v)));el.value=mixOf(k).tune[id];
     el.onchange=()=>{commit();set({[id]:id==='key'?+el.value:el.value})};field(name,el)};
-  const slider=(name,id,max,unit)=>{const el=document.createElement('input'),o=document.createElement('output');
-    Object.assign(el,{type:'range',min:0,max,value:mixOf(k).tune[id]});o.textContent=el.value+unit;
-    el.onpointerdown=el.onkeydown=()=>commit();el.oninput=()=>{o.textContent=el.value+unit;set({[id]:+el.value})};field(name,el).append(o)};
+  const knobs=document.createElement('div');knobs.className='dials';
+  const slider=(name,id,max,unit)=>{
+    const l=document.createElement('label'),dial=document.createElement('div'),el=document.createElement('input'),o=document.createElement('output');
+    Object.assign(el,{type:'range',min:0,max,value:mixOf(k).tune[id]});dial.className='dial';
+    const show=()=>{o.textContent=el.value+unit;dial.style.setProperty('--a',el.value/max*270+'deg')};show();
+    let y,from;
+    dial.onpointerdown=e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);commit();y=e.clientY;from=+el.value};
+    dial.onpointermove=e=>{if(!dial.hasPointerCapture(e.pointerId))return;el.value=Math.round(from+(y-e.clientY)*max/150);show();set({[id]:+el.value})};
+    el.onkeydown=()=>commit();el.oninput=()=>{show();set({[id]:+el.value})};
+    dial.append(el);l.append(dial,o,name);knobs.append(l);
+  };
+  const graph=document.createElement('canvas');graph.width=600;graph.height=200;body.append(graph);
+  const draw=()=>{
+    if(!box.isConnected)return;requestAnimationFrame(draw);
+    const g=graph.getContext('2d'),h=chains.get(k)?.hist||[],last=h.findLast(v=>v);
+    g.clearRect(0,0,600,200);g.font='18px sans-serif';
+    const mid=last?Math.round(last[1]):60,Y=n=>100-(n-mid)*22;
+    for(let n=mid-4;n<=mid+4;n++){g.fillStyle='#17466e';g.fillRect(40,Y(n),560,1);g.fillStyle='#7fb8e6';g.fillText(NOTES[(n%12+12)%12],4,Y(n)+6)}
+    for(const [j,color] of [[0,'#5d7fa3'],[1,'#35e0ff']]){
+      g.strokeStyle=color;g.shadowColor=color;g.shadowBlur=j*14;g.lineWidth=2+j*2;g.beginPath();let pen=false;
+      h.forEach((v,i)=>{if(v)g[pen?'lineTo':'moveTo'](40+i*560/240,Y(v[j]));pen=!!v});g.stroke();g.shadowBlur=0;
+    }
+    if(!last){g.fillStyle='#eef1f2';g.fillText('กดเล่นหรืออัดเสียง เพื่อดูระดับเสียง',150,90)}
+  };
+  requestAnimationFrame(draw);
   select('ชนิดเสียง','input',Object.keys(RANGES).map(x=>[x,x]));
   select('Key','key',NOTES.map((x,i)=>[x,i]));
   select('Scale','scale',['Major','Minor','Chromatic'].map(x=>[x,x]));
-  slider('Retune Speed (0 = แข็งแบบหุ่นยนต์)','speed',200,' ms');
+  body.append(knobs);
+  slider('Retune Speed','speed',200,' ms');
   slider('Flex-Tune','flex',100,'%');
   slider('Humanize','human',100,'%');
   const power=btn(mixOf(k).tune.on?'เปิดอยู่':'ปิดอยู่ (bypass)',null,()=>{commit();set({on:!mixOf(k).tune.on});power.textContent=mixOf(k).tune?.on?'เปิดอยู่':'ปิดอยู่ (bypass)'});
@@ -977,7 +1022,7 @@ function tuneMenu(k,x,y){
   if(!ed)return;
   closeTrackMenu();
   const m=document.createElement('div');m.className='tmenu';
-  m.append(btn(mixOf(k).tune?'เปิดหน้า Auto Tune Pro':'ใส่ Auto Tune Pro (Insert '+k+')',null,()=>{closeTrackMenu();openTune(k)}));
+  m.append(btn(mixOf(k).tune?'เปิดหน้า AUTO TUNE MIX ZXYN T DAW':'ใส่ AUTO TUNE MIX ZXYN T DAW (Insert '+k+')',null,()=>{closeTrackMenu();openTune(k)}));
   document.body.append(m);
   m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
