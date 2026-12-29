@@ -86,6 +86,12 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .clip.picked{border:2px solid #fff;background:#6d8d84}
 .clip.dragging{z-index:2;opacity:.85;cursor:grabbing}
 #marquee{position:fixed;z-index:8;border:1px dashed var(--sky);background:rgba(255,182,96,.15);pointer-events:none}
+.row.colored .head{background:var(--tc)}
+.colored .clip:not(.live){background:var(--tc)}
+.colored .clip.picked{filter:brightness(1.3)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;padding:8px;max-width:180px}
+.tmenu .swatches button{width:36px;height:36px;border:1px solid var(--line);border-radius:6px;text-align:center}
+.tmenu .swatches button[aria-pressed=true]{border:3px solid #fff}
 </style>
 </head>
 <body>
@@ -125,8 +131,10 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   </div>
   <p class="msg" id="edmsg" role="status" style="padding:0 8px;min-height:0"></p>
   <div id="scroll"><div id="grid"></div></div>
-  <input id="file" type="file" accept="audio/*" hidden>
+  <input id="file" type="file" multiple accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.aif,.aiff,.aifc,.caf,.wma,.amr,.ape,.alac,.ac3,.mka,.mid3,.au,.wv,.webm,.mp4,.mov,.3gp" hidden>
 </section>
+
+<dialog id="ren"><form method="dialog"><label>ชื่อ track<input id="renName" maxlength="40" autocomplete="off"></label><div><button value="" formnovalidate type="button" id="renNo">ยกเลิก</button><button class="go" value="ok">ตกลง</button></div></form></dialog>
 
 <dialog id="del"><p id="delText"></p><div><button id="no">ยกเลิก</button><button class="go" id="yes">ลบ</button></div></dialog>
 
@@ -410,7 +418,8 @@ function build(){
 function drawTrack(i){
   const r=$('t'+i), t=track(i), lane=r.lastChild;
   r.classList.toggle('muted',!!t?.mute);lane.textContent='';
-  r.querySelector('span').textContent=t?.file||'Track '+i;
+  r.querySelector('span').textContent=t?.name||t?.file||'Track '+i;
+  r.classList.toggle('colored',!!t?.color);r.style.setProperty('--tc',t?.color||'');
   if(!t?.file)return;
   const buf=bufOf(t), c=document.createElement('div');c.className='clip';
   c.style.left='calc(var(--beat)*'+t.start+')';
@@ -451,9 +460,41 @@ function trackMenu(i,x,y){
   const m=document.createElement('div'), t=track(i);m.className='tmenu';
   const item=(text,fn)=>m.append(btn(text,null,()=>{closeTrackMenu();fn()}));
   item(t?.mute?'เปิดเสียง track '+i:'ปิดเสียง track '+i,()=>toggleMute(i));
+  if(!rec){item('เปลี่ยนชื่อ track',()=>renameTrack(i));item('เปลี่ยนสี track',()=>colorMenu(i,x,y))}
   if(!rec)item('นำเข้าไฟล์เสียง',()=>{fileTrack=i;$('file').click()});
   if(t?.file&&!rec)item('ลบเสียงออก',()=>removeClips([i]));
   document.body.append(m);
+  m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
+  m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
+}
+// เปลี่ยนชื่อและสีของ track (ว่าง = กลับเป็นค่าเดิม)
+function setTrack(i,key,value){
+  if((track(i)?.[key]||'')===value)return;
+  commit();
+  let t=track(i);
+  if(!t)ed.tracks.push(t={n:i});
+  if(value)t[key]=value;else delete t[key];
+  drawTrack(i);save();
+}
+let renaming=null;
+function renameTrack(i){
+  renaming={me:ed,i};$('renName').value=track(i)?.name||'';$('renName').placeholder=track(i)?.file||'Track '+i;
+  $('ren').returnValue='';$('ren').showModal();$('renName').select();
+}
+$('renNo').onclick=()=>$('ren').close();
+$('ren').addEventListener('close',()=>{
+  if($('ren').returnValue==='ok'&&ed&&renaming?.me===ed&&!rec)setTrack(renaming.i,'name',$('renName').value.trim());
+  renaming=null;
+});
+const COLORS=[['','สีเดิม'],['#a83a45','แดง'],['#a85a1c','ส้ม'],['#8a7412','เหลือง'],['#2f7d4a','เขียว'],['#1f7a80','ฟ้าอมเขียว'],['#2e62a8','น้ำเงิน'],['#6b4aa6','ม่วง'],['#a33d7c','ชมพู']];
+function colorMenu(i,x,y){
+  closeTrackMenu();
+  const m=document.createElement('div'), box=document.createElement('div');m.className='tmenu';box.className='swatches';
+  for(const [c,name] of COLORS){
+    const b=btn(c?'':'✕',name,()=>{closeTrackMenu();setTrack(i,'color',c)});
+    b.style.background=c||'var(--panel)';b.title=name;b.setAttribute('aria-pressed',(track(i)?.color||'')===c);box.append(b);
+  }
+  m.append(box);document.body.append(m);
   m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
 }
@@ -474,23 +515,60 @@ function toggleMute(i){
   if(node)node.gain.gain.value=t.mute?0:1;
   drawTrack(i);save();
 }
-$('file').onchange=async()=>{
-  const f=$('file').files[0], me=ed, i=fileTrack;$('file').value='';
-  if(!f||!me)return;
-  say('กำลังนำเข้า…');
+// ไฟล์ที่เบราว์เซอร์ถอดรหัสไม่ได้ (AIFF, WMA, AMR ฯลฯ) จะแปลงเป็น WAV ด้วย FFmpeg (โหลดครั้งแรกประมาณ 25 MB)
+let ffLoading=null;
+function loadFF(){
+  return ffLoading||=(async()=>{
+    await new Promise((ok,no)=>{const el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js';el.onload=ok;el.onerror=no;document.head.append(el)});
+    const ff=FFmpeg.createFFmpeg({mainName:'main',corePath:'https://cdn.jsdelivr.net/npm/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js'});
+    await ff.load();return ff;
+  })().catch(e=>{ffLoading=null;throw e});
+}
+async function decodeFile(f){
+  const dec=new OfflineAudioContext(2,1,44100);
+  let data=await f.arrayBuffer();
+  try{return {data,buf:await dec.decodeAudioData(data.slice(0))}}catch(e){}
+  say('กำลังแปลงไฟล์ '+f.name+'…');
+  const ff=await loadFF(), src='in.'+(f.name.split('.').pop()||'bin');
+  ff.FS('writeFile',src,new Uint8Array(data));
   try{
-    const data=await f.arrayBuffer();
-    const buf=await new OfflineAudioContext(2,1,44100).decodeAudioData(data.slice(0));
-    const aid=newId();
-    await audioDb('put',akey(me.id,aid),data);
-    if(ed!==me)return;
-    commit();
-    let t=track(i);
-    if(!t)ed.tracks.push(t={n:i});
-    Object.assign(t,{file:f.name,aid,start:Math.floor(position()*4)/4});
-    ed.cache.set(aid,buf);save();
-    restart(()=>build());say('');
-  }catch(e){say('นำเข้าไม่สำเร็จ ไฟล์อาจไม่รองรับหรือพื้นที่เครื่องเต็ม')}
+    await ff.run('-i',src,'-vn','-ac','2','-ar','44100','-c:a','pcm_s16le','out.wav');
+    data=ff.FS('readFile','out.wav').slice().buffer;
+  }finally{
+    for(const n of [src,'out.wav'])try{ff.FS('unlink',n)}catch(e){}
+  }
+  return {data,buf:await dec.decodeAudioData(data.slice(0))};
+}
+let importing=false;
+$('file').onchange=async()=>{
+  const files=[...$('file').files], me=ed, first=fileTrack;$('file').value='';
+  if(!files.length||!me)return;
+  if(importing)return say('กำลังนำเข้าไฟล์ก่อนหน้าอยู่ รอสักครู่');
+  importing=true;
+  const start=Math.floor(position()*4)/4, failed=[], added=[];
+  let i=first;
+  for(const f of files){
+    say('กำลังนำเข้า '+f.name+'…');
+    try{
+      const {data,buf}=await decodeFile(f);
+      if(ed!==me)break;
+      // ไฟล์แรกลง track ที่เลือก ไฟล์ถัดไปลง track ว่าง
+      if(added.length)while(i<=TRACKS&&track(i)?.file)i++;
+      if(i>TRACKS){failed.push(f.name+' (track เต็ม)');continue}
+      const aid=newId();
+      await audioDb('put',akey(me.id,aid),data);
+      if(ed!==me)break;
+      commit();
+      let t=track(i);
+      if(!t)me.tracks.push(t={n:i});
+      Object.assign(t,{file:f.name,aid,start});
+      me.cache.set(aid,buf);added.push(i);
+    }catch(e){failed.push(f.name)}
+  }
+  importing=false;
+  if(ed!==me)return;
+  if(added.length){me.picked=new Set(added);me.sel=added[0];save();restart(()=>build())}
+  say(failed.length?'นำเข้าไม่สำเร็จ: '+failed.join(', '):'');
 };
 function pick(list){
   ed.picked=new Set(list);
@@ -823,6 +901,7 @@ function finishRec(){
       if(!t)me.tracks.push(t={n});
       Object.assign(t,{file:'อัด '+n,aid,start});
       me.cache.set(aid,buf);save(me);
+      me.sel=n;me.picked=new Set([n]);
       if(ed===me){restart(()=>build());say('อัดลง track '+n+' แล้ว (ระดับไมค์ '+Math.round(peak*100)+'%)')}
     }catch(e){if(ed===me)say('บันทึกเสียงที่อัดไม่สำเร็จ')}
   };
@@ -909,7 +988,11 @@ async function saveNow(){
 $('savebtn').onclick=saveNow;
 
 // คีย์ลัด (ใช้ e.code จึงกดได้แม้แป้นพิมพ์เป็นภาษาไทย)
-const typing=e=>e.target.matches?.('input:not([type=file]),textarea')||document.querySelector('dialog[open]');
+// นับว่ากำลังพิมพ์เฉพาะช่องข้อความ
+const typing=e=>e.target.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox]),textarea')||document.querySelector('dialog[open]');
+// กดปุ่มหรือพื้นที่อื่นแล้วปล่อยช่องกรอก (Safari/iPad ไม่ย้ายโฟกัสให้เอง) คีย์ลัดจึงไม่ค้าง
+$('Edit').addEventListener('pointerdown',e=>{if(!e.target.closest('input,select,label')&&document.activeElement?.matches('input,select'))document.activeElement.blur()},true);
+$('Edit').addEventListener('click',e=>{e.target.closest('button')?.blur()});
 // คีย์บอร์ดบางรุ่น (เช่นบน iPad) ไม่ส่ง e.code จึงดูจากตัวอักษรแทน ทั้งอังกฤษและไทย
 const BY_KEY={' ':'Space',r:'KeyR','พ':'KeyR',z:'KeyZ','ผ':'KeyZ',y:'KeyY','ั':'KeyY',s:'KeyS','ห':'KeyS',backspace:'Backspace',delete:'Delete'};
 const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key.toLowerCase()]||'';
@@ -927,8 +1010,8 @@ addEventListener('keydown',e=>{
     if(!playing)playFromHere();else if(e.shiftKey)stopPlay();else stopBack();
   }
   if(code==='KeyR'){e.preventDefault();if(!e.repeat)toggleRec()}
-});
-addEventListener('keyup',e=>{if(ed&&keyName(e)==='Space'&&!typing(e))e.preventDefault()});
+},true);
+addEventListener('keyup',e=>{if(ed&&keyName(e)==='Space'&&!typing(e))e.preventDefault()},true);
 for(const id of ['key','bpm'])$(id).addEventListener('change',()=>$(id).blur());
 $('pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('pname').blur()});
 addEventListener('hashchange',render);
