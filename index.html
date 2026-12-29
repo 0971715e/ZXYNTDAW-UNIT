@@ -381,7 +381,9 @@ const audio=()=>{
   if(ac.state!=='running')ac.resume();return ac;
 };
 const track=n=>ed.tracks.find(t=>t.n===n);
-const save=(me=ed)=>col().doc(me.id).update({tracks:me.tracks,bpm:me.bpm,key:me.key,mix:me.mix}).catch(e=>{fail();throw e});
+const save=(me=ed)=>col().doc(me.id).update({tracks:me.tracks,bpm:me.bpm,key:me.key,mix:me.mix}).catch(e=>{fail();if(ed===me)say(saveError(e));throw e});
+// บอกสาเหตุที่บันทึกไม่ได้
+const saveError=e=>'บันทึกไม่สำเร็จ: '+({'permission-denied':'Firebase ไม่อนุญาตให้เขียน ตรวจ Firestore Rules','unauthenticated':'หมดเวลาเข้าสู่ระบบ ให้ออกจากระบบแล้วเข้าใหม่','not-found':'ไม่พบโปรเจกต์นี้บน Firebase','resource-exhausted':'โควตา Firebase เต็ม'}[e.code]||e.message)+' ['+(e.code||e.name)+']';
 // ชิ้นเสียงใน track (ตัดแบ่งแล้วมีหลายชิ้นจากไฟล์เดียวกัน) เลือกด้วยคีย์ "track:ลำดับ"
 const parts=t=>t?.file?t.parts||[{start:t.start||0,off:0}]:[];
 const partDur=(p,buf)=>Math.max(0,Math.min(p.dur??Infinity,buf.duration-(p.off||0)));
@@ -1255,7 +1257,7 @@ async function saveNow(){
   try{
     await Promise.all([save(me),col().doc(me.id).update({name:$('pname').value.trim()||'ไม่มีชื่อ'})]);
     if(ed===me)say('บันทึกแล้ว');
-  }catch(e){if(ed===me)say('บันทึกไม่สำเร็จ')}
+  }catch(e){if(ed===me)say(saveError(e))}
 }
 $('savebtn').onclick=saveNow;
 
