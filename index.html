@@ -180,6 +180,38 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #themeList i,#themeList2 i{width:22px;height:22px;flex:none;border-radius:50%;border:1px solid #fff8}
 #themeList [aria-pressed=true],#themeList2 [aria-pressed=true]{border:2px solid var(--sky);color:var(--sky)}
 .opensettings svg{display:inline-block;vertical-align:middle}
+/* แถบ MIX effect */
+#fxpane{width:clamp(130px,34%,250px);flex:none;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+#fxTarget{margin:4px;min-width:0;height:36px;flex:none;background:var(--bg);color:var(--text);border:1px solid var(--sky);border-radius:6px;font:inherit;font-size:.8rem}
+#slots{width:auto;flex:1;min-height:0;border:0;margin:0;display:block}
+#slots li{display:flex;align-items:center;gap:4px;padding:0 6px 0 0;min-height:32px}
+#slots .name{flex:1;min-width:0;text-align:left;border:0;background:none;padding:6px 8px;overflow-wrap:anywhere}
+#slots li.used .name{color:var(--text)}
+#slots li.bypass .name{opacity:.45;text-decoration:line-through}
+#slots .power{width:16px;height:16px;flex:none;padding:0;border:0;border-radius:50%;background:#5b666d}
+#slots .power[aria-pressed=true]{background:#8fe36b}
+.strip.picked{outline:2px solid var(--sky);outline-offset:-2px}
+.strip.hasfx>span{color:var(--sky);font-weight:700}
+#fxDlg{width:min(420px,94vw);max-height:85vh;overflow:auto}
+#fxDlg div{display:grid;gap:10px;justify-content:stretch;margin-top:10px}
+#fxDlg .fxgrid{grid-template-columns:1fr 1fr;gap:6px}
+#fxDlg summary{cursor:pointer;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+#fxDlg label{margin:0}
+#fxDlg input[type=range]{padding:0;border:0;height:32px;accent-color:var(--blue)}
+/* Preset และสี Insert */
+#mixer.tray{height:min(340px,56%)}
+.mixhead #presetBtn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#1c1f21}
+#tray{display:flex;gap:6px;align-items:center;flex:none;overflow-x:auto;padding:4px;border-bottom:1px solid var(--line);font-size:.8rem}
+#tray button{flex:none;padding:4px 10px;white-space:nowrap}
+.chip{display:flex;flex:none}
+.chip button:first-child{touch-action:pan-x;cursor:grab;border-radius:6px 0 0 6px;user-select:none;-webkit-user-select:none}
+.chip button:last-child{border-radius:0 6px 6px 0;border-left:0}
+#ghost{position:fixed;z-index:10;transform:translate(-50%,-120%);padding:4px 10px;background:var(--blue);color:#1c1f21;border-radius:6px;pointer-events:none;font-size:.85rem}
+.fxtools{display:flex;gap:4px;margin:0 4px 4px}
+.fxtools button{flex:1;min-width:0;padding:4px 2px;font-size:.75rem;white-space:nowrap}
+.strip.colored{background:var(--tc)}
+.strip.colored>span{color:#fff}
+.strip.drop{outline:3px dashed #fff;outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -232,11 +264,17 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   <p class="msg" id="edmsg" role="status" style="padding:0 8px;min-height:0"></p>
   <div id="scroll"><div id="grid"></div></div>
   <div id="mixer" hidden>
-    <div class="mixhead">Mixer<button id="mixClose" aria-label="ปิด Mixer">✕</button></div>
-    <div class="mixbody"><div id="strips"></div><ul id="slots" aria-label="ช่องเอฟเฟกต์"></ul></div>
+    <div class="mixhead">Mixer<span style="display:flex;gap:6px"><button id="presetBtn" aria-pressed="false">Preset</button><button id="mixClose" aria-label="ปิด Mixer">✕</button></span></div>
+    <div id="tray" hidden></div>
+    <input id="presetFile" type="file" hidden>
+    <div class="mixbody"><div id="strips"></div><div id="fxpane"><select id="fxTarget" aria-label="เลือก Insert ที่จะ MIX"></select><div class="fxtools"><button id="presetOpen">เปิด</button><button id="presetSave">เซฟ</button><button id="stripColor">สี</button></div><ul id="slots" aria-label="ช่องเอฟเฟกต์"></ul></div></div>
   </div>
   <input id="file" type="file" multiple accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.aif,.aiff,.aifc,.caf,.wma,.amr,.ape,.alac,.ac3,.mka,.mid3,.au,.wv,.webm,.mp4,.mov,.3gp,.m4v,.mkv,.avi" hidden>
 </section>
+
+<dialog id="fxDlg" aria-label="เอฟเฟกต์"><strong id="fxTitle"></strong><div id="fxBody"></div><div><button id="fxClose">ปิด</button></div></dialog>
+
+<dialog id="presetDlg"><form method="dialog"><label>ชื่อ preset<input id="presetName" maxlength="40" autocomplete="off"></label><div><button type="button" id="presetNo">ยกเลิก</button><button class="go" value="ok">บันทึก</button></div></form></dialog>
 
 <div id="tip" role="status" hidden></div>
 <canvas id="fx" aria-hidden="true" hidden></canvas>
@@ -496,7 +534,8 @@ async function renderProject(p){
     }
   }
   // ไม่มีเสียง: ได้ไฟล์เงียบ 2 วินาที
-  const len=clips.length?Math.max(...clips.map(c=>c.start+c.dur)):2;
+  const tail=Object.values(p.mix||{}).some(m=>m.fx?.some(s=>s?.on&&['Reverb','Delay / Echo','Vocal Preset'].includes(FX[s.id]?.cat)))?5:0;
+  const len=clips.length?Math.max(...clips.map(c=>c.start+c.dur))+tail:2;
   const ctx=new OfflineAudioContext(2,Math.ceil(len*RATE),RATE);
   const main=makeStrip(ctx,ceiling(ctx,ctx.destination)), inserts=new Map();
   if(Object.values(p.mix||{}).some(m=>m.tune?.on))await loadTune(ctx);
@@ -693,10 +732,10 @@ function showEditor(p){
   leaveEditor();
   const me=ed={id:p.id,bpm:p.bpm||120,key:p.key||'C Major',tracks:(p.tracks||[]).map(t=>({...t})),mix:JSON.parse(JSON.stringify(p.mix||{})),cache:new Map(),past:[],future:[],sel:0,beat:0,picked:new Set()};
   $('bpm').value=ed.bpm;$('key').value=ed.key;say('');
-  $('scroll').scrollTo(0,0);build();drawMix();applyMix();historyButtons();
+  $('scroll').scrollTo(0,0);chooseTarget(null);build();drawMix();applyMix();historyButtons();
   loadAudio();
 }
-function leaveEditor(){if(!ed)return;stopPlay();closeTrackMenu();ed=null}
+function leaveEditor(){if(!ed)return;$('fxDlg').close();$('presetDlg').close();stopPlay();closeTrackMenu();ed=null}
 
 function songBars(){
   let end=0;
@@ -1180,16 +1219,16 @@ function routeTune(c,t){
   const voices=t?.on&&t.style==='bl'?BL_FX[t.fx||'classic'][1]:[];
   if(c.tune&&(!t?.on||voices.length!==c.harm.length)){
     c.input.disconnect();c.tune.disconnect();c.harm.forEach(h=>{h.node.disconnect();h.gain.disconnect()});
-    c.tune=null;c.input.connect(c.pan);
+    c.tune=null;c.input.connect(c.fxIn);
   }
   if(!t?.on)return;
   const params=tuneParams(t);
   if(c.tune){c.tune.port.postMessage(params);c.harm.forEach((h,i)=>h.node.port.postMessage({...params,harm:voices[i]}));return}
   const node=o=>new AudioWorkletNode(ctx,'tune',{outputChannelCount:[2],processorOptions:o});
-  c.tune=node(params);c.input.disconnect();c.input.connect(c.tune).connect(c.pan);
+  c.tune=node(params);c.input.disconnect();c.input.connect(c.tune).connect(c.fxIn);
   c.harm=voices.map(harm=>{
     const h={node:node({...params,harm}),gain:ctx.createGain()};h.gain.gain.value=.5;
-    c.input.connect(h.node).connect(h.gain).connect(c.pan);return h;
+    c.input.connect(h.node).connect(h.gain).connect(c.fxIn);return h;
   });
   const hist=c.hist=[];c.tune.port.onmessage=e=>{hist.push(e.data);if(hist.length>240)hist.shift()};
 }
@@ -1302,16 +1341,497 @@ function bindTune(el,k){
   el.addEventListener('contextmenu',e=>{e.preventDefault();cancel();tuneMenu(k,e.clientX,e.clientY)});
   el.style.userSelect=el.style.webkitUserSelect=el.style.webkitTouchCallout='none';
 }
+// ---------- เอฟเฟกต์ MIX (10 slot ต่อ Insert / Master) ----------
+// P = ปุ่มปรับ: [คีย์, ชื่อ, ต่ำสุด, สูงสุด, ค่าเริ่มต้น, หน่วย, ขั้น]
+const P=(key,name,min,max,def,unit='',step=1)=>({key,name,min,max,def,unit,step});
+const MIXP=d=>P('mix','Mix',0,100,d,'%'), OUTP=(d=0)=>P('out','Output',-18,18,d,' dB',.5);
+const dbGain=d=>10**(d/20);
+let fxRunning=false;
+const noiseGains=new Set();
+function noiseRun(on){fxRunning=on;for(const n of noiseGains)n.gain.value=on?n.level:0}
+// ตัวช่วยสร้างโหนด จำไว้ทั้งหมดเพื่อถอดออกได้
+function kit(ctx){
+  const nodes=[], sources=[], noises=[], off=ctx instanceof OfflineAudioContext;
+  const add=n=>(nodes.push(n),n);
+  const k={ctx,
+    gain(v=1){const n=add(ctx.createGain());n.gain.value=v;return n},
+    bq(type,f,q=.707,g=0){const n=add(ctx.createBiquadFilter());n.type=type;n.frequency.value=f;n.Q.value=q;n.gain.value=g;return n},
+    delay(t,max=2){const n=add(ctx.createDelay(max));n.delayTime.value=t;return n},
+    comp(){return add(ctx.createDynamicsCompressor())},
+    shaper(fn,size=2049){const n=add(ctx.createWaveShaper());k.curve(n,fn,size);n.oversample='2x';return n},
+    curve(n,fn,size=2049){const c=new Float32Array(size);for(let i=0;i<size;i++)c[i]=fn(i/(size-1)*2-1);n.curve=c},
+    conv(){return add(ctx.createConvolver())},
+    pan(v=0){const n=add(ctx.createStereoPanner());n.pan.value=v;return n},
+    split(){return add(ctx.createChannelSplitter(2))},
+    merge(){return add(ctx.createChannelMerger(2))},
+    lfo(rate,depth,target){const o=add(ctx.createOscillator()),g=k.gain(depth);o.frequency.value=rate;o.connect(g).connect(target);o.start();sources.push(o);return {rate:o.frequency,depth:g.gain}},
+    // เสียงรบกวนวนซ้ำ (ถนน / แผ่นเสียง) ดังเฉพาะตอนเล่น
+    noise(color){
+      const b=ctx.createBuffer(2,ctx.sampleRate*3,ctx.sampleRate);
+      for(let c=0;c<2;c++){const d=b.getChannelData(c);let last=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;
+        if(color==='road'){last=(last+.02*w)/1.02;d[i]=last*3.5}else d[i]=w*.08+(Math.random()<.0002?w*.9:0)}}
+      const s=add(ctx.createBufferSource()),g=k.gain(0),n={gain:g.gain,level:0};s.buffer=b;s.loop=true;s.connect(g);s.start();sources.push(s);
+      if(!off){noiseGains.add(n);noises.push(n)}
+      return {out:g,level(v){n.level=v;g.gain.value=off||fxRunning?v:0}};
+    },
+    // ผสมเสียงแห้ง/เปียก
+    wet(){const i=k.gain(),o=k.gain(),dry=k.gain(),wet=k.gain();i.connect(dry).connect(o);wet.connect(o);
+      return {i,o,wet,mix(m,keepDry){wet.gain.value=m/100;dry.gain.value=keepDry?1:1-m/100}}},
+    series(...list){list.reduce((a,b)=>(a.connect(b),b));return {i:list[0],o:list[list.length-1]}},
+    destroy(){noises.forEach(n=>noiseGains.delete(n));sources.forEach(s=>{try{s.stop()}catch(e){}});nodes.forEach(n=>n.disconnect())}
+  };
+  return k;
+}
+function impulse(ctx,sec,damp,pre=0){
+  const sr=ctx.sampleRate, skip=Math.round(pre*sr), len=Math.max(1,Math.round(sec*sr)), b=ctx.createBuffer(2,skip+len,sr);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);let last=0;for(let i=0;i<len;i++){last+=(Math.random()*2-1-last)*(1-damp*i/len);d[skip+i]=last*Math.exp(-6.9*i/len)}}
+  return b;
+}
+const FX={}, FX_CATS=[];
+function cat(name,list){FX_CATS.push([name,list.map(([id,label,params,build])=>(FX[id]={id,label,params,build,cat:name},id))])}
+// หน่วยที่เป็นสายฟิลเตอร์ต่อกัน
+const eq=(id,label,bands)=>[id,label,[...bands.map(([key,name,,,d=0])=>P(key,name,-15,15,d,' dB',.5)),OUTP()],k=>{
+  const nodes=bands.map(([,,type,f])=>k.bq(type,f,1)), o=k.gain();
+  return {...k.series(...nodes,o),set(p){bands.forEach(([key],i)=>nodes[i].gain.value=p[key]);o.gain.value=dbGain(p.out)}};
+}];
+const filter=(id,label,type,def)=>[id,label,[P('f','Cutoff',20,18000,def,' Hz'),P('q','Resonance',.1,18,.7,'',.1)],k=>{
+  const a=k.bq(type,def);
+  return {i:a,o:a,set(p){a.frequency.value=p.f;a.Q.value=p.q}};
+}];
+cat('EQ / Filter',[
+  eq('eq3','EQ 3 ย่าน',[['lo','Low','lowshelf',200],['mid','Mid','peaking',1000],['hi','High','highshelf',5000]]),
+  eq('eq7','Graphic EQ 7 ย่าน',[60,150,400,1000,2400,6000,12000].map((f,i)=>['b'+i,f<1000?f+' Hz':f/1000+' kHz','peaking',f])),
+  eq('bassboost','Bass Boost',[['lo','Bass','lowshelf',110,6]]),
+  eq('air','Air / Presence',[['mid','Presence','peaking',3500,3],['hi','Air','highshelf',10000,4]]),
+  filter('lowcut','Low Cut','highpass',100),filter('highcut','High Cut','lowpass',9000),filter('bandpass','Band Pass','bandpass',1200),
+  ['autowah','Auto Wah',[P('f','Cutoff',200,3000,800,' Hz'),P('rate','Rate',.1,8,1.5,' Hz',.1),P('depth','Depth',0,100,70,'%'),P('q','Resonance',.5,15,5,'',.5)],k=>{
+    const a=k.bq('lowpass',800,5), l=k.lfo(1,0,a.frequency);
+    return {i:a,o:a,set(p){a.frequency.value=p.f;a.Q.value=p.q;l.rate.value=p.rate;l.depth.value=p.f*p.depth/120}};
+  }]
+]);
+const compParams=(t,r,a,rel,out=0)=>[P('t','Threshold',-60,0,t,' dB'),P('r','Ratio',1,20,r,':1',.5),P('a','Attack',0,200,a,' ms'),P('rel','Release',10,1000,rel,' ms'),OUTP(out)];
+const setComp=(c,p)=>{c.threshold.value=p.t;c.ratio.value=p.r;c.attack.value=p.a/1000;c.release.value=p.rel/1000};
+const compressor=(id,label,params)=>[id,label,params,k=>{
+  const c=k.comp(), o=k.gain();
+  return {...k.series(c,o),set(p){setComp(c,p);o.gain.value=dbGain(p.out)}};
+}];
+// แยกย่านความถี่ (ชัน 24 dB/oct)
+const lr=(k,type,f)=>{const a=k.bq(type,f,.5*Math.SQRT2), b=k.bq(type,f,.5*Math.SQRT2);a.Q.value=b.Q.value=-3;a.connect(b);return {i:a,o:b}};
+cat('Dynamics',[
+  compressor('comp','Compressor',compParams(-22,4,10,150)),
+  compressor('glue','Bus / Glue Comp',compParams(-16,2,30,250)),
+  compressor('limiter','Limiter',compParams(-6,20,1,80)),
+  ['maximizer','Maximizer',[P('drive','Gain',0,18,6,' dB',.5),P('ceil','Ceiling',-12,0,-1,' dB',.5)],k=>{
+    const pre=k.gain(), c=k.comp(), o=k.gain();c.threshold.value=-8;c.knee.value=4;c.ratio.value=20;c.attack.value=.001;c.release.value=.1;
+    const clip=k.shaper(x=>Math.tanh(x*1.5)/Math.tanh(1.5));
+    return {...k.series(pre,c,clip,o),set(p){pre.gain.value=dbGain(p.drive);o.gain.value=dbGain(p.ceil)}};
+  }],
+  ['multiband','Multiband Comp',[P('lo','Low',-18,12,0,' dB',.5),P('mid','Mid',-18,12,0,' dB',.5),P('hi','High',-18,12,0,' dB',.5),P('t','Threshold',-50,0,-24,' dB')],k=>{
+    const i=k.gain(), o=k.gain();
+    const band=filters=>{const c=k.comp(), g=k.gain();c.ratio.value=3;let from=i;for(const f of filters){from.connect(f.i);from=f.o}from.connect(c).connect(g).connect(o);return {c,g}};
+    const b={lo:band([lr(k,'lowpass',200)]),mid:band([lr(k,'highpass',200),lr(k,'lowpass',3000)]),hi:band([lr(k,'highpass',3000)])};
+    return {i,o,set(p){for(const n in b){b[n].c.threshold.value=p.t;b[n].g.gain.value=dbGain(p[n])}}};
+  }],
+  ['gate','Noise Gate',[P('t','Threshold',-70,-10,-45,' dB'),P('rel','ความเร็วตอบสนอง',5,100,30)],k=>{
+    // วัดความดังแล้วสั่งเปิด/ปิดเสียง
+    const i=k.gain(), o=k.gain(0), abs=k.shaper(Math.abs), env=k.bq('lowpass',30,.5), sw=k.shaper(x=>0,8193);abs.oversample=sw.oversample='none';
+    i.connect(o);i.connect(abs).connect(env).connect(sw).connect(o.gain);
+    return {i,o,set(p){env.frequency.value=p.rel;const th=dbGain(p.t)*.64;k.curve(sw,x=>Math.max(0,Math.min(1,(x-th*.7)/(th*.6))),8193)}};
+  }],
+  ['deesser','De-Esser',[P('f','Freq',3000,10000,6000,' Hz'),P('t','Threshold',-60,0,-32,' dB')],k=>{
+    const i=k.gain(), o=k.gain(), low=lr(k,'lowpass',6000), high=lr(k,'highpass',6000), c=k.comp(), d=k.delay(.006);
+    c.ratio.value=8;c.attack.value=.001;c.release.value=.08;c.knee.value=0;
+    i.connect(low.i);low.o.connect(d).connect(o);i.connect(high.i);high.o.connect(c).connect(o);
+    return {i,o,set(p){for(const f of [low,high])f.i.frequency.value=f.o.frequency.value=p.f;c.threshold.value=p.t}};
+  }],
+  ['utility','Gain / Utility',[OUTP()],k=>{const a=k.gain();return {i:a,o:a,set(p){a.gain.value=dbGain(p.out)}}}]
+]);
+const reverb=(id,label,size,damp,pre,mix)=>[id,label,[P('size','Decay',.2,8,size,' s',.1),P('pre','Pre-delay',0,150,pre,' ms'),P('damp','Damping',0,95,damp,'%'),MIXP(mix)],k=>{
+  const w=k.wet(), c=k.conv();w.i.connect(c).connect(w.wet);let made='';
+  return {i:w.i,o:w.o,set(p){const sig=[p.size,p.damp,p.pre].join();if(sig!==made){made=sig;c.buffer=impulse(k.ctx,p.size,p.damp/100,p.pre/1000)}w.mix(p.mix,true)}};
+}];
+cat('Reverb',[
+  reverb('room','Room',.6,50,5,25),reverb('studio','Studio',1,40,10,22),reverb('plate','Plate',1.8,10,0,25),
+  reverb('hall','Hall',2.8,45,25,30),reverb('church','Church / Cathedral',5.5,55,45,35),reverb('ambient','Ambient',7,35,60,45),
+  ['spring','Spring',[P('fb','Decay',0,90,60,'%'),MIXP(30)],k=>{
+    const w=k.wet(), hp=k.bq('highpass',300), lp=k.bq('lowpass',3800), d=k.delay(.037), fb=k.gain(), ap=[500,900,1500,2300].map(f=>k.bq('allpass',f,8));
+    k.series(w.i,hp,...ap,d,lp,w.wet);lp.connect(fb).connect(d);
+    return {i:w.i,o:w.o,set(p){fb.gain.value=p.fb/110;w.mix(p.mix,true)}};
+  }]
+]);
+const echo=(id,label,time,fbk,tone,mix,wobble=0)=>[id,label,[P('time','Time',20,1200,time,' ms'),P('fb','Feedback',0,90,fbk,'%'),P('tone','Tone',500,16000,tone,' Hz'),MIXP(mix)],k=>{
+  const w=k.wet(), d=k.delay(time/1000), lp=k.bq('lowpass',tone), fb=k.gain();
+  w.i.connect(d).connect(lp).connect(w.wet);lp.connect(fb).connect(d);
+  if(wobble)k.lfo(.6,wobble,d.delayTime);
+  return {i:w.i,o:w.o,set(p){d.delayTime.value=p.time/1000;fb.gain.value=p.fb/100;lp.frequency.value=p.tone;w.mix(p.mix,true)}};
+}];
+cat('Delay / Echo',[
+  echo('delay','Delay',375,35,8000,30),echo('slap','Slapback',110,10,7000,35),echo('tape','Tape Echo',420,45,2800,30,.0015),echo('dub','Dub Echo',500,65,1800,35,.002),
+  ['pingpong','Ping Pong',[P('time','Time',40,1200,300,' ms'),P('fb','Feedback',0,90,40,'%'),MIXP(30)],k=>{
+    const w=k.wet(), l=k.delay(.3), r=k.delay(.3), a=k.gain(), b=k.gain(), m=k.merge(), mono=k.gain();mono.channelCount=1;mono.channelCountMode='explicit';
+    w.i.connect(mono).connect(l);l.connect(a).connect(r);r.connect(b).connect(l);l.connect(m,0,0);r.connect(m,0,1);m.connect(w.wet);
+    return {i:w.i,o:w.o,set(p){l.delayTime.value=r.delayTime.value=p.time/1000;a.gain.value=b.gain.value=p.fb/100;w.mix(p.mix,true)}};
+  }]
+]);
+const modP=(rate,depth,mix)=>[P('rate','Rate',.05,12,rate,' Hz',.05),P('depth','Depth',0,100,depth,'%'),...(mix===undefined?[]:[MIXP(mix)])];
+cat('Modulation',[
+  ['chorus','Chorus',modP(1.2,50,50),k=>{
+    const w=k.wet(), ls=[[.018,-.6,1],[.026,.6,1.27]].map(([t,x,mul])=>{const d=k.delay(t), pan=k.pan(x);w.i.connect(d).connect(pan).connect(w.wet);return {...k.lfo(1,0,d.delayTime),mul}});
+    return {i:w.i,o:w.o,set(p){for(const l of ls){l.rate.value=p.rate*l.mul;l.depth.value=p.depth/100*.006}w.mix(p.mix,true)}};
+  }],
+  ['flanger','Flanger',[...modP(.3,70,60),P('fb','Feedback',0,90,50,'%')],k=>{
+    const w=k.wet(), d=k.delay(.005), fb=k.gain(), l=k.lfo(.3,0,d.delayTime);w.i.connect(d).connect(w.wet);d.connect(fb).connect(d);
+    return {i:w.i,o:w.o,set(p){l.rate.value=p.rate;l.depth.value=p.depth/100*.002;fb.gain.value=p.fb/100;w.mix(p.mix,true)}};
+  }],
+  ['phaser','Phaser',modP(.5,70,100),k=>{
+    const w=k.wet(), ap=[350,600,1100,2000].map(f=>k.bq('allpass',f,.8)), ls=ap.map(a=>({...k.lfo(.5,0,a.frequency),f:a.frequency.value}));k.series(w.i,...ap,w.wet);
+    return {i:w.i,o:w.o,set(p){for(const l of ls){l.rate.value=p.rate;l.depth.value=l.f*p.depth/130}w.mix(p.mix,true)}};
+  }],
+  ['tremolo','Tremolo',modP(5,60),k=>{
+    const a=k.gain(), l=k.lfo(5,0,a.gain);
+    return {i:a,o:a,set(p){l.rate.value=p.rate;a.gain.value=1-p.depth/200;l.depth.value=p.depth/200}};
+  }],
+  ['autopan','Auto Pan',modP(1,80),k=>{
+    const a=k.pan(), l=k.lfo(1,0,a.pan);
+    return {i:a,o:a,set(p){l.rate.value=p.rate;l.depth.value=p.depth/100}};
+  }],
+  ['vibrato','Vibrato',modP(5.5,35),k=>{
+    const d=k.delay(.006), l=k.lfo(5,0,d.delayTime);
+    return {i:d,o:d,set(p){l.rate.value=p.rate;l.depth.value=p.depth/100*.0025}};
+  }],
+  ['rotary','Rotary Speaker',modP(5,60),k=>{
+    const d=k.delay(.005), a=k.gain(), pan=k.pan(), x=k.lfo(5,0,d.delayTime), y=k.lfo(5,0,a.gain), z=k.lfo(5,0,pan.pan);
+    return {...k.series(d,a,pan),set(p){x.rate.value=y.rate.value=z.rate.value=p.rate;x.depth.value=p.depth/100*.001;y.depth.value=p.depth/400;z.depth.value=p.depth/150}};
+  }]
+]);
+const soft=a=>x=>Math.tanh(a*x)/Math.tanh(a);
+const dirt=(id,label,drive,curve)=>[id,label,[P('drive','Drive',0,100,drive,'%'),P('tone','Tone',800,16000,7000,' Hz'),MIXP(100),OUTP(-3)],k=>{
+  const w=k.wet(), s=k.shaper(x=>x), lp=k.bq('lowpass',7000), o=k.gain();let made;
+  k.series(w.i,s,lp,w.wet);w.o.connect(o);
+  return {i:w.i,o,set(p){if(p.drive!==made){made=p.drive;k.curve(s,curve(p.drive/100))}lp.frequency.value=p.tone;w.mix(p.mix);o.gain.value=dbGain(p.out)}};
+}];
+cat('Distortion',[
+  dirt('saturate','Tape Saturation',35,d=>soft(.2+d*3)),
+  dirt('overdrive','Overdrive',50,d=>soft(1+d*10)),
+  dirt('dist','Distortion',65,d=>x=>Math.max(-1,Math.min(1,x*(1+d*40)))*.7),
+  dirt('fuzz','Fuzz',70,d=>x=>Math.sign(x)*(1-Math.exp(-Math.abs(x)*(2+d*60)))*(x<0?.8:.6)),
+  dirt('clip','Soft Clipper',40,d=>x=>{const v=Math.max(-1,Math.min(1,x*(1+d*3)));return 1.5*v-.5*v**3}),
+  ['crush','Bit Crusher',[P('bits','Bits',2,12,6),P('tone','Tone',800,16000,9000,' Hz'),MIXP(100)],k=>{
+    const w=k.wet(), s=k.shaper(x=>x,8193), lp=k.bq('lowpass',9000);s.oversample='none';k.series(w.i,s,lp,w.wet);
+    return {i:w.i,o:w.o,set(p){const n=2**(p.bits-1);k.curve(s,x=>Math.round(x*n)/n,8193);lp.frequency.value=p.tone;w.mix(p.mix)}};
+  }]
+]);
+const amp=(id,label,gain,low,high,level)=>[id,label,[P('drive','Gain',0,100,gain,'%'),P('bass','Bass',-12,12,0,' dB'),P('mid','Middle',-12,12,0,' dB'),P('treble','Treble',-12,12,0,' dB'),OUTP(level)],k=>{
+  const hp=k.bq('highpass',low), s=k.shaper(x=>x), b=k.bq('lowshelf',180), m=k.bq('peaking',750,.8), t=k.bq('highshelf',2800), cab=k.bq('lowpass',high,.9), cab2=k.bq('lowpass',high*1.3), o=k.gain();let made;
+  return {...k.series(hp,s,b,m,t,cab,cab2,o),set(p){if(p.drive!==made){made=p.drive;k.curve(s,soft(.5+(p.drive/100)**2*30))}b.gain.value=p.bass;m.gain.value=p.mid;t.gain.value=p.treble;o.gain.value=dbGain(p.out)}};
+}];
+cat('Guitar / Bass Amp',[
+  amp('ampclean','Clean Amp',10,80,6500,0),amp('ampcrunch','Crunch Amp',45,90,5200,-6),amp('amplead','High Gain Amp',85,110,4800,-9),amp('ampbass','Bass Amp',25,35,3500,-3)
+]);
+// พรีเซ็ตร้อง: ต่อ Low Cut > EQ > Compressor > Reverb ให้สำเร็จรูป
+const vocal=(id,label,cut,body,presence,air,ratio,verb,mix)=>[id,label,[P('comp','Compress',0,100,50,'%'),MIXP(mix),OUTP()],k=>{
+  const hp=k.bq('highpass',cut), a=k.bq('peaking',250,1,body), b=k.bq('peaking',3200,1,presence), c=k.bq('highshelf',9000,.7,air), comp=k.comp(), o=k.gain(), w=k.wet(), r=k.conv();
+  comp.ratio.value=ratio;comp.attack.value=.008;comp.release.value=.15;r.buffer=impulse(k.ctx,verb,.35,.02);
+  k.series(hp,a,b,c,comp,w.i);w.i.connect(r).connect(w.wet);w.o.connect(o);
+  return {i:hp,o,set(p){comp.threshold.value=-8-p.comp*.34;w.mix(p.mix,true);o.gain.value=dbGain(p.out)}};
+}];
+cat('Vocal Preset',[
+  vocal('vclean','Vocal Clean',90,-2,2,2,3,1,12),vocal('vwarm','Vocal Warm',70,3,0,-1,3,1.4,15),vocal('vbright','Vocal Bright / Pop',110,-3,4,5,4,1.6,20),
+  vocal('vrap','Rap Vocal',100,-2,3,2,6,.5,8),vocal('vballad','Ballad Vocal',90,1,2,3,3,3,30)
+]);
+const color=(id,label,low,high,peak,drive,noise)=>[id,label,[P('drive','Drive',0,100,drive,'%'),...(noise===undefined?[]:[P('noise','Noise',0,100,noise,'%')]),OUTP()],k=>{
+  const hp=k.bq('highpass',low,1), pk=k.bq('peaking',peak,1,6), lp=k.bq('lowpass',high,1), s=k.shaper(x=>x), o=k.gain(), n=noise===undefined?null:k.noise('vinyl');n?.out.connect(o);let made;
+  return {...k.series(hp,pk,s,lp,o),set(p){if(p.drive!==made){made=p.drive;k.curve(s,soft(.1+p.drive/100*8))}o.gain.value=dbGain(p.out);n?.level(p.noise/100)}};
+}];
+cat('Lo-Fi / พิเศษ',[
+  color('lofi','Lo-Fi',120,4200,900,20,30),color('vinyl','Vinyl',50,9000,200,10,60),color('phone','โทรศัพท์',400,3200,1800,35),
+  color('radio','วิทยุ',250,5000,1500,20,15),color('mega','โทรโข่ง',600,4000,2000,70),
+  ['water','ใต้น้ำ',modP(.8,40),k=>{
+    const a=k.bq('lowpass',500,3), l=k.lfo(.8,0,a.frequency);
+    return {i:a,o:a,set(p){l.rate.value=p.rate;l.depth.value=p.depth*3}};
+  }],
+  ['width','Stereo Widener',[P('w','Width',0,200,140,'%')],k=>{
+    const i=k.gain(), s=k.split(), m=k.merge(), mid=k.gain(.5), r=k.gain(-1), side=k.gain(), inv=k.gain(-1);
+    i.connect(s);s.connect(mid,0);s.connect(mid,1);
+    const diff=k.gain();s.connect(diff,0);s.connect(r,1);r.connect(diff);diff.connect(side);
+    mid.connect(m,0,0);mid.connect(m,0,1);side.connect(m,0,0);side.connect(inv).connect(m,0,1);
+    return {i,o:m,set(p){side.gain.value=p.w/200}};
+  }],
+  ['mono','Mono',[],k=>{const a=k.gain();a.channelCount=1;a.channelCountMode='explicit';return {i:a,o:a,set(){}}}]
+]);
+// Car test: จำลองการฟังในรถ ใช้ฟังเท่านั้น ไม่ติดไปกับไฟล์ที่ดาวน์โหลด
+const car=(id,label,o)=>[id,label,[P('bass','เบสในรถ',-6,15,o.bass,' dB',.5),P('cabin','เสียงก้องในห้องโดยสาร',0,100,o.cabin,'%'),P('road','เสียงถนน / เครื่องยนต์',0,100,0,'%'),OUTP(o.out)],k=>{
+  const hp=k.bq('highpass',o.low), boom=k.bq('peaking',o.boom,1.4), dip=k.bq('peaking',o.dip,1,-4), honk=k.bq('peaking',2500,1.2,o.honk), hi=k.bq('lowpass',o.high), w=k.wet(), c=k.conv(), out=k.gain();
+  // เสียงสะท้อนสั้น ๆ จากกระจกและคอนโซล
+  const sr=k.ctx.sampleRate, ir=k.ctx.createBuffer(2,Math.round(sr*o.size),sr);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=Math.round(sr*.002);i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-6*i/d.length)}
+  c.buffer=ir;k.series(hp,boom,dip,honk,hi,w.i);w.i.connect(c).connect(w.wet);w.o.connect(out);
+  const n=k.noise('road'), nlp=k.bq('lowpass',o.noise);n.out.connect(nlp).connect(out);
+  return {i:hp,o:out,set(p){boom.gain.value=p.bass;w.mix(p.cabin);out.gain.value=dbGain(p.out);n.level(p.road/100*.5)}};
+}];
+cat('Car test',[
+  car('carsedan','รถเก๋ง',{low:40,boom:70,bass:6,dip:450,honk:2,high:13000,size:.05,cabin:30,noise:400,out:-3}),
+  car('carsuv','รถ SUV',{low:35,boom:55,bass:7,dip:350,honk:1,high:12000,size:.08,cabin:35,noise:350,out:-3}),
+  car('carpickup','รถกระบะ',{low:55,boom:95,bass:5,dip:600,honk:4,high:10000,size:.04,cabin:28,noise:600,out:-3}),
+  car('carstock','ลำโพงเดิมติดรถ',{low:110,boom:160,bass:3,dip:700,honk:5,high:8000,size:.04,cabin:25,noise:500,out:-1}),
+  car('carsub','รถติดซับ / เครื่องเสียง',{low:25,boom:50,bass:12,dip:500,honk:0,high:16000,size:.06,cabin:30,noise:350,out:-7})
+]);
+const paramsOf=s=>({...Object.fromEntries(FX[s.id].params.map(p=>[p.key,p.def])),...s.p});
+// ต่อสายเอฟเฟกต์ของ strip สร้างใหม่เฉพาะตอนเปลี่ยนชนิดหรือเปิด/ปิด
+function routeFx(c,slots){
+  const ctx=c.input.context, off=ctx instanceof OfflineAudioContext;
+  const list=(slots||[]).map((s,i)=>s&&s.on&&FX[s.id]&&!(off&&FX[s.id].cat==='Car test')?{...s,i}:null).filter(Boolean);
+  const sig=list.map(s=>s.i+s.id).join();
+  if(sig!==(c.sig||'')){
+    c.fxIn.disconnect();c.units?.forEach(u=>u.kit.destroy());
+    c.units=list.map(s=>{const k=kit(ctx), u=FX[s.id].build(k);u.kit=k;return u});
+    let from=c.fxIn;for(const u of c.units){from.connect(u.i);from=u.o}from.connect(c.fxOut);
+    c.sig=sig;
+  }
+  list.forEach((s,i)=>c.units[i].set(paramsOf(s)));
+}
+// ---------- หน้าจอเลือก Insert / slot ----------
+let fxTarget=null;
+const SLOTS=10;
+const slotsOf=k=>Array.from({length:SLOTS},(_,i)=>mixOf(k).fx?.[i]||null);
+function setSlot(k,i,value){const list=slotsOf(k);list[i]=value;setMix(k,{fx:list})}
+function drawSlots(){
+  const box=$('slots'), list=ed&&fxTarget!==null?slotsOf(fxTarget):[];
+  box.textContent='';
+  for(let i=0;i<SLOTS;i++){
+    const li=document.createElement('li'), s=list[i], def=s&&FX[s.id];
+    const name=btn(def?def.label:'Slot '+(i+1),null,()=>{
+      if(fxTarget===null){say('เลือก Insert ที่จะ MIX ก่อน (ช่องด้านบนของ slot)');$('fxTarget').focus();return}
+      def?openFx(i):pickFx(i);
+    });
+    name.className='name';li.append(name);
+    if(def){
+      li.className=s.on?'used':'used bypass';
+      const on=btn('',(s.on?'ปิด ':'เปิด ')+def.label,()=>{commit();setSlot(fxTarget,i,{...s,on:!s.on});save()});
+      on.className='power';on.setAttribute('aria-pressed',s.on);li.append(on);
+    }
+    box.append(li);
+  }
+  $('fxTarget').value=fxTarget??'';
+}
+function chooseTarget(k){
+  fxTarget=k;
+  [...$('strips').children].forEach((el,i)=>el.classList.toggle('picked',i===k));
+  if(k!==null)$('strips').scrollTo({left:k?$('strips').children[k].offsetLeft-$('strips').children[0].offsetWidth-8:0});
+  drawSlots();
+}
+function fillTargets(){
+  const sel=$('fxTarget');sel.textContent='';
+  sel.add(new Option('None',''));sel.add(new Option('Master (ทั้งเพลง)',0));
+  for(let k=1;k<=INSERTS;k++){const t=ed&&track(k), label=t?.name||t?.file;sel.add(new Option('Insert '+k+(label?' · '+label:''),k))}
+  sel.value=fxTarget??'';
+}
+function pickFx(i){
+  const k=fxTarget, me=ed, body=$('fxBody');
+  $('fxTitle').textContent=stripName(k)+' · Slot '+(i+1);body.textContent='';
+  for(const [name,ids] of FX_CATS){
+    const d=document.createElement('details'), sm=document.createElement('summary'), grid=document.createElement('div');
+    sm.textContent=name+' ('+ids.length+')';grid.className='fxgrid';d.name='fxcat';
+    for(const id of ids)grid.append(btn(FX[id].label,null,()=>{
+      if(ed!==me)return $('fxDlg').close();
+      commit();setSlot(k,i,{id,on:true,p:{}});save();openFx(i);
+    }));
+    d.append(sm,grid);
+    if(name==='Car test'){const note=document.createElement('small');note.textContent='ใช้ฟังจำลองเท่านั้น ไม่ติดไปกับไฟล์ที่ดาวน์โหลด แนะนำใส่ที่ Master';d.append(note)}
+    body.append(d);
+  }
+  if(!$('fxDlg').open)$('fxDlg').showModal();
+}
+function openFx(i){
+  const k=fxTarget, me=ed, body=$('fxBody'), now=()=>slotsOf(k)[i];
+  const def=FX[now().id], values=paramsOf(now());
+  $('fxTitle').textContent=def.label+' · '+stripName(k);body.textContent='';
+  const alive=()=>ed===me&&now()?.id===def.id||($('fxDlg').close(),false);
+  for(const p of def.params){
+    const label=document.createElement('label'), out=document.createElement('output'), el=document.createElement('input');
+    Object.assign(el,{type:'range',min:p.min,max:p.max,step:p.step});el.value=values[p.key];
+    const show=()=>out.textContent=p.name+': '+(+el.value)+p.unit;show();
+    let saved=false;
+    el.oninput=()=>{if(!alive())return;if(!saved){commit();saved=true}show();setSlot(k,i,{...now(),p:{...now().p,[p.key]:+el.value}})};
+    el.onchange=()=>{saved=false;if(ed===me)save()};
+    label.append(out,el);body.append(label);
+  }
+  if(def.cat==='Car test'){const note=document.createElement('small');note.textContent='ใช้ฟังจำลองเท่านั้น ไม่ติดไปกับไฟล์ที่ดาวน์โหลด เสียงถนนจะดังเฉพาะตอนกดเล่น';body.append(note)}
+  const row=document.createElement('div');row.className='fxgrid';
+  const power=btn(now().on?'เปิดอยู่':'ปิดอยู่ (bypass)',null,()=>{if(!alive())return;commit();setSlot(k,i,{...now(),on:!now().on});save();power.textContent=now().on?'เปิดอยู่':'ปิดอยู่ (bypass)'});
+  const play=btn(playing?'■ หยุดฟัง':'▶ ฟัง',null,()=>{playing?stopBack():playFromHere();play.textContent=playing?'■ หยุดฟัง':'▶ ฟัง'});
+  row.append(power,play,
+    btn('เปลี่ยนเอฟเฟกต์',null,()=>pickFx(i)),
+    btn('ถอดออก',null,()=>{if(!alive())return;commit();setSlot(k,i,null);save();$('fxDlg').close()}));
+  body.append(row);
+  if(!$('fxDlg').open)$('fxDlg').showModal();
+}
+$('fxTarget').onchange=()=>{chooseTarget($('fxTarget').value===''?null:+$('fxTarget').value);$('fxTarget').blur()};
+$('fxTarget').onfocus=$('fxTarget').onpointerdown=()=>{const v=$('fxTarget').value;fillTargets();$('fxTarget').value=v};
+$('fxClose').onclick=()=>$('fxDlg').close();
+$('fxDlg').addEventListener('close',()=>setTimeout(regrabKeys));
+fillTargets();drawSlots();
+// ---------- Preset (.zxyntdawpreset) และสีของ Insert ----------
+const PRESET_EXT='.zxyntdawpreset';
+let library=[];
+try{const v=JSON.parse(localStorage.getItem('zx:presets'));if(Array.isArray(v))library=v.map(cleanPreset).filter(Boolean)}catch(e){}
+const saveLibrary=()=>{try{localStorage.setItem('zx:presets',JSON.stringify(library))}catch(e){say('เก็บ preset ในเครื่องนี้ไม่ได้')}};
+// ไฟล์มาจากข้างนอกได้ จึงรับเฉพาะค่าที่รู้จักและอยู่ในช่วง
+function cleanPreset(d){
+  if(!d||d.format!=='zxyntdawpreset'||!Array.isArray(d.fx))return null;
+  const num=(v,a,b,def)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):def;
+  const fx=Array.from({length:SLOTS},(_,i)=>{
+    const s=d.fx[i];if(!s||!Object.hasOwn(FX,s.id))return null;
+    const p={};for(const q of FX[s.id].params)if(Number.isFinite(s.p?.[q.key]))p[q.key]=num(s.p[q.key],q.min,q.max);
+    return {id:s.id,on:s.on!==false,p};
+  });
+  const out={format:'zxyntdawpreset',version:1,name:String(d.name||'Preset').slice(0,40),fx}, t=d.tune;
+  if(COLORS.some(c=>c[0]&&c[0]===d.color))out.color=d.color;
+  if(t&&Object.hasOwn(RANGES,t.input)){
+    out.tune={on:t.on!==false,input:t.input,key:Math.round(num(t.key,0,11,0)),scale:['Major','Minor','Chromatic'].includes(t.scale)?t.scale:'Major',
+      speed:num(t.speed,0,200,20),flex:num(t.flex,0,100,0),human:num(t.human,0,100,0),vib:num(t.vib,0,100,50),trans:num(t.trans,-12,12,0),ref:num(t.ref,415,466,440),track:num(t.track,0,100,50),
+      level:num(t.level,0,100,70),off:Array.isArray(t.off)?t.off.filter(n=>Number.isInteger(n)&&n>=0&&n<12):[]};
+    if(t.style==='bl'){out.tune.style='bl';out.tune.fx=Object.hasOwn(BL_FX,t.fx)?t.fx:'classic'}
+  }
+  return out;
+}
+function applyPreset(k,preset){
+  if(!ed)return;
+  commit();
+  const change={fx:preset.fx.map(s=>s&&{...s,p:{...s.p}})};
+  if(preset.color)change.color=preset.color;
+  if(preset.tune&&k)change.tune={...preset.tune,off:[...preset.tune.off]};
+  setMix(k,change);save();chooseTarget(k);
+  say('ใส่ preset “'+preset.name+'” ที่ '+stripName(k)+' แล้ว (กด ↶ เพื่อย้อนกลับ)');
+}
+function keepPreset(preset){
+  library=[preset,...library.filter(x=>x.name!==preset.name)].slice(0,100);saveLibrary();drawTray();
+}
+// อ่านไฟล์ preset แล้วเก็บเข้ารายการ ถ้าระบุ Insert จะใส่ให้ด้วย
+async function openPresetFile(file,k){
+  const me=ed;
+  let preset=null;
+  try{if(file.size<200000)preset=cleanPreset(JSON.parse(await file.text()))}catch(e){}
+  if(ed!==me)return;
+  if(!preset)return say('เปิดไม่ได้: '+file.name+' ไม่ใช่ไฟล์ '+PRESET_EXT);
+  keepPreset(preset);
+  if(k===null)say('เพิ่ม preset “'+preset.name+'” แล้ว เลือก Insert หรือลากไปวางที่ Insert');else applyPreset(k,preset);
+}
+function drawTray(){
+  const tray=$('tray');tray.textContent='';
+  tray.append(btn('เปิดไฟล์…','เปิดไฟล์ preset จากเครื่อง',()=>$('presetFile').click()));
+  if(!library.length)tray.append(Object.assign(document.createElement('small'),{textContent:'ยังไม่มี preset ในเครื่องนี้'}));
+  for(const preset of library){
+    const chip=document.createElement('span');chip.className='chip';
+    const name=btn(preset.name,'preset '+preset.name,()=>{
+      if(fxTarget===null)return say('เลือก Insert ก่อน หรือลาก preset ไปวางที่ Insert');
+      applyPreset(fxTarget,preset);
+    });
+    name.style.background=preset.color||'';bindChip(name,preset);
+    chip.append(name,btn('✕','ลบ preset '+preset.name,()=>{
+      if(!confirm('ลบ preset “'+preset.name+'” ออกจากเครื่องนี้?'))return;
+      library=library.filter(x=>x!==preset);saveLibrary();drawTray();
+    }));
+    tray.append(chip);
+  }
+}
+// ลาก preset (นิ้วหรือเมาส์) ลงไปวางบน Insert
+function bindChip(el,preset){
+  let drag=null;
+  const stripAt=e=>{const s=document.elementFromPoint(e.clientX,e.clientY)?.closest('.strip');return s?[...$('strips').children].indexOf(s):null};
+  const mark=k=>[...$('strips').children].forEach((s,i)=>s.classList.toggle('drop',i===k));
+  const end=()=>{drag?.ghost?.remove();drag=null;mark(null)};
+  el.onpointerdown=e=>{if(e.button)return;end();drag={id:e.pointerId,x:e.clientX,y:e.clientY,ghost:null};el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    if(!drag.ghost){
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+      drag.ghost=Object.assign(document.createElement('div'),{id:'ghost',textContent:preset.name});document.body.append(drag.ghost);
+    }
+    drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+    // ลากชิดขอบ: เลื่อนแถว Insert
+    const r=$('strips').getBoundingClientRect();
+    if(e.clientY>r.top){if(e.clientX>r.right-30)$('strips').scrollLeft+=12;else if(e.clientX<r.left+70)$('strips').scrollLeft-=12}
+    mark(stripAt(e));
+  };
+  el.onpointerup=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const dragged=!!drag.ghost, k=dragged?stripAt(e):null;end();
+    if(dragged){el.dataset.dragged=1;setTimeout(()=>delete el.dataset.dragged)}
+    if(k!==null&&k>=0)applyPreset(k,preset);
+  };
+  el.onpointercancel=end;
+  // ลากเสร็จแล้วไม่นับเป็นการกด
+  const click=el.onclick;el.onclick=e=>{if(!el.dataset.dragged)click(e)};
+}
+// ลากไฟล์ .zxyntdawpreset จากเครื่องมาวางบน Insert หรือแถบ slot
+for(const area of [$('strips'),$('fxpane')]){
+  area.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
+  area.addEventListener('drop',e=>{
+    const file=e.dataTransfer.files[0];if(!file)return;
+    e.preventDefault();
+    const s=e.target.closest('.strip');
+    openPresetFile(file,s?[...$('strips').children].indexOf(s):fxTarget);
+  });
+}
+$('presetFile').onchange=()=>{const f=$('presetFile').files[0];$('presetFile').value='';if(f&&ed)openPresetFile(f,fxTarget)};
+function showTray(open){$('tray').hidden=!open;$('mixer').classList.toggle('tray',open);$('presetBtn').setAttribute('aria-pressed',open);if(open)drawTray()}
+$('presetBtn').onclick=()=>showTray($('tray').hidden);
+const needTarget=()=>fxTarget===null?(say('เลือก Insert ก่อน (ช่องด้านบนของ slot)'),false):!!ed;
+let naming=null;
+$('presetSave').onclick=()=>{
+  if(!needTarget())return;
+  const m=mixOf(fxTarget);
+  if(!m.fx?.some(Boolean)&&!(fxTarget&&m.tune))return say('ยังไม่มีเอฟเฟกต์ใน '+stripName(fxTarget)+' ใส่ก่อนแล้วค่อยบันทึก preset');
+  naming={me:ed,k:fxTarget};$('presetName').value='';$('presetName').placeholder=stripName(fxTarget)+' preset';
+  $('presetDlg').returnValue='';$('presetDlg').showModal();
+};
+$('presetNo').onclick=()=>$('presetDlg').close();
+$('presetDlg').addEventListener('close',()=>{
+  const n=naming;naming=null;setTimeout(regrabKeys);
+  if($('presetDlg').returnValue!=='ok'||!n||ed!==n.me)return;
+  const name=($('presetName').value.replace(/[\\/:*?"<>|]/g,' ').trim()||$('presetName').placeholder).slice(0,40);
+  if(library.some(x=>x.name===name)&&!confirm('มี preset “'+name+'” อยู่แล้ว บันทึกทับ?'))return;
+  const m=mixOf(n.k), preset=cleanPreset({format:'zxyntdawpreset',name,fx:slotsOf(n.k),tune:n.k?m.tune:null,color:m.color});
+  keepPreset(preset);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(preset)],{type:'application/octet-stream'}));
+  a.download=name+PRESET_EXT;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  say('บันทึก preset “'+name+'” แล้ว');
+});
+// สีของ Insert
+$('stripColor').onclick=()=>{
+  if(!needTarget())return;
+  const k=fxTarget, me=ed, r=$('stripColor').getBoundingClientRect();
+  closeTrackMenu();
+  const m=document.createElement('div'), box=document.createElement('div');m.className='tmenu';box.className='swatches';
+  for(const [c,name] of COLORS){
+    const b=btn(c?'':'✕',name,()=>{
+      closeTrackMenu();
+      if(ed!==me||(mixOf(k).color||'')===c)return;
+      commit();setMix(k,{color:c});save();
+    });
+    b.style.background=c||'var(--panel)';b.title=name;b.setAttribute('aria-pressed',(mixOf(k).color||'')===c);box.append(b);
+  }
+  m.append(box);document.body.append(m);
+  m.style.left=Math.max(4,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-4))+'px';
+  m.style.top=Math.max(4,Math.min(r.top-m.offsetHeight-4,innerHeight-m.offsetHeight-4))+'px';
+};
+$('presetOpen').onclick=()=>{showTray(true);$('presetFile').click()};
 function makeStrip(ctx,dest){
   const input=ctx.createGain(), pan=ctx.createStereoPanner();
   // บังคับเป็นสเตอริโอ เสียงโมโนจึงไม่เบาลงตอนแพนอยู่ตรงกลาง
   input.channelCount=2;input.channelCountMode='explicit';
-  input.connect(pan);pan.connect(dest);
-  return {input,pan};
+  const fxIn=ctx.createGain(), fxOut=ctx.createGain(), vol=ctx.createGain();
+  fxIn.channelCount=2;fxIn.channelCountMode='explicit';
+  input.connect(fxIn);fxIn.connect(fxOut);fxOut.connect(pan);pan.connect(vol);vol.connect(dest);
+  return {input,pan,vol,fxIn,fxOut};
 }
 function setStrip(c,m){
-  c.input.gain.value=m?.off?0:(m?.v??100)/100;
+  c.vol.gain.value=m?.off?0:(m?.v??100)/100;
   c.pan.pan.value=(m?.p??0)/100;
+  routeFx(c,m?.fx);
   routeTune(c,m?.tune);
 }
 // เพดาน 0 dB ของ Master ใช้ร่วมกันทั้งตอนเล่นและตอน export เสียงที่ดังเกินจึงถูกตัดเหมือนกัน (ต่ำกว่าเพดานไม่เปลี่ยน)
@@ -1334,7 +1854,9 @@ const stripName=k=>k?'Insert '+k:'Master';
 const panText=p=>p?(p<0?'ซ้าย ':'ขวา ')+Math.abs(p)+'%':'กลาง';
 function drawStrip(k){
   const el=$('strips').children[k], m=mixOf(k);
-  el.classList.toggle('tuned',!!m.tune?.on);el.classList.toggle('bl',m.tune?.style==='bl');
+  el.classList.toggle('tuned',!!m.tune?.on);el.classList.toggle('hasfx',!!m.fx?.some(Boolean));
+  el.classList.toggle('colored',!!m.color);el.style.setProperty('--tc',m.color||'');
+  if(k===fxTarget)drawSlots();el.classList.toggle('bl',m.tune?.style==='bl');
   const fader=el.querySelector('.fader'), knob=el.querySelector('.knob'), led=el.querySelector('.led');
   fader.style.setProperty('--v',m.v/VMAX);knob.style.setProperty('--r',m.p*1.35+'deg');
   const off=m.off||(k>0&&!!track(k)?.mute);
@@ -1342,7 +1864,7 @@ function drawStrip(k){
   fader.setAttribute('aria-valuenow',m.v);fader.setAttribute('aria-valuetext',dbText(m.v));
   knob.setAttribute('aria-valuenow',m.p);knob.setAttribute('aria-valuetext',panText(m.p));
 }
-function drawMix(){for(let k=0;k<=INSERTS;k++)drawStrip(k)}
+function drawMix(){fillTargets();drawSlots();for(let k=0;k<=INSERTS;k++)drawStrip(k)}
 function setMix(k,change){
   ed.mix[k]={...mixOf(k),...change};
   const c=chains.get(k);if(c)setStrip(c,ed.mix[k]);
@@ -1407,7 +1929,6 @@ for(let i=0;i<=INSERTS;i++){
   };
   bindControl(d.querySelector('.knob'),i,'p');bindControl(d.querySelector('.fader'),i,'v');
 }
-for(let i=1;i<=10;i++)$('slots').append(Object.assign(document.createElement('li'),{textContent:'Slot '+i}));
 function showMixer(open){$('mixer').hidden=!open;$('mix').setAttribute('aria-pressed',open)}
 $('mix').onclick=()=>showMixer($('mixer').hidden);
 $('mixClose').onclick=()=>showMixer(false);
@@ -1416,6 +1937,7 @@ function startPlay(){
   if(!arming&&!rec&&!test)setSession('playback');
   audio();
   const from=ed.beat, spb=60/ed.bpm, t0=ac.currentTime+.08, nodes=new Map();
+  noiseRun(true);
   playing={from,t0,nodes,clicks:new Set(),next:Math.ceil(from-1e-6)};
   chain(0);applyMix();
   for(const t of ed.tracks){
@@ -1444,7 +1966,7 @@ function startPlay(){
 }
 function stopPlay(){
   if(!playing)return;
-  finishRec();
+  finishRec();noiseRun(false);
   ed.beat=position();
   clearInterval(playing.timer);cancelAnimationFrame(playing.frame);
   playing.clicks.forEach(o=>o.stop());
