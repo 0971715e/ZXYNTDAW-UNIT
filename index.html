@@ -150,6 +150,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .atune .dial:active{filter:drop-shadow(0 0 12px #7ae6ff)}
 .atune .dials{padding-top:10px;row-gap:6px}
 .atune .dials label{gap:6px}
+.atune .dials{grid-template-columns:repeat(2,1fr)}
 </style>
 </head>
 <body>
@@ -339,7 +340,10 @@ async function renderProject(p){
       if(!to){inserts.set(c.n,to=makeStrip(ctx,main.input));setStrip(to,p.mix?.[c.n])}
     }
     const src=ctx.createBufferSource();
-    src.buffer=c.buf;src.connect(to.input);src.start(c.start,c.off,c.dur);
+    src.buffer=c.buf;src.connect(to.input);
+    // ชดเชยดีเลย์ของ Auto Tune ให้ตรงจังหวะกับ track อื่น
+    const t=c.n<=INSERTS&&p.mix?.[c.n]?.tune, late=t?.on?(2*Math.ceil(RATE/RANGES[t.input][0])+64)/RATE:0, cut=Math.max(0,late-c.start);
+    src.start(Math.max(0,c.start-late),c.off+cut,Math.max(0,c.dur-cut));
   }
   return {audio:await ctx.startRendering(),silent:!clips.length};
 }
@@ -900,8 +904,8 @@ const mixOf=k=>({v:100,p:0,off:false,...ed?.mix[k]});
 function tuneWorklet(){
   class Tune extends AudioWorkletProcessor{
     constructor(o){super();this.p=o.processorOptions;this.port.onmessage=e=>this.p=e.data;
-      this.buf=[new Float32Array(8192),new Float32Array(8192)];this.x=new Float32Array(1024);this.d=new Float32Array(512);
-      this.w=this.n=this.fade=this.cur=this.held=this.f0=0;this.note=null;this.P=512;this.del=320;this.old=0;this.ratio=1}
+      const f=n=>new Float32Array(n);this.buf=[f(8192),f(8192)];this.acc=[f(8192),f(8192)];this.norm=f(8192);this.x=f(1024);this.d=f(512);
+      this.w=this.n=this.cur=this.held=this.miss=this.tc=this.mark=0;this.avg=this.note=null;this.recent=[];this.P=256;this.ratio=1}
     detect(){ // YIN บนสัญญาณลดอัตราครึ่งหนึ่ง
       const b=this.buf[0],x=this.x,d=this.d,sr=sampleRate/2,[lo,hi]=this.p.range;
       let e=0;for(let i=0;i<1024;i++){const j=this.w-2048+2*i;x[i]=(b[j&8191]+b[(j+1)&8191])/2;e+=x[i]*x[i]}
@@ -913,35 +917,58 @@ function tuneWorklet(){
       return 0;
     }
     analyse(){
-      const f=this.detect(),p=this.p,dt=512/sampleRate;
-      if(!f){this.port.postMessage?.(null);this.ratio=1;this.note=null;this.cur=this.held=0;return}
+      let f=this.detect();const p=this.p,dt=256/sampleRate;
+      if(!f){ // เสียงขาดสั้น ๆ: คงค่าเดิมไว้ ไม่ให้เสียงกระตุก
+        if(++this.miss>4){this.ratio=1;this.P=256;this.note=this.avg=null;this.cur=this.held=0;this.recent=[];this.port.postMessage?.(null)}
+        return}
+      this.miss=0;this.recent.push(f);if(this.recent.length>3)this.recent.shift();
+      f=[...this.recent].sort((a,b)=>a-b)[this.recent.length>>1]; // ค่ากลาง กันจับผิดอ็อกเทฟ
       this.P=sampleRate/f;
       const m=69+12*Math.log2(f/440),steps={Chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],Major:[0,2,4,5,7,9,11],Minor:[0,2,3,5,7,8,10]}[p.scale];
-      let best=null;for(let n=Math.floor(m)-3;n<=m+3;n++)if(steps.includes((n-p.key+120)%12)&&(best===null||Math.abs(n-m)<Math.abs(best-m)))best=n;
+      if(this.avg===null||Math.abs(m-this.avg)>.8)this.avg=m;else this.avg+=(m-this.avg)*(1-Math.exp(-dt/.12));
+      let best=null;for(let n=Math.floor(m)-3;n<=m+3;n++)if(steps.includes((n-p.key+120)%12)&&(best===null||Math.abs(n-this.avg)<Math.abs(best-this.avg)))best=n;
+      // ต้องใกล้โน้ตใหม่ชัดเจนจึงเปลี่ยน กันเสียงสั่นระหว่างสองโน้ต
+      if(this.note!==null&&steps.includes((this.note-p.key+120)%12)&&Math.abs(this.note-this.avg)-Math.abs(best-this.avg)<.15)best=this.note;
       if(best!==this.note){this.note=best;this.held=0}else this.held+=dt;
-      let diff=best-m;
+      let diff=best-this.avg;
       if(Math.abs(diff)>.5-p.flex*.004)diff*=1-p.flex/100;
       const tau=(p.speed+(this.held>.15?p.human*4:0))/1000;
       this.cur+=(diff-this.cur)*(tau?1-Math.exp(-dt/tau):1);
-      this.ratio=2**(this.cur/12);
-      this.port.postMessage?.([m,m+this.cur]);
+      const shift=this.cur-(m-this.avg)*(1-(p.vib??50)/100);
+      this.ratio=2**(shift/12);
+      this.port.postMessage?.([m,m+shift]);
     }
-    read(b,d){const r=this.w-d,i=Math.floor(r),a=b[i&8191];return a+(b[(i+1)&8191]-a)*(r-i)}
+    // PSOLA: ตัดเสียงทีละคาบแล้ววางใหม่ตามคาบเป้าหมาย โทนเสียง (formant) ของคนร้องไม่เพี้ยน
+    grain(){
+      const P=this.P,H=Math.round(P),t=Math.round(this.tc),b=this.buf[0];
+      let m=t;
+      if(this.note!==null&&Math.abs(t-this.mark)<4*P){
+        const base=this.mark+Math.round((t-this.mark)/P)*P,R=Math.floor(P/8);let top=-1e9;
+        for(let d=-R;d<=R;d+=2){const q=Math.round(base)+d;if(q+H>this.w)continue;let c=0,e=1e-9;
+          for(let i=-H>>1;i<H>>1;i+=3){const v=b[(q+i)&8191];c+=v*b[(this.mark+i)&8191];e+=v*v}
+          c/=Math.sqrt(e);if(c>top){top=c;m=q}}
+      }
+      this.mark=m;
+      for(let i=-H;i<H;i++){const g=.5+.5*Math.cos(Math.PI*i/H),o=(t+i)&8191;this.norm[o]+=g;
+        for(let c=0;c<2;c++)this.acc[c][o]+=g*this.buf[c][(m+i)&8191]}
+      this.tc+=P/this.ratio;
+    }
     process([inp],[out]){
       if(!out[0])return true;
+      const lat=latencyOf(this.p.range,sampleRate);
       for(let i=0;i<out[0].length;i++){
         for(let c=0;c<2;c++)this.buf[c][this.w&8191]=inp[c]?inp[c][i]:inp[0]?inp[0][i]:0;
-        if(++this.n>=512){this.n=0;this.analyse()}
-        // เลื่อนระดับเสียงโดยกระโดดทีละหนึ่งคาบ แล้ว crossfade
-        const s=1-this.ratio;this.del+=s;this.old+=s;
-        if(!this.fade&&(this.del<64||this.del>64+this.P)){this.old=this.del;this.del+=this.del<64?this.P:-this.P;this.len=this.fade=Math.max(16,Math.min(128,this.P>>1))}
-        const g=this.fade?this.fade--/this.len:0;
-        for(let c=0;c<out.length;c++)out[c][i]=this.read(this.buf[c],this.del)*(1-g)+(g?this.read(this.buf[c],this.old)*g:0);
-        this.w++;
+        if(++this.n>=256){this.n=0;this.analyse()}
+        const r=this.w-lat;
+        while(this.tc-Math.round(this.P)<=r)this.grain();
+        const j=r&8191,g=Math.max(.5,this.norm[j]);
+        for(let c=0;c<2;c++){if(out[c])out[c][i]=r<0?0:this.acc[c][j]/g;this.acc[c][j]=0}
+        this.norm[j]=0;this.w++;
       }
       return true;
     }
   }
+  const latencyOf=(range,sr)=>2*Math.ceil(sr/range[0])+64;
   registerProcessor('tune',Tune);
 }
 const RANGES={'Soprano':[220,1100],'Alto / Tenor':[120,700],'Low Male':[70,350],'Instrument':[60,1100]};
@@ -974,6 +1001,7 @@ function openTune(k){
     const [key,mode]=ed.key.split(' ');
     commit();setMix(k,{tune:{on:true,input:'Alto / Tenor',key:NOTES.indexOf(key),scale:mode,speed:20,flex:0,human:0}});save();
   }
+  if(mixOf(k).tune.vib===undefined)setMix(k,{tune:{...mixOf(k).tune,vib:50}});
   const box=document.createElement('div'),me=ed;box.className='atune';
   box.innerHTML='<div role="dialog" aria-label="AUTO TUNE MIX ZXYN T DAW"><h3>AUTO TUNE MIX ZXYN T DAW, Insert '+k+'</h3></div>';
   const body=box.firstChild;
@@ -1013,6 +1041,7 @@ function openTune(k){
   slider('Retune Speed','speed',200,' ms');
   slider('Flex-Tune','flex',100,'%');
   slider('Humanize','human',100,'%');
+  slider('Natural Vibrato','vib',100,'%');
   const power=btn(mixOf(k).tune.on?'เปิดอยู่':'ปิดอยู่ (bypass)',null,()=>{commit();set({on:!mixOf(k).tune.on});power.textContent=mixOf(k).tune?.on?'เปิดอยู่':'ปิดอยู่ (bypass)'});
   body.append(power,btn('ถอดออก',null,()=>{commit();set({tune:0});setMix(k,{tune:null});save();closeTune()}),btn('ปิดหน้าต่าง',null,closeTune));
   box.onclick=e=>{if(e.target===box)closeTune()};
