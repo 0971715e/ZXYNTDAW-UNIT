@@ -59,13 +59,13 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .clip canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.6}
 .clip canvas.wf{inset:0 auto 0 0;width:0;opacity:.8;pointer-events:none}
 #scope{width:160px;height:38px;flex:none;background:#15191b;border:1px solid var(--line);border-radius:6px}
-#mixer{display:flex;flex-direction:column;flex:none;height:min(280px,46%);background:#22272a;border-top:2px solid var(--line)}
+#mixer{display:flex;flex-direction:column;flex:none;height:min(280px,46%);background:var(--deep,#22272a);border-top:2px solid var(--line)}
 .mixhead{display:flex;justify-content:space-between;align-items:center;padding:2px 8px;background:var(--panel);font-size:.8rem}
 .mixhead button{padding:0 10px}
 .mixbody{display:flex;flex:1;min-height:0}
 #strips{display:flex;flex:1;gap:2px;overflow:auto;padding:4px}
 .strip{flex:none;width:44px;height:100%;min-height:200px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 0;background:var(--panel);border-radius:3px;font-size:.65rem}
-.strip.master{position:sticky;left:0;z-index:1;background:#4b555b}
+.strip.master{position:sticky;left:0;z-index:1;background:var(--hi,#4b555b)}
 .strip span{writing-mode:vertical-rl;transform:rotate(180deg);height:58px;text-align:right;white-space:nowrap}
 .strip .meter{width:14px;height:auto;flex:none;height:34px}
 .led{width:9px;height:9px;flex:none;border-radius:50%;background:#8fe36b}
@@ -89,7 +89,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #rec{color:#ff4d5e;border-color:#ff4d5e;font-weight:700}
 #rec[aria-pressed=true]{background:#e0243a;border-color:#e0243a;color:#fff}
 .bar button:disabled{opacity:.4}
-.sel .head{box-shadow:inset 3px 0 0 var(--sky);background:#545f66}
+.sel .head{box-shadow:inset 3px 0 0 var(--sky);background:var(--hi,#545f66)}
 .clip.live{z-index:1;background:#8c1f33;border-color:#ff4d5e}
 /* กันกรอบเลือกข้อความสีฟ้าตอนลากหรือกดค้าง (iPad / มือถือ) */
 #Edit,#Edit *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -165,6 +165,21 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .atune.bl .fx button[aria-pressed=true]{background:#d81f31;border-color:#ff9aa2}
 .atune.bl input[type=range]{width:100%;accent-color:#ff2e40;height:32px}
 .strip.tuned.bl>b::after{color:#ff5a66}
+/* ธีมสี (ค่าเริ่มต้น = ส้ม) */
+:root[data-theme=blue]{--bg:#1c2633;--panel:#2a3849;--line:#4a6079;--blue:#3fa9ff;--sky:#7cc6ff;--deep:#17202b;--hi:#3a4d63}
+:root[data-theme=red]{--bg:#2c2225;--panel:#3f2f33;--line:#6b5056;--blue:#ff5d6c;--sky:#ff8e99;--deep:#231b1d;--hi:#533e43}
+:root[data-theme=green]{--bg:#1f2a25;--panel:#2e3d36;--line:#4f685d;--blue:#3fd68c;--sky:#7fe8b4;--deep:#19221e;--hi:#40544b}
+:root[data-theme=purple]{--bg:#25202f;--panel:#362e45;--line:#5d5176;--blue:#a97bff;--sky:#c4a5ff;--deep:#1d1925;--hi:#483d5c}
+:root[data-theme=pink]{--bg:#2d222a;--panel:#41313c;--line:#6e5465;--blue:#ff72bd;--sky:#ffa3d3;--deep:#241b22;--hi:#56414f}
+:root[data-theme=black]{--bg:#0d0f10;--panel:#1a1d1f;--line:#3a4044;--blue:#e8ecee;--sky:#ffffff;--deep:#060707;--hi:#2b3033}
+:root[data-theme=newyear]{--bg:#0e1230;--panel:#1b2150;--line:#3d4688;--blue:#ff4d6d;--sky:#ffd166;--deep:#0a0d24;--hi:#2a3270}
+:root[data-theme=y2027]{--bg:#12100b;--panel:#262014;--line:#6b5a2c;--blue:#f5c542;--sky:#ffe08a;--deep:#0c0a07;--hi:#3b311b}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+#settings #themeList,#settings #themeList2{grid-template-columns:1fr 1fr;gap:8px}
+#themeList button,#themeList2 button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px}
+#themeList i,#themeList2 i{width:22px;height:22px;flex:none;border-radius:50%;border:1px solid #fff8}
+#themeList [aria-pressed=true],#themeList2 [aria-pressed=true]{border:2px solid var(--sky);color:var(--sky)}
+.opensettings svg{display:inline-block;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -183,7 +198,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 </section>
 
 <section id="main" hidden>
-  <header><span class="logo">ZXYNT DAW UNIT</span><span style="display:flex;gap:8px"><button class="opensettings">⚙ ตั้งค่า</button><button id="out">ออกจากระบบ</button></span></header>
+  <header><span class="logo">ZXYNT DAW UNIT</span><span style="display:flex;gap:8px"><button class="opensettings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> ตั้งค่า</button><button id="out">ออกจากระบบ</button></span></header>
   <div class="wrap">
     <button class="go" id="add">+ โปรเจกต์ใหม่</button>
     <p class="msg" id="note" role="status"></p>
@@ -202,7 +217,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 </dialog>
 
 <section id="Edit" hidden>
-  <header><button id="back">กลับ</button><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า">⚙</button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
+  <header><button id="back">กลับ</button><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
   <div class="bar">
     <button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button>
     <button id="rec" aria-pressed="false" title="อัดเสียง (R)">● อัด</button>
@@ -224,6 +239,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 </section>
 
 <div id="tip" role="status" hidden></div>
+<canvas id="fx" aria-hidden="true" hidden></canvas>
 
 <dialog id="ren"><form method="dialog"><label>ชื่อ track<input id="renName" maxlength="40" autocomplete="off"></label><div><button value="" formnovalidate type="button" id="renNo">ยกเลิก</button><button class="go" value="ok">ตกลง</button></div></form></dialog>
 
@@ -231,7 +247,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 
 <dialog id="settings" aria-label="ตั้งค่า">
   <strong>ตั้งค่า</strong>
-  <div class="tabrow" role="tablist"><button role="tab" aria-selected="true">Audio</button></div>
+  <div class="tabrow" role="tablist"><button role="tab" id="tabBtnAudio" aria-selected="true">Audio</button><button role="tab" id="tabBtnTheme" aria-selected="false">ธีม</button></div>
   <div id="tabAudio">
     <p><small id="micState" role="status"></small></p>
     <button class="go" id="micAllow">อนุญาตใช้ไมโครโฟน</button>
@@ -243,6 +259,13 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
     <label class="check"><input id="agc" type="checkbox">ปรับระดับไมค์อัตโนมัติ</label>
     <label class="check"><input id="noise" type="checkbox">ตัดเสียงรบกวน</label>
     <label class="check"><input id="echo" type="checkbox">ตัดเสียงสะท้อน</label>
+  </div>
+  <div id="tabTheme" hidden>
+    <small>ธีมสี</small>
+    <div id="themeList"></div>
+    <small>ธีมอนิเมชันปีใหม่</small>
+    <div id="themeList2"></div>
+    <label class="check"><input id="anim" type="checkbox">แสดงอนิเมชัน</label>
   </div>
   <div><button id="setClose">ปิด</button></div>
 </dialog>
@@ -1749,7 +1772,7 @@ async function toggleTest(){
 function openSettings(){
   $('metroVol').value=prefs.metroVol;$('agc').checked=prefs.agc;$('noise').checked=prefs.noise;$('echo').checked=prefs.echo;
   $('outRow').hidden=!window.AudioContext?.prototype.setSinkId;
-  $('settings').showModal();listDevices();
+  settingsTab(false);$('settings').showModal();listDevices();
 }
 document.querySelectorAll('.opensettings').forEach(b=>b.onclick=openSettings);
 $('setClose').onclick=()=>$('settings').close();
@@ -1760,6 +1783,93 @@ $('micDev').onchange=()=>{prefs.mic=$('micDev').value;savePrefs();if(test){stopT
 $('outDev').onchange=()=>{prefs.out=$('outDev').value;savePrefs();ac?.setSinkId?.(prefs.out).catch(()=>$('micState').textContent='เปลี่ยนลำโพงไม่สำเร็จ')};
 $('metroVol').oninput=()=>{prefs.metroVol=+$('metroVol').value;savePrefs()};
 for(const k of ['agc','noise','echo'])$(k).onchange=()=>{prefs[k]=$(k).checked;savePrefs();if(test){stopTest();toggleTest()}};
+
+// ---------- ธีมสี และอนิเมชันปีใหม่ 2027 (เก็บแยกในแต่ละเครื่อง) ----------
+const THEMES=[['orange','ส้ม (เดิม)','#ff9f33'],['blue','น้ำเงิน','#3fa9ff'],['red','แดง','#ff5d6c'],['green','เขียว','#3fd68c'],['purple','ม่วง','#a97bff'],['pink','ชมพู','#ff72bd'],['black','ดำ','#0d0f10']];
+const ANIM_THEMES=[['newyear','พลุปีใหม่','linear-gradient(135deg,#ff4d6d,#ffd166,#4dd8ff)'],['y2027','Happy 2027','linear-gradient(135deg,#fff3c4,#f5c542,#8a6a12)']];
+const look={theme:'orange',anim:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+try{Object.assign(look,JSON.parse(localStorage.getItem('zx:theme')))}catch(e){}
+const fx=$('fx'), fxg=fx.getContext('2d'), COLORS_FX=['#ff4d6d','#ffd166','#4dd8ff','#8fe36b','#c4a5ff','#ffffff'], GOLD=['#fff3c4','#ffe08a','#f5c542','#ffffff'];
+let fxFrame=0, fxLast=0, sparks=[], rockets=[], flakes=[], digits=[], digitTime=0, nextRocket=0;
+const rand=(a,b)=>a+Math.random()*(b-a), pickOne=a=>a[Math.random()*a.length|0];
+function sizeFx(){fx.width=innerWidth;fx.height=innerHeight;digits=[];digitTime=0}
+// จุดที่ประกอบกันเป็นตัวเลข 2027
+function make2027(){
+  const W=fx.width, H=fx.height, c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d',{willReadFrequently:true}), size=Math.min(W*.3,H*.4,240);
+  g.font='700 '+size+'px "Chakra Petch",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('2027',W/2,H*.4);
+  const d=g.getImageData(0,0,W,H).data, gap=Math.max(5,Math.round(size/30));
+  digits=[];
+  for(let y=0;y<H;y+=gap)for(let x=0;x<W;x+=gap)if(d[(y*W+x)*4+3]>128)digits.push({x,y,sx:rand(0,W),sy:H+rand(0,H*.5),c:pickOne(GOLD)});
+}
+function burst(x,y,colors){
+  const c=pickOne(colors), n=46;
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2, v=rand(60,190);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c:Math.random()<.2?'#fff':c})}
+}
+function drawFx(now){
+  fxFrame=requestAnimationFrame(drawFx);
+  if(now-fxLast<32)return;
+  const dt=Math.min(.05,(now-fxLast)/1000);fxLast=now;
+  const W=fx.width, H=fx.height, gold=look.theme==='y2027', colors=gold?GOLD:COLORS_FX;
+  fxg.clearRect(0,0,W,H);
+  // กระดาษโปรยปีใหม่
+  while(flakes.length<Math.min(60,W/14))flakes.push({x:rand(0,W),y:rand(-H,0),v:rand(30,70),s:rand(4,8),a:rand(0,6),i:Math.random()*6|0});
+  for(const f of flakes){
+    f.y+=f.v*dt;f.a+=dt*3;if(f.y>H){f.y=-10;f.x=rand(0,W)}
+    fxg.globalAlpha=.6;fxg.fillStyle=colors[f.i%colors.length];
+    fxg.fillRect(f.x+Math.sin(f.a)*12,f.y,f.s*Math.abs(Math.cos(f.a))+1,f.s*.6);
+  }
+  // พลุ
+  if(now>nextRocket){rockets.push({x:rand(W*.1,W*.9),y:H,to:rand(H*.12,H*.55)});nextRocket=now+rand(gold?1400:600,gold?2600:1500)}
+  rockets=rockets.filter(r=>{
+    r.y-=H*.9*dt;fxg.globalAlpha=.85;fxg.fillStyle='#fff';fxg.fillRect(r.x,r.y,2,12);
+    if(r.y>r.to)return true;
+    burst(r.x,r.y,colors);return false;
+  });
+  sparks=sparks.filter(p=>{
+    p.life-=dt*.8;if(p.life<=0)return false;
+    p.vx*=.97;p.vy=p.vy*.97+90*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    fxg.globalAlpha=p.life*.85;fxg.strokeStyle=p.c;fxg.lineWidth=2;fxg.beginPath();fxg.moveTo(p.x,p.y);fxg.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);fxg.stroke();
+    return true;
+  });
+  // ธีม 2027: ละอองทองลอยมารวมเป็นตัวเลข รอบละ 9 วินาที
+  if(gold){
+    if(!digits.length)make2027();
+    digitTime=(digitTime+dt)%9;
+    const t=digitTime, k=1-(1-Math.min(1,t/2))**3, fade=t<5?1:Math.max(0,1-(t-5)/1.5);
+    if(fade)for(const p of digits){
+      fxg.globalAlpha=fade*(.45+.25*Math.sin(now/180+p.x));fxg.fillStyle=p.c;
+      fxg.fillRect(p.sx+(p.x-p.sx)*k,p.sy+(p.y-p.sy)*k,3,3);
+    }
+  }else if($('mixer').hidden||$('Edit').hidden){
+    fxg.globalAlpha=.55+.2*Math.sin(now/500);fxg.fillStyle='#ffd166';fxg.textAlign='right';
+    fxg.font='700 18px "Chakra Petch",sans-serif';fxg.fillText('สวัสดีปีใหม่ 2027',W-12,H-12);
+  }
+  fxg.globalAlpha=1;
+}
+function applyTheme(){
+  document.documentElement.dataset.theme=look.theme;
+  const on=look.anim&&ANIM_THEMES.some(t=>t[0]===look.theme);
+  cancelAnimationFrame(fxFrame);fx.hidden=!on;sparks=[];rockets=[];flakes=[];nextRocket=0;
+  if(on){sizeFx();fxLast=performance.now();fxFrame=requestAnimationFrame(drawFx)}
+  document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===look.theme));
+  $('anim').checked=look.anim;
+}
+const saveLook=()=>{try{localStorage.setItem('zx:theme',JSON.stringify(look))}catch(e){}};
+for(const [box,list] of [['themeList',THEMES],['themeList2',ANIM_THEMES]])for(const [id,name,color] of list){
+  const b=btn('',null,()=>{look.theme=id;saveLook();applyTheme()}), dot=document.createElement('i');
+  b.type='button';b.dataset.pick=id;dot.style.background=color;b.append(dot,name);$(box).append(b);
+}
+$('anim').onchange=()=>{look.anim=$('anim').checked;saveLook();applyTheme()};
+function settingsTab(theme){
+  if(theme)stopTest();
+  $('tabAudio').hidden=theme;$('tabTheme').hidden=!theme;
+  $('tabBtnAudio').setAttribute('aria-selected',!theme);$('tabBtnTheme').setAttribute('aria-selected',theme);
+}
+$('tabBtnAudio').onclick=()=>settingsTab(false);
+$('tabBtnTheme').onclick=()=>settingsTab(true);
+addEventListener('resize',()=>{if(!fx.hidden)sizeFx()});
+applyTheme();
 
 // บันทึกโปรเจกต์
 async function saveNow(){
