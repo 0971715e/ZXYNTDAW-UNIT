@@ -141,6 +141,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
     <meter id="micLevel" min="0" max="100" value="0" aria-label="ระดับเสียงไมค์"></meter>
     <label id="outRow">ลำโพง / หูฟัง (Output)<select id="outDev"></select></label>
     <label>ความดัง Metronome<input id="metroVol" type="range" min="0" max="1" step="0.05"></label>
+    <label class="check"><input id="agc" type="checkbox">ปรับระดับไมค์อัตโนมัติ</label>
     <label class="check"><input id="noise" type="checkbox">ตัดเสียงรบกวน</label>
     <label class="check"><input id="echo" type="checkbox">ตัดเสียงสะท้อน</label>
   </div>
@@ -312,10 +313,11 @@ const akey=(pid,n)=>user+'/'+pid+'/'+n;
 let ed=null, ac=null, playing=null, metroOn=false, px=24, fileTrack=0;
 const say=t=>$('edmsg').textContent=t;
 // ค่าตั้งค่าเก็บแยกในแต่ละเครื่อง
-const prefs={mic:'',out:'',noise:false,echo:false,metroVol:.5};
+const prefs={mic:'',out:'',noise:false,echo:false,agc:true,metroVol:.5};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('zx:audio')))}catch(e){}
 const savePrefs=()=>{try{localStorage.setItem('zx:audio',JSON.stringify(prefs))}catch(e){}};
-const micOptions=()=>({audio:{deviceId:prefs.mic?{ideal:prefs.mic}:undefined,echoCancellation:prefs.echo,noiseSuppression:prefs.noise,autoGainControl:false}});
+const micOptions=()=>({audio:{deviceId:prefs.mic?{ideal:prefs.mic}:undefined,echoCancellation:prefs.echo,noiseSuppression:prefs.noise,autoGainControl:prefs.agc}});
+function setSession(type){try{if(navigator.audioSession)navigator.audioSession.type=type}catch(e){}}
 function micError(e){
   if(!navigator.mediaDevices?.getUserMedia)return 'เบราว์เซอร์นี้ใช้ไมค์ไม่ได้ ต้องเปิดเว็บผ่าน https';
   if(e.name==='NotAllowedError')return 'ไมค์ถูกบล็อก เปิดสิทธิ์ไมโครโฟนให้เบราว์เซอร์ในตั้งค่าเว็บหรือตั้งค่าเครื่อง แล้วรีเฟรช';
@@ -599,6 +601,7 @@ function click(time,accent){
   playing.clicks.add(o);o.onended=()=>playing?.clicks.delete(o);
 }
 function startPlay(){
+  if(!arming&&!rec&&!test)setSession('playback');
   audio();
   const from=ed.beat, spb=60/ed.bpm, t0=ac.currentTime+.08, nodes=new Map();
   playing={from,t0,nodes,clicks:new Set(),next:Math.ceil(from-1e-6)};
@@ -755,6 +758,7 @@ async function record(){
   arming=true;audio();
   let stream;
   try{
+    setSession('play-and-record');
     stream=await navigator.mediaDevices.getUserMedia(micOptions());
     micOk=true;
     if(ed!==me){stream.getTracks().forEach(t=>t.stop());return}
@@ -798,7 +802,7 @@ function finishRec(){
   const {me,n,media,chunks,stream,start,skip}=rec;rec=null;
   $('live')?.remove();$('rec').setAttribute('aria-pressed',false);$('rec').textContent='● อัด';
   media.onstop=async()=>{
-    stream.getTracks().forEach(t=>t.stop());
+    stream.getTracks().forEach(t=>t.stop());setSession('auto');
     try{
       const dec=new OfflineAudioContext(2,1,44100);
       const raw=await dec.decodeAudioData(await new Blob(chunks,{type:media.mimeType}).arrayBuffer());
@@ -806,6 +810,12 @@ function finishRec(){
       if(raw.length<=cut){if(ed===me)say('สั้นเกินไป ไม่ได้บันทึก');return}
       const buf=dec.createBuffer(raw.numberOfChannels,raw.length-cut,raw.sampleRate);
       for(let c=0;c<raw.numberOfChannels;c++)buf.copyToChannel(raw.getChannelData(c).subarray(cut),c);
+      let peak=0;
+      for(let c=0;c<buf.numberOfChannels;c++)for(const v of buf.getChannelData(c))peak=Math.max(peak,Math.abs(v));
+      if(peak<.001){if(ed===me)say('ไม่มีเสียงเข้าไมค์ จึงไม่ได้บันทึก ลองเลือกไมค์ใน ⚙ ตั้งค่า > Audio แล้วกดทดสอบ');return}
+      // เสียงเบาเกินไป: ขยายให้ได้ยิน (ไม่เกิน 8 เท่า)
+      const boost=peak<.5?Math.min(8,.7/peak):1;
+      if(boost>1)for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let k=0;k<d.length;k++)d[k]*=boost}
       const aid=newId();
       await audioDb('put',akey(me.id,aid),await toWav(buf).arrayBuffer());
       commit(me);
@@ -813,7 +823,7 @@ function finishRec(){
       if(!t)me.tracks.push(t={n});
       Object.assign(t,{file:'อัด '+n,aid,start});
       me.cache.set(aid,buf);save(me);
-      if(ed===me){restart(()=>build());say('อัดลง track '+n+' แล้ว')}
+      if(ed===me){restart(()=>build());say('อัดลง track '+n+' แล้ว (ระดับไมค์ '+Math.round(peak*100)+'%)')}
     }catch(e){if(ed===me)say('บันทึกเสียงที่อัดไม่สำเร็จ')}
   };
   media.stop();
@@ -842,6 +852,7 @@ async function listDevices(){
 }
 async function allowMic(){
   try{
+    setSession('play-and-record');
     const stream=await navigator.mediaDevices.getUserMedia(micOptions());
     micOk=true;stream.getTracks().forEach(t=>t.stop());
     await listDevices();
@@ -854,6 +865,7 @@ async function toggleTest(){
   if(test)return stopTest();
   testing=true;audio();
   try{
+    setSession('play-and-record');
     const stream=await navigator.mediaDevices.getUserMedia(micOptions());
     if(!$('settings').open){stream.getTracks().forEach(t=>t.stop());return}
     const source=ac.createMediaStreamSource(stream), an=ac.createAnalyser(), data=new Float32Array(1024);
@@ -871,7 +883,7 @@ async function toggleTest(){
   finally{testing=false}
 }
 function openSettings(){
-  $('metroVol').value=prefs.metroVol;$('noise').checked=prefs.noise;$('echo').checked=prefs.echo;
+  $('metroVol').value=prefs.metroVol;$('agc').checked=prefs.agc;$('noise').checked=prefs.noise;$('echo').checked=prefs.echo;
   $('outRow').hidden=!window.AudioContext?.prototype.setSinkId;
   $('settings').showModal();listDevices();
 }
@@ -883,7 +895,7 @@ $('micTest').onclick=toggleTest;
 $('micDev').onchange=()=>{prefs.mic=$('micDev').value;savePrefs();if(test){stopTest();toggleTest()}};
 $('outDev').onchange=()=>{prefs.out=$('outDev').value;savePrefs();ac?.setSinkId?.(prefs.out).catch(()=>$('micState').textContent='เปลี่ยนลำโพงไม่สำเร็จ')};
 $('metroVol').oninput=()=>{prefs.metroVol=+$('metroVol').value;savePrefs()};
-for(const k of ['noise','echo'])$(k).onchange=()=>{prefs[k]=$(k).checked;savePrefs();if(test){stopTest();toggleTest()}};
+for(const k of ['agc','noise','echo'])$(k).onchange=()=>{prefs[k]=$(k).checked;savePrefs();if(test){stopTest();toggleTest()}};
 
 // บันทึกโปรเจกต์
 async function saveNow(){
