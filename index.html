@@ -521,9 +521,12 @@ function build(){
 }
 function drawTrack(i){
   const r=$('t'+i), t=track(i), lane=r.lastChild;
-  r.classList.toggle('muted',!!t?.mute);lane.textContent='';
+  r.classList.toggle('muted',!!t?.mute);
+  // วาด track ใหม่ระหว่างอัด ต้องเก็บแถบ "กำลังอัด" ไว้
+  const live=lane.querySelector('.live');lane.textContent='';if(live)lane.append(live);
   const dot=r.querySelector('.on');dot.setAttribute('aria-pressed',!t?.mute);dot.setAttribute('aria-label',(t?.mute?'เปิด':'ปิด')+' track '+i);
   r.querySelector('span').textContent=t?.name||t?.file||'Track '+i;
+  if(i<=INSERTS)drawStrip(i);
   r.classList.toggle('colored',!!t?.color);r.style.setProperty('--tc',t?.color||'');
   if(!t?.file)return;
   const buf=bufOf(t);
@@ -835,8 +838,8 @@ function drawScope(){
   const db=20*Math.log10(peak||1e-9);
   $('strips').querySelector('.master .meter i').style.height=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
 }
-// Mixer: track 1–24 ออกที่ Insert 1–24 แล้วรวมที่ Master (track 25 ขึ้นไปเข้า Master ตรง)
-const INSERTS=24, VMAX=125;
+// Mixer: track 1–150 ออกที่ Insert 1–150 แล้วรวมที่ Master
+const INSERTS=TRACKS, VMAX=125;
 const mixOf=k=>({v:100,p:0,off:false,...ed?.mix[k]});
 function makeStrip(ctx,dest){
   const input=ctx.createGain(), pan=ctx.createStereoPanner();
@@ -867,7 +870,8 @@ function drawStrip(k){
   const el=$('strips').children[k], m=mixOf(k);
   const fader=el.querySelector('.fader'), knob=el.querySelector('.knob'), led=el.querySelector('.led');
   fader.style.setProperty('--v',m.v/VMAX);knob.style.setProperty('--r',m.p*1.35+'deg');
-  led.setAttribute('aria-pressed',!m.off);led.setAttribute('aria-label',(m.off?'เปิด ':'ปิด ')+stripName(k));
+  const off=m.off||(k>0&&!!track(k)?.mute);
+  led.setAttribute('aria-pressed',!off);led.setAttribute('aria-label',(off?'เปิด ':'ปิด ')+stripName(k));
   fader.setAttribute('aria-valuenow',m.v);fader.setAttribute('aria-valuetext',m.v+'%');
   knob.setAttribute('aria-valuenow',m.p);knob.setAttribute('aria-valuetext',panText(m.p));
 }
@@ -927,7 +931,12 @@ for(let i=0;i<=INSERTS;i++){
   const d=document.createElement('div');d.className=i?'strip':'strip master';
   d.innerHTML='<b>'+(i||'M')+'</b><span>'+stripName(i)+'</span><div class="meter"><i></i></div><button class="led" aria-pressed="true"></button><div class="knob"></div><div class="fader"></div>';
   $('strips').append(d);
-  d.querySelector('.led').onclick=()=>{if(!ed)return;commit();setMix(i,{off:!mixOf(i).off});save()};
+  d.querySelector('.led').onclick=()=>{
+    if(!ed)return;
+    // ไฟดับเพราะ track ถูกปิดเสียง: กดแล้วเปิดเสียง track กลับ
+    if(i&&track(i)?.mute){toggleMute(i);if(mixOf(i).off){setMix(i,{off:false});save()}return}
+    commit();setMix(i,{off:!mixOf(i).off});save();
+  };
   bindControl(d.querySelector('.knob'),i,'p');bindControl(d.querySelector('.fader'),i,'v');
 }
 for(let i=1;i<=10;i++)$('slots').append(Object.assign(document.createElement('li'),{textContent:'Slot '+i}));
@@ -1275,6 +1284,8 @@ addEventListener('keydown',e=>{
   const mod=e.ctrlKey||e.metaKey, code=keyName(e);
   if(mod&&code==='KeyS'){e.preventDefault();return saveNow()}
   if(typing(e))return;
+  // ช่องตัวเลข (BPM): ปุ่มลบและย้อนกลับเป็นของช่องกรอก ไม่ใช่ลบคลิป
+  if(e.target.matches?.('input[type=number]')&&(code==='Backspace'||code==='Delete'||(mod&&(code==='KeyZ'||code==='KeyY'))))return;
   if(mod&&(code==='KeyY'||code==='KeyZ')){e.preventDefault();return travel(...(code==='KeyY'||e.shiftKey?['future','past']:['past','future']))}
   if(mod||e.altKey)return;
   if(code==='Backspace'||code==='Delete'){e.preventDefault();return removeClips([...ed.picked])}
