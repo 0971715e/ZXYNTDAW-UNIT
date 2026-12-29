@@ -35,6 +35,10 @@ dialog{margin:auto;background:var(--panel);color:var(--text);border:1px solid va
 dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #Edit{height:100vh;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
 #Edit header{padding:8px}
+#Edit header button{flex:none}
+#pname{min-width:0}
+#mon{display:flex;align-items:center;height:44px;padding:0 10px}
+#mon[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
 .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
 .bar button,.bar input,.bar select{height:38px;padding:0 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font:inherit;color:inherit}
 .bar input{width:64px}
@@ -147,7 +151,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 </section>
 
 <section id="Edit" hidden>
-  <header><button id="back">กลับ</button><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า">⚙</button><button class="go" id="savebtn">บันทึก</button></header>
+  <header><button id="back">กลับ</button><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า">⚙</button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
   <div class="bar">
     <button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button>
     <button id="rec" aria-pressed="false" title="อัดเสียง (R)">● อัด</button>
@@ -372,7 +376,7 @@ const akey=(pid,n)=>user+'/'+pid+'/'+n;
 let ed=null, ac=null, playing=null, metroOn=false, px=24, fileTrack=0;
 const say=t=>$('edmsg').textContent=t;
 // ค่าตั้งค่าเก็บแยกในแต่ละเครื่อง
-const prefs={mic:'',out:'',noise:false,echo:false,agc:true,metroVol:.5};
+const prefs={mic:'',out:'',noise:false,echo:false,agc:true,metroVol:.5,monitor:false};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('zx:audio')))}catch(e){}
 const savePrefs=()=>{try{localStorage.setItem('zx:audio',JSON.stringify(prefs))}catch(e){}};
 const micOptions=()=>({audio:{deviceId:prefs.mic?{ideal:prefs.mic}:undefined,echoCancellation:prefs.echo,noiseSuppression:prefs.noise,autoGainControl:prefs.agc}});
@@ -1179,6 +1183,7 @@ async function record(){
     // ไม่เล่นเสียงเดิมของ track ที่กำลังอัด
     const prior=playing.nodes.get(n);prior?.src.stop();prior?.src.disconnect();
     playing.nodes.set(n,{src:{stop(){},disconnect(){source.disconnect()}},gain:{gain:{}},an,data:new Float32Array(1024)});
+    applyMonitor();
     const live=document.createElement('div');live.className='clip live';live.id='live';live.textContent='กำลังอัด…';live.append(Object.assign(document.createElement('canvas'),{width:1000,height:36}));
     live.style.left='calc(var(--beat)*'+rec.start+')';$('t'+n).lastChild.append(live);
     $('rec').setAttribute('aria-pressed',true);$('rec').textContent='■ หยุดอัด';say('กำลังอัดลง track '+n);
@@ -1253,6 +1258,21 @@ function finishRec(){
   media.stop();
 }
 $('rec').onclick=toggleRec;
+
+// ---------- ฟังเสียงตัวเองตอนอัด ----------
+// ส่งเสียงไมค์ผ่าน Insert ของ track ที่อัด (ไฟล์ที่บันทึกยังเป็นเสียงจากไมค์ตรง ๆ)
+function applyMonitor(){
+  $('mon').setAttribute('aria-pressed',prefs.monitor);
+  if(!rec||!!rec.monitor===prefs.monitor)return;
+  const to=chain(rec.n).input;
+  if(prefs.monitor)rec.source.connect(to);else rec.source.disconnect(to);
+  rec.monitor=prefs.monitor;
+}
+$('mon').onclick=()=>{
+  prefs.monitor=!prefs.monitor;savePrefs();applyMonitor();
+  say(prefs.monitor?'เปิดฟังเสียงตัวเองตอนอัด ควรใส่หูฟัง เพื่อกันเสียงหอน':'ปิดฟังเสียงตัวเองแล้ว');
+};
+applyMonitor();
 
 // ---------- ตั้งค่า Audio ----------
 let test=null;
