@@ -3,153 +3,163 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ห้องอัด DAW</title>
-<meta name="claude:search" content="A browser music sequencer in the style of a DAW. Tap steps to build drum and bass patterns, arrange them on a playlist, and play them with tempo, loop and metronome controls. Dark slate interface with orange and green highlights.">
+<title>ZXYNT DAW UNIT</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#27323a;--panel:#35424b;--cell:#43515b;--line:#1b2328;--text:#dce5e9;--hot:#ffa23a;--go:#a8df55;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:13px system-ui,sans-serif}
-header,section{background:var(--panel);border-bottom:3px solid var(--line);padding:8px}
-header{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-button,input{font:inherit;color:var(--text);background:var(--cell);border:1px solid var(--line);border-radius:3px;padding:6px 9px}
-button.on{background:var(--hot);color:var(--line)}
-button:focus-visible{outline:2px solid var(--go)}
-input[type=number]{width:66px}
-#pos{font-size:22px;font-variant-numeric:tabular-nums;color:var(--go);min-width:80px}
-canvas{background:var(--line);width:120px;height:32px}
-h2{font-size:13px;margin:0 0 6px}
-.scroll{overflow-x:auto}
-.row{display:flex;gap:3px;margin-bottom:3px;width:max-content;align-items:center}
-.name{width:104px;flex:none;text-align:left;position:sticky;left:0;z-index:1}
-.vol{width:64px;padding:0}
-.step{width:28px;height:30px;padding:0;flex:none}
-.step:nth-of-type(8n+2),.step:nth-of-type(8n+3),.step:nth-of-type(8n+4),.step:nth-of-type(8n+5){background:#53626d}
-.step.on{background:var(--hot)}
-.now{box-shadow:inset 0 -4px var(--go)}
-.bar{width:48px;height:28px;padding:0;flex:none}
+:root{--bg:#07142e;--panel:#0e2350;--line:#22458c;--blue:#2f7bff;--sky:#66d4ff;--text:#eaf4ff;--dim:#93aed8;--bad:#ff8f9c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 "Chakra Petch",sans-serif;min-height:100vh}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:10px 16px}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.logo{font-weight:700;font-size:1.25rem;letter-spacing:.04em}
+.wave{height:44px;margin:12px 0;background:repeating-linear-gradient(90deg,var(--sky) 0 3px,transparent 3px 8px);clip-path:polygon(0 45%,8% 20%,16% 40%,25% 0,34% 35%,43% 15%,52% 42%,61% 5%,70% 30%,80% 18%,90% 40%,100% 45%,100% 55%,90% 60%,80% 82%,70% 70%,61% 95%,52% 58%,43% 85%,34% 65%,25% 100%,16% 60%,8% 80%,0 55%)}
+#login{max-width:380px;margin:auto;padding:40px 20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.tabs [aria-pressed=true]{border-color:var(--sky);color:var(--sky)}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px}
+.msg{color:var(--bad);min-height:1.5em}
+small{color:var(--dim)}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.wrap{max-width:720px;margin:auto;padding:20px 16px}
+ul{list-style:none;padding:0;margin-top:16px;display:grid;gap:8px}
+li{position:relative;display:flex;align-items:center;gap:8px;background:var(--panel);border-left:4px solid var(--sky);border-radius:6px;padding:8px}
+li .open{flex:1;min-width:0;text-align:left;background:none;border:0;overflow-wrap:anywhere}
+.menu{position:absolute;right:8px;top:100%;z-index:2;display:grid;min-width:140px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.menu button{border:0;background:none;text-align:left}
+dialog{margin:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:20px;width:min(320px,90vw)}
+dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#stage{margin:16px;min-height:65vh;border:1px dashed var(--line);border-radius:8px;display:grid;place-content:center;text-align:center;color:var(--dim);background:repeating-linear-gradient(90deg,transparent 0 79px,#163267 79px 80px)}
 </style>
 </head>
 <body>
-<header>
-<button id="play">▶ เล่น</button><button id="stop">■ หยุด</button>
-<button id="mode">โหมด Pattern</button><button id="loop" class="on">ลูป</button><button id="met">เมโทรนอม</button>
-<label>BPM <input id="bpm" type="number" min="40" max="240" value="130"></label>
-<output id="pos">1:01</output><canvas id="scope" width="240" height="64" aria-label="รูปคลื่นเสียง"></canvas>
-<label>เสียงรวม <input id="master" type="range" min="0" max="1" step=".01" value=".7"></label>
-</header>
-<section><h2>แพตเทิร์น</h2><div id="pats" class="row"></div>
-<div class="scroll" id="rack"></div><button id="clear">ล้างแพตเทิร์นนี้</button></section>
-<section><h2>เพลย์ลิสต์ (แตะช่องเพื่อวางหรือลบแพตเทิร์นที่เลือก)</h2><div class="scroll" id="list"></div></section>
+<section id="login" hidden>
+  <h1 class="logo">ZXYNT DAW UNIT</h1>
+  <div class="wave" aria-hidden="true"></div>
+  <div class="tabs"><button id="tabIn">เข้าสู่ระบบ</button><button id="tabUp">สมัคร</button></div>
+  <form id="auth" novalidate>
+    <label>อีเมล<input id="email" type="email" autocomplete="email"></label>
+    <label>รหัสผ่าน<input id="pw" type="password"></label>
+    <label id="pw2row">ยืนยันรหัสผ่าน<input id="pw2" type="password"></label>
+    <p class="msg" id="msg" role="alert"></p>
+    <button class="go" id="submit"></button>
+  </form>
+  <small>บัญชีและโปรเจกต์เก็บบน Firebase</small>
+</section>
+
+<section id="main" hidden>
+  <header><span class="logo">ZXYNT DAW UNIT</span><button id="out">ออกจากระบบ</button></header>
+  <div class="wrap">
+    <button class="go" id="add">+ โปรเจกต์ใหม่</button>
+    <p class="msg" id="note" role="status"></p>
+    <ul id="list"></ul>
+  </div>
+</section>
+
+<section id="Edit" hidden>
+  <header><button id="back">กลับ</button><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"></header>
+  <div id="stage"><p>พื้นที่อัดเพลงและทำเพลง<br>รอเพิ่มเครื่องมือ</p></div>
+</section>
+
+<dialog id="del"><p id="delText"></p><div><button id="no">ยกเลิก</button><button class="go" id="yes">ลบ</button></div></dialog>
+
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
 <script>
+// วางค่าจาก Firebase Console > Project settings > Your apps
+const firebaseConfig={apiKey:'YOUR_API_KEY',authDomain:'YOUR_PROJECT.firebaseapp.com',projectId:'YOUR_PROJECT_ID',appId:'YOUR_APP_ID'};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.firestore();
 const $=id=>document.getElementById(id);
-const INST=['คิก','สแนร์','ไฮแฮต','เบส','คีย์'];
-const blank=()=>INST.map(()=>Array(16).fill(0));
-let S={bpm:130,pats:[blank(),blank(),blank(),blank()],list:[0,1,2,3].map(()=>Array(16).fill(-1)),vol:[.9,.6,.3,.6,.4]};
-S.pats[0].forEach((r,i)=>[[0,4,8,12],[4,12],[2,6,10,14],[0,3,8,11],[]][i].forEach(s=>r[s]=1));
-S.list[0].fill(0,0,4);
-try{const d=JSON.parse(localStorage.getItem('daw1'));if(d&&d.pats)S=d}catch(e){}
-const save=()=>{try{localStorage.setItem('daw1',JSON.stringify(S))}catch(e){}};
-let cur=0,playing=false,song=false,step=0,next=0,timer,queue=[],shown=-1;
-let ac,out,an,noise,gains;
-function init(){
- if(ac)return;
- ac=new (window.AudioContext||window.webkitAudioContext)();
- out=ac.createGain();out.gain.value=$('master').value;
- const comp=ac.createDynamicsCompressor();an=ac.createAnalyser();
- out.connect(comp).connect(an).connect(ac.destination);
- gains=S.vol.map(v=>{const g=ac.createGain();g.gain.value=v;g.connect(out);return g});
- noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
- noise.getChannelData(0).forEach((_,i,a)=>a[i]=Math.random()*2-1);
-}
-function env(t,len,level,dest){
- const g=ac.createGain();g.gain.setValueAtTime(level,t);
- g.gain.exponentialRampToValueAtTime(.001,t+len);g.connect(dest);return g;
-}
-function tone(t,type,f,end,len,level,dest){
- const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);
- if(end!==f)o.frequency.exponentialRampToValueAtTime(end,t+len);
- o.connect(env(t,len,level,dest));o.start(t);o.stop(t+len);
-}
-function hiss(t,len,freq,dest){
- const s=ac.createBufferSource(),f=ac.createBiquadFilter();
- s.buffer=noise;f.type='highpass';f.frequency.value=freq;
- s.connect(f).connect(env(t,len,.8,dest));s.start(t);s.stop(t+len);
-}
-function hit(i,t){
- const d=gains[i];
- if(i===0)tone(t,'sine',150,45,.35,1,d);
- if(i===1){hiss(t,.18,1500,d);tone(t,'triangle',200,120,.12,.6,d)}
- if(i===2)hiss(t,.05,7000,d);
- if(i===3)tone(t,'sawtooth',55,55,.2,.5,d);
- if(i===4)[261.63,311.13,392].forEach(f=>tone(t,'triangle',f,f,.4,.3,d));
-}
-const total=()=>{if(!song)return 16;let last=0;S.list.forEach(r=>r.forEach((p,b)=>{if(p>=0)last=Math.max(last,b+1)}));return Math.max(1,last)*16};
-function schedule(){
- while(playing&&next<ac.currentTime+.12){
-  if(step>=total()){
-   if($('loop').classList.contains('on'))step=0;
-   else{clearInterval(timer);setTimeout(stop,(next-ac.currentTime)*1000);return}
-  }
-  const s=step%16,pats=song?S.list.map(r=>r[Math.floor(step/16)]).filter(p=>p>=0):[cur];
-  INST.forEach((_,i)=>{if(pats.some(p=>S.pats[p][i][s]))hit(i,next)});
-  if($('met').classList.contains('on')&&s%4===0)tone(next,'square',s?1000:1500,s?1000:1500,.04,.25,out);
-  queue.push([step,next]);
-  next+=60/S.bpm/4;step++;
- }
-}
-function play(){
- init();ac.resume();if(playing)return;
- playing=true;step=0;next=ac.currentTime+.05;queue=[];
- timer=setInterval(schedule,25);schedule();$('play').classList.add('on');
-}
-function stop(){playing=false;clearInterval(timer);queue=[];mark(-1);$('play').classList.remove('on')}
-function mark(n){
- shown=n;document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));
- $('pos').textContent=n<0?'1:01':(Math.floor(n/16)+1)+':'+String(n%16+1).padStart(2,'0');
- if(n<0)return;
- document.querySelectorAll(song?`[data-b="${Math.floor(n/16)}"]`:`[data-s="${n}"]`).forEach(e=>e.classList.add('now'));
-}
-function el(tag,cls,text,parent){const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
-function toggle(b,on){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+let signup=false, user=null, current=location.hash==='#Edit'?sessionStorage.getItem('zx:current'):null, cache=[], loaded=false, ready=false, stop=null;
+const projects=()=>cache, col=()=>db.collection('users').doc(user).collection('projects');
+const fail=()=>{$('note').textContent='บันทึกหรือโหลดข้อมูลไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตและ rules'};
+function go(v){if(location.hash==='#'+v)render();else location.hash=v}
 function render(){
- $('pats').textContent='';$('rack').textContent='';$('list').textContent='';
- S.pats.forEach((_,p)=>{const b=el('button','',p+1,$('pats'));toggle(b,p===cur);b.onclick=()=>{cur=p;render()}});
- INST.forEach((n,i)=>{
-  const row=el('div','row','',$('rack'));
-  el('button','name',n,row).onclick=()=>{init();ac.resume();hit(i,ac.currentTime)};
-  const v=el('input','vol','',row);v.type='range';v.min=0;v.max=1;v.step=.01;v.value=S.vol[i];v.ariaLabel='ความดัง '+n;
-  v.oninput=()=>{S.vol[i]=+v.value;if(gains)gains[i].gain.value=v.value;save()};
-  S.pats[cur][i].forEach((on,s)=>{
-   const b=el('button','step','',row);b.dataset.s=s;b.ariaLabel=n+' จังหวะ '+(s+1);toggle(b,!!on);
-   b.onclick=()=>{S.pats[cur][i][s]^=1;toggle(b,!!S.pats[cur][i][s]);save()};
-  });
- });
- S.list.forEach((r,t)=>{
-  const row=el('div','row','',$('list'));el('span','name','แทร็ก '+(t+1),row);
-  r.forEach((p,bar)=>{
-   const b=el('button','bar',p<0?'':'P'+(p+1),row);b.dataset.b=bar;b.ariaLabel='แทร็ก '+(t+1)+' ห้อง '+(bar+1);toggle(b,p>=0);
-   b.onclick=()=>{r[bar]=r[bar]===cur?-1:cur;b.textContent=r[bar]<0?'':'P'+(cur+1);toggle(b,r[bar]>=0);save()};
-  });
- });
+  if(!ready)return;
+  let v=location.hash.slice(1);
+  if(!user)v='login';else if(v!=='Edit')v='main';
+  const p=user&&projects().find(x=>x.id===current);
+  if(v==='Edit'&&!p&&loaded)v='main';
+  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+  for(const id of ['login','main','Edit'])$(id).hidden=id!==v;
+  if(v==='main')drawList();
+  if(v==='Edit'&&p&&document.activeElement!==$('pname'))$('pname').value=p.name;
 }
-$('play').onclick=play;$('stop').onclick=stop;
-$('mode').onclick=()=>{stop();song=!song;$('mode').textContent=song?'โหมด Song':'โหมด Pattern'};
-for(const id of ['loop','met'])$(id).onclick=()=>toggle($(id),!$(id).classList.contains('on'));
-$('bpm').value=S.bpm;
-$('bpm').onchange=e=>{S.bpm=Math.min(240,Math.max(40,+e.target.value||130));e.target.value=S.bpm;save()};
-$('master').oninput=e=>{if(out)out.gain.value=e.target.value};
-$('clear').onclick=()=>{S.pats[cur]=blank();save();render()};
-document.onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();playing?stop():play()}};
-const cx=$('scope').getContext('2d'),data=new Uint8Array(512);
-(function draw(){
- requestAnimationFrame(draw);
- let n=shown;while(queue.length&&queue[0][1]<=ac.currentTime)n=queue.shift()[0];
- if(n!==shown)mark(n);
- cx.clearRect(0,0,240,64);if(!an)return;
- an.getByteTimeDomainData(data);cx.strokeStyle='#a8df55';cx.beginPath();
- data.forEach((v,i)=>cx.lineTo(i*240/512,v/4));cx.stroke();
-})();
-render();
+function mode(up){
+  signup=up;$('pw2row').hidden=!up;$('msg').textContent='';
+  $('submit').textContent=up?'สมัคร':'เข้าสู่ระบบ';
+  $('tabIn').setAttribute('aria-pressed',!up);$('tabUp').setAttribute('aria-pressed',up);
+}
+$('tabIn').onclick=()=>mode(false);
+$('tabUp').onclick=()=>mode(true);
+$('auth').onsubmit=async e=>{
+  e.preventDefault();
+  const email=$('email').value.trim().toLowerCase(), pw=$('pw').value, say=t=>$('msg').textContent=t;
+  if(!/^\S+@\S+\.\S+$/.test(email))return say('กรอกอีเมลให้ถูกต้อง');
+  if(!pw)return say('กรอกรหัสผ่าน');
+  if(signup&&pw.length<6)return say('รหัสผ่านต้องมีอย่างน้อย 6 ตัว');
+  if(signup&&pw!==$('pw2').value)return say('รหัสผ่านสองช่องไม่ตรงกัน');
+  try{
+    await auth[signup?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](email,pw);
+    $('auth').reset();say('');
+  }catch(err){
+    say(err.code==='auth/email-already-in-use'?'อีเมลนี้สมัครแล้ว ให้กดเข้าสู่ระบบ':signup?'สมัครไม่สำเร็จ ('+err.code+')':'เข้าสู่ระบบไม่สำเร็จ ตรวจอีเมลและรหัสผ่าน');
+  }
+};
+$('out').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{
+  if(stop)stop();
+  stop=null;cache=[];loaded=false;ready=true;user=u?u.uid:null;
+  if(u)stop=col().orderBy('created','desc').onSnapshot(q=>{cache=q.docs.map(d=>({id:d.id,...d.data()}));loaded=true;render()},fail);
+  else mode(false);
+  render();
+});
+
+function openProject(id){current=id;sessionStorage.setItem('zx:current',id);go('Edit')}
+function btn(text,label,fn){const b=document.createElement('button');b.textContent=text;if(label)b.setAttribute('aria-label',label);b.onclick=fn;return b}
+function closeMenu(){document.querySelector('.menu')?.remove()}
+function drawList(){
+  const list=projects();$('list').textContent='';
+  $('note').textContent=!loaded?'กำลังโหลด…':list.length?'':'ยังไม่มีโปรเจกต์ กด “+ โปรเจกต์ใหม่” เพื่อเริ่มทำเพลง';
+  for(const p of list){
+    const li=document.createElement('li'), o=btn(p.name,null,()=>openProject(p.id));
+    o.className='open';
+    li.append(o,btn('⋮','ตัวเลือกของ '+p.name,e=>{
+      e.stopPropagation();
+      const had=li.querySelector('.menu');closeMenu();if(had)return;
+      const m=document.createElement('div');m.className='menu';
+      m.append(btn('แก้ไข',null,()=>openProject(p.id)),btn('ดาวน์โหลด',null,()=>download(p)),btn('ลบ',null,()=>askDelete(p)));
+      li.append(m);
+    }));
+    $('list').append(li);
+  }
+}
+document.addEventListener('click',closeMenu);
+$('add').onclick=()=>{
+  const ref=col().doc();
+  ref.set({name:'โปรเจกต์ '+(cache.length+1),created:new Date().toISOString(),tracks:[]}).catch(fail);
+  openProject(ref.id);
+};
+function download(p){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));
+  a.download=(p.name.replace(/[\\/:*?"<>|]/g,'_')||'project')+'.json';
+  a.click();
+}
+let doomed;
+function askDelete(p){doomed=p.id;$('delText').textContent='ลบ “'+p.name+'” ใช่ไหม ลบแล้วกู้คืนไม่ได้';$('del').showModal()}
+$('no').onclick=()=>$('del').close();
+$('yes').onclick=()=>{col().doc(doomed).delete().catch(fail);$('del').close()};
+$('back').onclick=()=>go('main');
+$('pname').onchange=()=>col().doc(current).update({name:$('pname').value.trim()||'ไม่มีชื่อ'}).catch(fail);
+addEventListener('hashchange',render);
+mode(false);render();
 </script>
 </body>
 </html>
