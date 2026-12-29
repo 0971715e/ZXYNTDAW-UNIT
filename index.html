@@ -1304,9 +1304,14 @@ $('Edit').addEventListener('click',e=>{e.target.closest('button')?.blur()});
 // คีย์บอร์ดบางรุ่น (เช่นบน iPad) ไม่ส่ง e.code จึงดูจากตัวอักษรแทน ทั้งอังกฤษและไทย
 const BY_KEY={' ':'Space',r:'KeyR','พ':'KeyR',z:'KeyZ','ผ':'KeyZ',y:'KeyY','ั':'KeyY',s:'KeyS','ห':'KeyS',backspace:'Backspace',delete:'Delete'};
 const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key.toLowerCase()]||'';
+// ขณะอัด: Space หรือ R = หยุดอัด
+const held=new Set();
+const stopKey=(e,code)=>rec&&(code==='Space'||code==='KeyR')&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
 addEventListener('keydown',e=>{
   if(!ed)return;
   const mod=e.ctrlKey||e.metaKey, code=keyName(e);
+  held.add(code);
+  if(stopKey(e,code)){e.preventDefault();if(!e.repeat)stopBack();return}
   if(mod&&code==='KeyS'){e.preventDefault();return saveNow()}
   if(typing(e))return;
   // ช่องตัวเลข (BPM): ปุ่มลบและย้อนกลับเป็นของช่องกรอก ไม่ใช่ลบคลิป
@@ -1321,7 +1326,13 @@ addEventListener('keydown',e=>{
   }
   if(code==='KeyR'){e.preventDefault();if(!e.repeat)toggleRec()}
 },true);
-addEventListener('keyup',e=>{if(ed&&keyName(e)==='Space'&&!typing(e))e.preventDefault()},true);
+addEventListener('keyup',e=>{
+  if(!ed)return;
+  const code=keyName(e), seen=held.delete(code);
+  // บางครั้ง iPad ส่งมาแค่ตอนปล่อยปุ่ม
+  if(!seen&&stopKey(e,code)){e.preventDefault();return stopBack()}
+  if(code==='Space'&&!typing(e))e.preventDefault();
+},true);
 for(const id of ['key','bpm'])$(id).addEventListener('change',()=>$(id).blur());
 $('pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('pname').blur()});
 addEventListener('hashchange',render);
