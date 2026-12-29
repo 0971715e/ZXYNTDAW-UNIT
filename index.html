@@ -633,7 +633,7 @@ async function loadAudio(){
       }
     }
     if(ed!==me)return;
-    drawTrack(t.n);
+    drawTrack(t.n);layout();
   }
 }
 
@@ -661,30 +661,44 @@ function showEditor(p){
   leaveEditor();
   const me=ed={id:p.id,bpm:p.bpm||120,key:p.key||'C Major',tracks:(p.tracks||[]).map(t=>({...t})),mix:JSON.parse(JSON.stringify(p.mix||{})),cache:new Map(),past:[],future:[],sel:0,beat:0,picked:new Set()};
   $('bpm').value=ed.bpm;$('key').value=ed.key;say('');
-  build();drawMix();applyMix();historyButtons();$('scroll').scrollTo(0,0);
+  $('scroll').scrollTo(0,0);build();drawMix();applyMix();historyButtons();
   loadAudio();
 }
 function leaveEditor(){if(!ed)return;stopPlay();closeTrackMenu();ed=null}
 
-function bars(){
+function songBars(){
   let end=0;
   for(const t of ed.tracks)for(const q of parts(t)){const b=bufOf(t,q);if(b)end=Math.max(end,q.start+partDur(q,b)*ed.bpm/60)}
   return Math.max(64,Math.ceil(end/BEATS)+8);
 }
+// จำนวน bar บน grid: ยาวตามเพลง และเผื่อหน้าจอข้างหน้าเสมอ เลื่อนไปได้เรื่อย ๆ
+function bars(){
+  const s=$('scroll'), need=Math.ceil((s.scrollLeft+s.clientWidth*2)/(px*BEATS));
+  return Math.max(songBars(),need);
+}
 const gridStep=()=>px>=768?.0625:px>=384?.125:px>=96?.25:px>=48?.5:1;
 const clock=sec=>{const c=Math.round(sec*100);return Math.floor(c/6000)+':'+String(Math.floor(c/100)%60).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
-function layout(){
-  const g=$('grid'), n=bars(), lane=$('ruler').lastChild;
-  g.style.setProperty('--beat',px+'px');g.style.setProperty('--beats',n*BEATS);g.style.setProperty('--sub',gridStep());
-  lane.textContent='';
+let drawn={left:0,width:0};
+function drawRuler(n){
+  const lane=$('ruler').lastChild;
+  lane.querySelectorAll('b,em').forEach(el=>el.remove());
   const label=(tag,beat,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.style.left=beat*px+'px';if(cls)el.className=cls;lane.append(el)};
   // ซูมเข้า: แสดงเลขย่อย 1.1 1.2 1.3 1.4
   const detail=px>=40, every=px>=384?.25:detail?1:BEATS*Math.max(1,2**Math.ceil(Math.log2(56/(px*BEATS))));
-  for(let b=0;b<n*BEATS;b+=every){
+  // สร้างตัวเลขเฉพาะช่วงใกล้หน้าจอ
+  const sc=$('scroll'), from=Math.floor(Math.max(0,sc.scrollLeft-sc.clientWidth)/px/every)*every, to=Math.min(n*BEATS,(sc.scrollLeft+sc.clientWidth*2)/px);
+  drawn={left:sc.scrollLeft,width:sc.clientWidth};
+  for(let b=from;b<to;b+=every){
     const bar=Math.floor(b/BEATS)+1;
     label('b',b,detail?bar+'.'+(Math.floor(b%BEATS)+1)+(b%1?'.'+(b%1*4+1):''):bar,detail&&b%BEATS?'sub':'');
     label('em',b,clock(b*60/ed.bpm));
   }
+}
+function layout(){
+  const g=$('grid'), n=bars(), lane=$('ruler').lastChild;
+  g.style.setProperty('--beat',px+'px');g.style.setProperty('--beats',n*BEATS);g.style.setProperty('--sub',gridStep());
+  drawRuler(n);
+  $('marker')?.remove();
   const m=document.createElement('i');m.id='marker';lane.append(m);
   movePlayhead();paintSoon();
 }
@@ -1390,7 +1404,7 @@ function frame(){
   if(rec)drawLive();
   const s=$('scroll'), x=position()*px, view=s.clientWidth-112;
   if(x>s.scrollLeft+view-8||x<s.scrollLeft)s.scrollLeft=x-16;
-  if(!rec&&position()>=bars()*BEATS){stopPlay();ed.beat=0;movePlayhead();return}
+  if(!rec&&position()>=songBars()*BEATS){stopPlay();ed.beat=0;movePlayhead();return}
   playing.frame=requestAnimationFrame(frame);
 }
 // ed.mark = จุดที่เริ่มเล่นหรืออัด
@@ -1411,8 +1425,15 @@ $('bpm').onchange=()=>{
   commit();restart(()=>{ed.bpm=v});build();save();
 };
 $('key').onchange=()=>{if(ed){commit();ed.key=$('key').value;save()}};
-$('scroll').addEventListener('scroll',paintSoon,{passive:true});
-new ResizeObserver(paintSoon).observe($('scroll'));
+$('scroll').addEventListener('scroll',()=>{paintSoon();growGrid()},{passive:true});
+function growGrid(){
+  if(!ed)return;
+  const s=$('scroll'), n=bars();
+  const short=n*BEATS>+$('grid').style.getPropertyValue('--beats');
+  if(short)$('grid').style.setProperty('--beats',n*BEATS);
+  if(short||Math.abs(s.scrollLeft-drawn.left)>s.clientWidth/2||s.clientWidth!==drawn.width)drawRuler(n);
+}
+new ResizeObserver(()=>{paintSoon();growGrid()}).observe($('scroll'));
 // ซูมโดยให้ตำแหน่งใต้เมาส์/นิ้วอยู่ที่เดิม
 function zoom(f,clientX){
   if(!ed)return;
