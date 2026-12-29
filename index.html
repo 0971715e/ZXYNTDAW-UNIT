@@ -1116,6 +1116,7 @@ $('askNo').onclick=()=>$('micAsk').close();
 $('askYes').onclick=()=>{$('micAsk').close();record()};
 // ดึงโฟกัสกลับมาที่หน้าเพลง เพื่อให้คีย์ลัดใช้ได้หลังกดอัด หรือหลังกล่องขออนุญาตไมค์ของเบราว์เซอร์
 function grabKeys(){const s=$('scroll');window.focus();s.tabIndex=-1;s.style.outline='none';s.focus({preventScroll:true})}
+function regrabKeys(){const go=()=>{if(ed&&!document.querySelector('dialog[open]'))grabKeys()};go();setTimeout(go,300)}
 async function record(){
   if(!ed||arming||rec)return;
   const me=ed;
@@ -1149,7 +1150,14 @@ async function record(){
   }catch(e){
     stream?.getTracks().forEach(t=>t.stop());
     micOk=false;say(micError(e));if(ed===me)askMic(micError(e));
-  }finally{arming=false;if(ed===me)grabKeys()}
+  }finally{
+    arming=false;
+    if(ed===me){
+      regrabKeys();
+      // เบราว์เซอร์บางตัวไม่คืนโฟกัสให้หน้าเว็บเอง ต้องให้ผู้ใช้แตะหนึ่งครั้ง
+      setTimeout(()=>{if(rec&&!document.hasFocus())say('แตะหน้าเพลง 1 ครั้ง เพื่อใช้คีย์ลัด')},500);
+    }
+  }
 }
 function drawLive(){
   const len=Math.max(0,position()-rec.start), live=$('live');
@@ -1260,7 +1268,7 @@ function openSettings(){
 }
 document.querySelectorAll('.opensettings').forEach(b=>b.onclick=openSettings);
 $('setClose').onclick=()=>$('settings').close();
-$('settings').addEventListener('close',stopTest);
+$('settings').addEventListener('close',()=>{stopTest();setTimeout(regrabKeys)});
 $('micAllow').onclick=allowMic;
 $('micTest').onclick=toggleTest;
 $('micDev').onchange=()=>{prefs.mic=$('micDev').value;savePrefs();if(test){stopTest();toggleTest()}};
