@@ -82,6 +82,10 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #settings input[type=checkbox]{width:20px;height:20px}
 #settings input[type=range]{padding:0;border:0}
 #settings meter{width:100%;height:14px}
+.lane .clip:not(.live){cursor:grab;touch-action:none}
+.clip.picked{border:2px solid #fff;background:#6d8d84}
+.clip.dragging{z-index:2;opacity:.85;cursor:grabbing}
+#marquee{position:fixed;z-index:8;border:1px dashed var(--sky);background:rgba(255,182,96,.15);pointer-events:none}
 </style>
 </head>
 <body>
@@ -360,7 +364,7 @@ for(const m of ['Major','Minor'])for(const k of ['C','C#','D','D#','E','F','F#',
 function showEditor(p){
   if(ed&&ed.id===p.id)return;
   leaveEditor();
-  const me=ed={id:p.id,bpm:p.bpm||120,key:p.key||'C Major',tracks:(p.tracks||[]).map(t=>({...t})),cache:new Map(),past:[],future:[],sel:0,beat:0};
+  const me=ed={id:p.id,bpm:p.bpm||120,key:p.key||'C Major',tracks:(p.tracks||[]).map(t=>({...t})),cache:new Map(),past:[],future:[],sel:0,beat:0,picked:new Set()};
   $('bpm').value=ed.bpm;$('key').value=ed.key;say('');
   build();historyButtons();$('scroll').scrollTo(0,0);
   loadAudio();
@@ -410,6 +414,8 @@ function drawTrack(i){
   c.style.left='calc(var(--beat)*'+t.start+')';
   c.style.width='calc(var(--beat)*'+(buf?buf.duration*ed.bpm/60:BEATS)+')';
   c.textContent=buf?t.file:'ไม่มีไฟล์ในเครื่องนี้';
+  if(ed.picked.has(i))c.classList.add('picked');
+  bindClip(c,i);
   if(buf){
     const cv=document.createElement('canvas');cv.width=1000;cv.height=36;
     const x=cv.getContext('2d'), d=buf.getChannelData(0), size=d.length/1000;
@@ -444,7 +450,7 @@ function trackMenu(i,x,y){
   const item=(text,fn)=>m.append(btn(text,null,()=>{closeTrackMenu();fn()}));
   item(t?.mute?'เปิดเสียง track '+i:'ปิดเสียง track '+i,()=>toggleMute(i));
   if(!rec)item('นำเข้าไฟล์เสียง',()=>{fileTrack=i;$('file').click()});
-  if(t?.file&&!rec)item('ลบเสียงออก',()=>removeAudio(i));
+  if(t?.file&&!rec)item('ลบเสียงออก',()=>removeClips([i]));
   document.body.append(m);
   m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
@@ -455,6 +461,7 @@ $('scroll').addEventListener('scroll',()=>{if(!playing)closeTrackMenu()});
 function selectTrack(i){
   if(rec)return;
   $('t'+ed.sel)?.classList.remove('sel');ed.sel=i;$('t'+i).classList.add('sel');
+  pick(track(i)?.file?[i]:[]);
 }
 function toggleMute(i){
   commit();
@@ -483,11 +490,104 @@ $('file').onchange=async()=>{
     restart(()=>build());say('');
   }catch(e){say('นำเข้าไม่สำเร็จ ไฟล์อาจไม่รองรับหรือพื้นที่เครื่องเต็ม')}
 };
-function removeAudio(i){
-  commit();
-  const t=track(i);delete t.file;delete t.start;delete t.aid;
-  save();restart(()=>drawTrack(i));
+function pick(list){
+  ed.picked=new Set(list);
+  document.querySelectorAll('.clip:not(.live)').forEach(c=>c.classList.toggle('picked',ed.picked.has(+c.closest('.row').id.slice(1))));
 }
+function removeClips(list){
+  list=list.filter(i=>track(i)?.file);
+  if(!ed||rec||!list.length)return;
+  commit();
+  for(const i of list){const t=track(i);delete t.file;delete t.start;delete t.aid}
+  ed.picked.clear();save();
+  restart(()=>list.forEach(drawTrack));layout();
+}
+// ย้ายคลิปที่เลือก: ซ้ายขวา = เวลา, ขึ้นลง = track (เฉพาะ track ว่าง)
+function moveClips(list,delta,rows){
+  const moving=list.map(i=>{const t=track(i);return {i,file:t.file,aid:t.aid??t.n,start:t.start}});
+  const free=moving.every(m=>{const n=m.i+rows;return n>=1&&n<=TRACKS&&(!track(n)?.file||list.includes(n))});
+  if(!free){rows=0;say('ย้ายได้เฉพาะไป track ที่ว่าง')}
+  if(!delta&&!rows)return;
+  commit();
+  for(const m of moving){const t=track(m.i);delete t.file;delete t.aid;delete t.start}
+  for(const m of moving){
+    let t=track(m.i+rows);
+    if(!t)ed.tracks.push(t={n:m.i+rows});
+    Object.assign(t,{file:m.file,aid:m.aid,start:m.start+delta});
+  }
+  ed.picked=new Set(moving.map(m=>m.i+rows));save();
+  restart(()=>{for(const m of moving){drawTrack(m.i);drawTrack(m.i+rows)}});layout();
+}
+function clipMenu(x,y){
+  closeTrackMenu();
+  const m=document.createElement('div');m.className='tmenu';
+  m.append(btn(ed.picked.size>1?'ลบ '+ed.picked.size+' คลิป':'ลบ',null,()=>{closeTrackMenu();removeClips([...ed.picked])}));
+  document.body.append(m);
+  m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
+  m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
+}
+function bindClip(c,i){
+  let drag=null;
+  const end=()=>{if(!drag)return;clearTimeout(drag.timer);drag=null};
+  const reset=()=>document.querySelectorAll('.clip.dragging').forEach(el=>{el.classList.remove('dragging');el.style.transform=''});
+  c.onpointerdown=e=>{
+    if(e.button||rec)return;
+    e.preventDefault();e.stopPropagation();closeTrackMenu();document.activeElement?.blur();
+    if(e.ctrlKey||e.metaKey||e.shiftKey){const set=new Set(ed.picked);set.has(i)?set.delete(i):set.add(i);pick(set);return}
+    if(!ed.picked.has(i))pick([i]);
+    c.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,delta:0,rows:0,list:[...ed.picked]};
+    drag.timer=setTimeout(()=>{end();clipMenu(e.clientX,e.clientY)},600);
+  };
+  c.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)<6)return;
+    drag.moved=true;clearTimeout(drag.timer);
+    const start=track(i).start, raw=start+dx/px;
+    const to=e.altKey?raw:Math.round(raw/gridStep())*gridStep();
+    drag.delta=Math.max(to-start,-Math.min(...drag.list.map(n=>track(n).start)));
+    drag.rows=Math.round(dy/44);
+    for(const n of drag.list){
+      const el=$('t'+n).querySelector('.clip');
+      el.classList.add('dragging');el.style.transform='translate('+drag.delta*px+'px,'+drag.rows*44+'px)';
+    }
+  };
+  c.onpointerup=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const d=drag;end();reset();
+    if(d.moved)moveClips(d.list,d.delta,d.rows);
+  };
+  c.onpointercancel=()=>{end();reset()};
+  c.oncontextmenu=e=>{
+    e.preventDefault();e.stopPropagation();end();reset();
+    if(rec)return;
+    if(!ed.picked.has(i))pick([i]);
+    clipMenu(e.clientX,e.clientY);
+  };
+}
+// คลุมเลือกหลายคลิป: เมาส์ลากบนที่ว่าง, นิ้วกดค้างแล้วลาก
+let box=null;
+function endBox(){if(!box)return;clearTimeout(box.timer);box.el?.remove();box=null}
+$('grid').addEventListener('pointerdown',e=>{
+  if(!ed||rec||e.button||!e.isPrimary||!e.target.matches('.row:not(#ruler) .lane'))return;
+  endBox();pick([]);
+  const b=box={id:e.pointerId,x:e.clientX,y:e.clientY,el:null};
+  const begin=()=>{b.el=document.createElement('div');b.el.id='marquee';document.body.append(b.el)};
+  if(e.pointerType==='mouse'){e.preventDefault();begin()}else b.timer=setTimeout(begin,450);
+});
+addEventListener('pointermove',e=>{
+  if(!box||e.pointerId!==box.id)return;
+  if(!box.el){if(Math.hypot(e.clientX-box.x,e.clientY-box.y)>8)endBox();return}
+  const l=Math.min(e.clientX,box.x), r=Math.max(e.clientX,box.x), t=Math.min(e.clientY,box.y), b=Math.max(e.clientY,box.y);
+  Object.assign(box.el.style,{left:l+'px',top:t+'px',width:r-l+'px',height:b-t+'px'});
+  pick([...document.querySelectorAll('.clip:not(.live)')].filter(c=>{const q=c.getBoundingClientRect();return q.left<r&&q.right>l&&q.top<b&&q.bottom>t}).map(c=>+c.closest('.row').id.slice(1)));
+});
+addEventListener('pointerup',endBox);addEventListener('pointercancel',endBox);
+$('scroll').addEventListener('touchmove',e=>{if(box?.el)e.preventDefault()},{passive:false});
+$('scroll').addEventListener('contextmenu',e=>{if(e.target.matches('.lane'))e.preventDefault()});
+// แตะพื้นที่ timeline แล้วปล่อยช่องกรอก ให้คีย์ลัดกลับมาใช้ได้
+$('scroll').addEventListener('pointerdown',()=>{if(document.activeElement?.matches('input,select'))document.activeElement.blur()},true);
 
 // เล่น, metronome, แถบระดับเสียง
 const position=()=>playing?playing.from+Math.max(0,ac.currentTime-playing.t0)*ed.bpm/60:ed.beat;
@@ -669,9 +769,9 @@ async function record(){
     const source=ac.createMediaStreamSource(stream), an=ac.createAnalyser();
     an.fftSize=1024;source.connect(an);
     playFromHere();
-    rec={me,n,media,chunks,stream,source,start:me.beat,skip:playing.t0-began+(ac.outputLatency||0)};
+    rec={peaks:[],me,n,media,chunks,stream,source,start:me.beat,skip:playing.t0-began+(ac.outputLatency||0)};
     playing.nodes.set(n,{src:{stop(){},disconnect(){source.disconnect()}},gain:{gain:{}},an,data:new Float32Array(1024)});
-    const live=document.createElement('div');live.className='clip live';live.id='live';live.textContent='กำลังอัด…';
+    const live=document.createElement('div');live.className='clip live';live.id='live';live.textContent='กำลังอัด…';live.append(Object.assign(document.createElement('canvas'),{width:1000,height:36}));
     live.style.left='calc(var(--beat)*'+rec.start+')';$('t'+n).lastChild.append(live);
     $('rec').setAttribute('aria-pressed',true);$('rec').textContent='■ หยุดอัด';say('กำลังอัดลง track '+n);
   }catch(e){
@@ -679,7 +779,20 @@ async function record(){
     micOk=false;say(micError(e));if(ed===me)askMic(micError(e));
   }finally{arming=false}
 }
-function drawLive(){$('live').style.width='calc(var(--beat)*'+Math.max(0,position()-rec.start)+')'}
+function drawLive(){
+  const len=Math.max(0,position()-rec.start), live=$('live');
+  live.style.width='calc(var(--beat)*'+len+')';
+  let peak=0;for(const v of playing.nodes.get(rec.n).data)peak=Math.max(peak,Math.abs(v));
+  rec.peaks.push([len,peak]);
+  if(len>2&&!rec.peaks.some(p=>p[1]>.002))say('ไม่มีสัญญาณเสียงเข้า ตรวจไมค์ใน ⚙ ตั้งค่า > Audio');
+  const x=live.querySelector('canvas').getContext('2d');
+  x.clearRect(0,0,1000,36);x.fillStyle='#ffd9dd';
+  let prev=0;
+  for(const [at,v] of rec.peaks){
+    const a=len?prev/len*1000:0, w=len?(at-prev)/len*1000:0;
+    x.fillRect(a,18-v*18,Math.max(1,w+.5),Math.max(1,v*36));prev=at;
+  }
+}
 function finishRec(){
   if(!rec)return;
   const {me,n,media,chunks,stream,start,skip}=rec;rec=null;
@@ -784,22 +897,28 @@ async function saveNow(){
 $('savebtn').onclick=saveNow;
 
 // คีย์ลัด (ใช้ e.code จึงกดได้แม้แป้นพิมพ์เป็นภาษาไทย)
-const typing=e=>e.target.matches('input:not([type=file]),select,textarea')||document.querySelector('dialog[open]');
+const typing=e=>e.target.matches?.('input:not([type=file]),textarea')||document.querySelector('dialog[open]');
+// คีย์บอร์ดบางรุ่น (เช่นบน iPad) ไม่ส่ง e.code จึงดูจากตัวอักษรแทน ทั้งอังกฤษและไทย
+const BY_KEY={' ':'Space',r:'KeyR','พ':'KeyR',z:'KeyZ','ผ':'KeyZ',y:'KeyY','ั':'KeyY',s:'KeyS','ห':'KeyS',backspace:'Backspace',delete:'Delete'};
+const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key.toLowerCase()]||'';
 addEventListener('keydown',e=>{
   if(!ed)return;
-  const mod=e.ctrlKey||e.metaKey;
-  if(mod&&e.code==='KeyS'){e.preventDefault();return saveNow()}
+  const mod=e.ctrlKey||e.metaKey, code=keyName(e);
+  if(mod&&code==='KeyS'){e.preventDefault();return saveNow()}
   if(typing(e))return;
-  if(mod&&(e.code==='KeyY'||e.code==='KeyZ')){e.preventDefault();return travel(...(e.code==='KeyY'||e.shiftKey?['future','past']:['past','future']))}
+  if(mod&&(code==='KeyY'||code==='KeyZ')){e.preventDefault();return travel(...(code==='KeyY'||e.shiftKey?['future','past']:['past','future']))}
   if(mod||e.altKey)return;
-  if(e.code==='Space'){
+  if(code==='Backspace'||code==='Delete'){e.preventDefault();return removeClips([...ed.picked])}
+  if(code==='Space'){
     e.preventDefault();if(e.repeat||arming)return;
     // Space: หยุดแล้วกลับจุดเริ่ม, Shift+Space: หยุดตรงนี้
     if(!playing)playFromHere();else if(e.shiftKey)stopPlay();else stopBack();
   }
-  if(e.code==='KeyR'){e.preventDefault();if(!e.repeat)toggleRec()}
+  if(code==='KeyR'){e.preventDefault();if(!e.repeat)toggleRec()}
 });
-addEventListener('keyup',e=>{if(ed&&e.code==='Space'&&!typing(e))e.preventDefault()});
+addEventListener('keyup',e=>{if(ed&&keyName(e)==='Space'&&!typing(e))e.preventDefault()});
+for(const id of ['key','bpm'])$(id).addEventListener('change',()=>$(id).blur());
+$('pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('pname').blur()});
 addEventListener('hashchange',render);
 mode(false);render();
 </script>
