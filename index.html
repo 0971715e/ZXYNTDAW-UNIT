@@ -292,7 +292,7 @@ async function renderProject(p){
   // ไม่มีเสียง: ได้ไฟล์เงียบ 2 วินาที
   const len=clips.length?Math.max(...clips.map(c=>c.start+c.dur)):2;
   const ctx=new OfflineAudioContext(2,Math.ceil(len*RATE),RATE);
-  const main=makeStrip(ctx,ctx.destination), inserts=new Map();
+  const main=makeStrip(ctx,ceiling(ctx,ctx.destination)), inserts=new Map();
   setStrip(main,p.mix?.[0]);
   for(const c of clips){
     let to=main;
@@ -839,7 +839,7 @@ function drawScope(){
   $('strips').querySelector('.master .meter i').style.height=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
 }
 // Mixer: track 1–150 ออกที่ Insert 1–150 แล้วรวมที่ Master
-const INSERTS=TRACKS, VMAX=125;
+const INSERTS=TRACKS, VMAX=100*10**(5/20); // เพดาน fader +5 dB (ค่าที่เก็บ 100 = 0 dB โปรเจกต์เดิมดังเท่าเดิม)
 const mixOf=k=>({v:100,p:0,off:false,...ed?.mix[k]});
 function makeStrip(ctx,dest){
   const input=ctx.createGain(), pan=ctx.createStereoPanner();
@@ -852,18 +852,22 @@ function setStrip(c,m){
   c.input.gain.value=m?.off?0:(m?.v??100)/100;
   c.pan.pan.value=(m?.p??0)/100;
 }
+// เพดาน 0 dB ของ Master ใช้ร่วมกันทั้งตอนเล่นและตอน export เสียงที่ดังเกินจึงถูกตัดเหมือนกัน (ต่ำกว่าเพดานไม่เปลี่ยน)
+function ceiling(ctx,dest){const w=ctx.createWaveShaper();w.curve=new Float32Array([-1,0,1]);w.connect(dest);return w}
 const chains=new Map();
 function chain(k){
   let c=chains.get(k);
   if(!c){
     let an=null, dest;
-    if(k){an=ac.createAnalyser();an.fftSize=1024;an.connect(chain(0).input);dest=an}else dest=bus();
+    if(k){an=ac.createAnalyser();an.fftSize=1024;an.connect(chain(0).input);dest=an}else dest=ceiling(ac,bus());
     c={...makeStrip(ac,dest),an,data:new Float32Array(1024)};
     chains.set(k,c);setStrip(c,mixOf(k));
   }
   return c;
 }
 function applyMix(){for(const [k,c] of chains)setStrip(c,mixOf(k))}
+// แสดงระดับเสียงเป็น dB (ค่าที่บันทึกยังเป็น 0–125 เหมือนเดิม: 100 = 0 dB)
+const dbText=v=>{if(!v)return '-∞ dB';const d=(20*Math.log10(v/100)).toFixed(1);return (d>0?'+':'')+d+' dB'};
 const stripName=k=>k?'Insert '+k:'Master';
 const panText=p=>p?(p<0?'ซ้าย ':'ขวา ')+Math.abs(p)+'%':'กลาง';
 function drawStrip(k){
@@ -872,7 +876,7 @@ function drawStrip(k){
   fader.style.setProperty('--v',m.v/VMAX);knob.style.setProperty('--r',m.p*1.35+'deg');
   const off=m.off||(k>0&&!!track(k)?.mute);
   led.setAttribute('aria-pressed',!off);led.setAttribute('aria-label',(off?'เปิด ':'ปิด ')+stripName(k));
-  fader.setAttribute('aria-valuenow',m.v);fader.setAttribute('aria-valuetext',m.v+'%');
+  fader.setAttribute('aria-valuenow',m.v);fader.setAttribute('aria-valuetext',dbText(m.v));
   knob.setAttribute('aria-valuenow',m.p);knob.setAttribute('aria-valuetext',panText(m.p));
 }
 function drawMix(){for(let k=0;k<=INSERTS;k++)drawStrip(k)}
@@ -892,7 +896,7 @@ function showTip(el,text){
 function bindControl(el,k,key){
   const vol=key==='v';
   let drag=null;
-  const text=()=>stripName(k)+' '+(vol?'ระดับเสียง '+mixOf(k).v+'%':'แพน '+panText(mixOf(k).p));
+  const text=()=>stripName(k)+' '+(vol?'ระดับเสียง '+dbText(mixOf(k).v):'แพน '+panText(mixOf(k).p));
   const change=(value,d)=>{
     if(value===mixOf(k)[key])return;
     if(!d?.saved){commit();if(d)d.saved=true}
@@ -916,7 +920,7 @@ function bindControl(el,k,key){
     const dx=e.clientX-drag.x, dy=drag.y-e.clientY;
     let v;
     if(vol){
-      v=Math.round(Math.max(0,Math.min(VMAX,drag.from+dy/Math.max(60,el.clientHeight-22)*VMAX)));
+      v=Math.min(VMAX,Math.round(Math.max(0,drag.from+dy/Math.max(60,el.clientHeight-22)*VMAX)));
       if(Math.abs(v-100)<=2)v=100;
     }else{
       v=Math.round(Math.max(-100,Math.min(100,drag.from+dx+dy)));
@@ -1094,6 +1098,7 @@ let micOk=false;
 async function toggleRec(){
   if(!ed||arming)return;
   if(rec)return stopBack();
+  grabKeys();
   arming=true;
   let state;
   try{state=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}
@@ -1109,6 +1114,8 @@ function askMic(message){
 }
 $('askNo').onclick=()=>$('micAsk').close();
 $('askYes').onclick=()=>{$('micAsk').close();record()};
+// ดึงโฟกัสกลับมาที่หน้าเพลง เพื่อให้คีย์ลัดใช้ได้หลังกดอัด หรือหลังกล่องขออนุญาตไมค์ของเบราว์เซอร์
+function grabKeys(){const s=$('scroll');window.focus();s.tabIndex=-1;s.style.outline='none';s.focus({preventScroll:true})}
 async function record(){
   if(!ed||arming||rec)return;
   const me=ed;
@@ -1142,7 +1149,7 @@ async function record(){
   }catch(e){
     stream?.getTracks().forEach(t=>t.stop());
     micOk=false;say(micError(e));if(ed===me)askMic(micError(e));
-  }finally{arming=false}
+  }finally{arming=false;if(ed===me)grabKeys()}
 }
 function drawLive(){
   const len=Math.max(0,position()-rec.start), live=$('live');
@@ -1177,6 +1184,8 @@ function finishRec(){
       // เสียงเบาเกินไป: ขยายให้ได้ยิน (ไม่เกิน 8 เท่า)
       const boost=peak<.5?Math.min(8,.7/peak):1;
       if(boost>1)for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let k=0;k<d.length;k++)d[k]*=boost}
+      // ตัดส่วนที่เกินเพดานก่อนเก็บ เสียงที่เล่นทันทีหลังอัดจึงตรงกับไฟล์ที่บันทึกไว้
+      for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let k=0;k<d.length;k++)d[k]=Math.max(-1,Math.min(1,d[k]))}
       const aid=newId();
       await audioDb('put',akey(me.id,aid),await toWav(buf).arrayBuffer());
       commit(me);
