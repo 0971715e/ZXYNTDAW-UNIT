@@ -54,6 +54,22 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .clip{position:absolute;top:3px;bottom:3px;background:#56706a;border:1px solid #a9d6c0;border-radius:4px;overflow:hidden;font-size:.65rem;padding:0 3px;white-space:nowrap}
 .clip canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.6}
 .clip canvas.wf{inset:0 auto 0 0;width:0;opacity:.8;pointer-events:none}
+#scope{width:160px;height:38px;flex:none;background:#15191b;border:1px solid var(--line);border-radius:6px}
+#mixer{display:flex;flex-direction:column;flex:none;height:min(280px,46%);background:#22272a;border-top:2px solid var(--line)}
+.mixhead{display:flex;justify-content:space-between;align-items:center;padding:2px 8px;background:var(--panel);font-size:.8rem}
+.mixhead button{padding:0 10px}
+.mixbody{display:flex;flex:1;min-height:0}
+#strips{display:flex;flex:1;gap:2px;overflow:auto;padding:4px}
+.strip{flex:none;width:44px;height:100%;min-height:200px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 0;background:var(--panel);border-radius:3px;font-size:.65rem}
+.strip.master{position:sticky;left:0;z-index:1;background:#4b555b}
+.strip span{writing-mode:vertical-rl;transform:rotate(180deg);height:58px;text-align:right;white-space:nowrap}
+.strip .meter{width:14px;height:auto;flex:none;height:34px}
+.led{width:9px;height:9px;flex:none;border-radius:50%;background:#8fe36b}
+.knob{width:22px;height:22px;flex:none;border-radius:50%;background:linear-gradient(var(--text),var(--text)) top center/2px 9px no-repeat var(--bg);border:1px solid var(--line)}
+.fader{flex:1;min-height:40px;width:4px;background:var(--bg);position:relative}
+.fader::after{content:"";position:absolute;left:-7px;top:25%;width:18px;height:22px;border-radius:3px;background:linear-gradient(var(--dim) 45%,var(--bg) 45% 55%,var(--dim) 55%)}
+#slots{width:clamp(110px,28%,230px);overflow:auto;list-style:none;padding:4px;border-left:1px solid var(--line);font-size:.75rem}
+#slots li{padding:3px 8px;margin-bottom:2px;background:var(--panel);border-radius:3px;color:var(--dim)}
 #ruler{position:sticky;top:0;z-index:4;height:44px}
 #ruler .head{z-index:5;cursor:default}
 #ruler .lane{background-color:var(--panel);cursor:ew-resize;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -129,9 +145,15 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
     <label>BPM<input id="bpm" type="number" min="20" max="300" inputmode="numeric"></label>
     <label>Key<select id="key"></select></label>
     <span style="display:flex;gap:6px"><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></span>
+    <button id="mix" aria-pressed="false">Mixer</button>
+    <canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas>
   </div>
   <p class="msg" id="edmsg" role="status" style="padding:0 8px;min-height:0"></p>
   <div id="scroll"><div id="grid"></div></div>
+  <div id="mixer" hidden>
+    <div class="mixhead">Mixer<button id="mixClose" aria-label="ปิด Mixer">✕</button></div>
+    <div class="mixbody"><div id="strips"></div><ul id="slots" aria-label="ช่องเอฟเฟกต์"></ul></div>
+  </div>
   <input id="file" type="file" multiple accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.aif,.aiff,.aifc,.caf,.wma,.amr,.ape,.alac,.ac3,.mka,.mid3,.au,.wv,.webm,.mp4,.mov,.3gp" hidden>
 </section>
 
@@ -446,7 +468,7 @@ function bars(){
   for(const t of ed.tracks){const b=bufOf(t);if(b)for(const q of parts(t))end=Math.max(end,q.start+partDur(q,b)*ed.bpm/60)}
   return Math.max(64,Math.ceil(end/BEATS)+8);
 }
-const gridStep=()=>px>=96?.25:px>=48?.5:1;
+const gridStep=()=>px>=768?.0625:px>=384?.125:px>=96?.25:px>=48?.5:1;
 const clock=sec=>{const c=Math.round(sec*100);return Math.floor(c/6000)+':'+String(Math.floor(c/100)%60).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
 function layout(){
   const g=$('grid'), n=bars(), lane=$('ruler').lastChild;
@@ -454,10 +476,10 @@ function layout(){
   lane.textContent='';
   const label=(tag,beat,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.style.left=beat*px+'px';if(cls)el.className=cls;lane.append(el)};
   // ซูมเข้า: แสดงเลขย่อย 1.1 1.2 1.3 1.4
-  const detail=px>=40, every=detail?1:BEATS*Math.max(1,2**Math.ceil(Math.log2(56/(px*BEATS))));
+  const detail=px>=40, every=px>=384?.25:detail?1:BEATS*Math.max(1,2**Math.ceil(Math.log2(56/(px*BEATS))));
   for(let b=0;b<n*BEATS;b+=every){
     const bar=Math.floor(b/BEATS)+1;
-    label('b',b,detail?bar+'.'+(b%BEATS+1):bar,detail&&b%BEATS?'sub':'');
+    label('b',b,detail?bar+'.'+(Math.floor(b%BEATS)+1)+(b%1?'.'+(b%1*4+1):''):bar,detail&&b%BEATS?'sub':'');
     label('em',b,clock(b*60/ed.bpm));
   }
   const m=document.createElement('i');m.id='marker';lane.append(m);
@@ -765,9 +787,37 @@ function click(time,accent){
   const o=ac.createOscillator(), g=ac.createGain();
   o.frequency.value=accent?1600:1000;
   g.gain.setValueAtTime(Math.max(prefs.metroVol,.001),time);g.gain.exponentialRampToValueAtTime(.001,time+.05);
-  o.connect(g).connect(ac.destination);o.start(time);o.stop(time+.06);
+  o.connect(g).connect(bus());o.start(time);o.stop(time+.06);
   playing.clicks.add(o);o.onended=()=>playing?.clicks.delete(o);
 }
+// เสียงออกทั้งหมดผ่านจุดนี้ เพื่อแสดงกราฟและมิเตอร์ Master
+let out=null;
+function bus(){
+  if(!out){out=ac.createAnalyser();out.fftSize=2048;out.connect(ac.destination)}
+  return out;
+}
+const scopeData=new Float32Array(2048);
+function drawScope(){
+  const c=$('scope'), g=c.getContext('2d'), W=c.width, H=c.height;
+  if(out&&playing)out.getFloatTimeDomainData(scopeData);else scopeData.fill(0);
+  g.clearRect(0,0,W,H);g.strokeStyle='#8fe36b';g.lineWidth=2;g.beginPath();
+  let peak=0;
+  scopeData.forEach((v,k)=>{peak=Math.max(peak,Math.abs(v));g.lineTo(k/(scopeData.length-1)*W,H/2-Math.max(-1,Math.min(1,v))*(H/2-2))});
+  g.stroke();
+  const db=20*Math.log10(peak||1e-9);
+  $('strips').querySelector('.master .meter i').style.height=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
+}
+// Mixer แบบ FL (ยังเป็นหน้าตาอย่างเดียว)
+for(let i=0;i<=24;i++){
+  const d=document.createElement('div');d.className=i?'strip':'strip master';
+  d.innerHTML='<b>'+(i||'M')+'</b><span>'+(i?'Insert '+i:'Master')+'</span><div class="meter"><i></i></div><div class="led"></div><div class="knob"></div><div class="fader"></div>';
+  $('strips').append(d);
+}
+for(let i=1;i<=10;i++)$('slots').append(Object.assign(document.createElement('li'),{textContent:'Slot '+i}));
+function showMixer(open){$('mixer').hidden=!open;$('mix').setAttribute('aria-pressed',open)}
+$('mix').onclick=()=>showMixer($('mixer').hidden);
+$('mixClose').onclick=()=>showMixer(false);
+drawScope();
 function startPlay(){
   if(!arming&&!rec&&!test)setSession('playback');
   audio();
@@ -776,7 +826,7 @@ function startPlay(){
   for(const t of ed.tracks){
     const buf=bufOf(t);if(!buf)continue;
     const gain=ac.createGain(), an=ac.createAnalyser(), list=[];
-    gain.gain.value=t.mute?0:1;an.fftSize=1024;gain.connect(an).connect(ac.destination);
+    gain.gain.value=t.mute?0:1;an.fftSize=1024;gain.connect(an).connect(bus());
     for(const q of parts(t)){
       const offset=(from-q.start)*spb, dur=partDur(q,buf), skipped=Math.max(0,offset);
       if(skipped>=dur)continue;
@@ -804,6 +854,7 @@ function stopPlay(){
   playing.clicks.forEach(o=>o.stop());
   playing.nodes.forEach((n,i)=>{n.src.stop();n.src.disconnect();$('t'+i).querySelector('.meter i').style.height=0});
   playing=null;$('play').textContent='▶ เล่น';
+  drawScope();document.querySelectorAll('#strips .meter i').forEach(m=>m.style.height=0);
 }
 function restart(change){const was=!!playing;stopPlay();change();if(was)startPlay()}
 function movePlayhead(){
@@ -820,8 +871,11 @@ function frame(){
     n.an.getFloatTimeDomainData(n.data);
     let sum=0;for(const v of n.data)sum+=v*v;
     const db=10*Math.log10(sum/n.data.length||1e-9);
-    $('t'+i).querySelector('.meter i').style.height=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
+    const h=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
+    $('t'+i).querySelector('.meter i').style.height=h;
+    const m=$('strips').children[i]?.querySelector('.meter i');if(m)m.style.height=h;
   }
+  drawScope();
   if(rec)drawLive();
   const s=$('scroll'), x=position()*px, view=s.clientWidth-112;
   if(x>s.scrollLeft+view-8||x<s.scrollLeft)s.scrollLeft=x-16;
@@ -853,7 +907,7 @@ function zoom(f,clientX){
   if(!ed)return;
   const s=$('scroll'), x=clientX===undefined?0:Math.max(0,clientX-s.getBoundingClientRect().left-112);
   const beat=(s.scrollLeft+x)/px;
-  px=Math.max(6,Math.min(192,px*f));layout();
+  px=Math.max(6,Math.min(1920,px*f));layout();
   s.scrollLeft=beat*px-x;
 }
 $('zin').onclick=()=>zoom(2);
