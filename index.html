@@ -156,7 +156,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .atune .notes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .atune .notes button[aria-pressed=true]{background:#0e5f8f;border-color:var(--sky);box-shadow:0 0 8px #1ec8ff88}
 .atune .notes button[aria-pressed=false]{opacity:.4}
-/* Auto Tune แบบ BandLab: สีแดง */
+/* AUTO PITCH ZXYN T DAW: สีแดง */
 .atune.bl{--bg:#1d0709;--line:#8a2530;--sky:#ff5a66;--text:#ffecee;background:#120203cc}
 .atune.bl>div{background:linear-gradient(160deg,#4a0d14,#170406);border-color:var(--sky);box-shadow:0 0 24px #ff2e4066}
 .atune.bl h3{text-shadow:0 0 10px #ff2e40}
@@ -1236,7 +1236,7 @@ function openTune(k,style='classic'){
 }
 function openTuneBL(k){
   const box=document.createElement('div'),me=ed;box.className='atune bl';
-  box.innerHTML='<div role="dialog" aria-label="Auto Tune แบบ BandLab"><h3>Auto Tune แบบ BandLab, Insert '+k+'</h3></div>';
+  box.innerHTML='<div role="dialog" aria-label="AUTO PITCH ZXYN T DAW"><h3>AUTO PITCH ZXYN T DAW, Insert '+k+'</h3></div>';
   const body=box.firstChild, now=()=>mixOf(k).tune;
   const set=c=>{if(ed!==me||!now())return closeTune();setMix(k,{tune:{...now(),...c}});save()};
   const fx=document.createElement('div');fx.className='fx';
@@ -1265,7 +1265,7 @@ function tuneMenu(k,x,y){
   const m=document.createElement('div');m.className='tmenu';
   const has=style=>mixOf(k).tune&&(mixOf(k).tune.style||'classic')===style;
   const item=(name,style)=>btn((has(style)?'เปิดหน้า ':'ใส่ ')+name+(has(style)?'':' (Insert '+k+')'),null,()=>{closeTrackMenu();openTune(k,style)});
-  const red=item('Auto Tune แบบ BandLab','bl');red.style.color='#ff5a66';
+  const red=item('AUTO PITCH ZXYN T DAW','bl');red.style.color='#ff5a66';
   m.append(item('AUTO TUNE MIX ZXYN T DAW','classic'),red);
   document.body.append(m);
   m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
