@@ -280,6 +280,18 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .strip .mst{flex:none;width:38px;padding:3px 0;font-size:.6rem;font-weight:700;border-color:var(--sky);border-radius:4px}
 .strip .mst[aria-pressed=true]{background:var(--blue);color:#1c1f21}
 #masterBtn{margin:0 4px 4px;padding:6px 4px;flex:none;font-size:.75rem}
+#work{flex:1;display:flex;min-height:0}#work #scroll{min-width:0}
+#beat{width:min(300px,80vw);flex:none;overflow:auto;background:var(--panel);border-right:2px solid var(--blue)}
+#beat[hidden]{display:none}
+#beat button,#beat select{font:inherit;font-size:.8rem;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px}
+#beat .top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:5px;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
+#beat summary{padding:9px 8px;font-weight:700;cursor:pointer;border-bottom:1px solid var(--line)}
+#beat .ins{padding:6px;border-bottom:1px solid var(--line)}
+#beat .nm2{display:flex;gap:5px;margin-bottom:5px}#beat .nm2 button:first-child{flex:1;text-align:left}
+#beat .steps{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+#beat .steps button{height:30px;padding:0;font-size:.6rem}
+#beat .steps button:nth-child(8n+1),#beat .steps button:nth-child(8n+5){border-color:var(--dim)}
+#beat button[aria-pressed=true]{background:var(--blue);color:#1c1f21}
 </style>
 </head>
 <body>
@@ -319,6 +331,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 <section id="Edit" hidden>
   <header><button id="back">กลับ</button><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
   <div class="bar">
+    <button id="beatBtn" aria-pressed="false" aria-controls="beat">เครื่องดนตรี</button>
     <button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button>
     <button id="rec" aria-pressed="false" title="อัดเสียง (R)">● อัด</button>
     <button id="play">▶ เล่น</button><button id="halt">■ หยุด</button><span id="pos">1.1</span><span id="time">0:00.00</span>
@@ -331,7 +344,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
     <canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas>
   </div>
   <p class="msg" id="edmsg" role="status" style="padding:0 8px;min-height:0"></p>
-  <div id="scroll"><div id="grid"></div></div>
+  <div id="work"><aside id="beat" aria-label="เครื่องดนตรีและทำบีท" hidden></aside><div id="scroll"><div id="grid"></div></div></div>
   <div id="mixer" hidden>
     <div class="mixhead">Mixer<span style="display:flex;gap:6px"><button id="presetBtn" aria-pressed="false">Preset</button><button id="mixClose" aria-label="ปิด Mixer">✕</button></span></div>
     <div id="tray" hidden></div>
@@ -864,7 +877,7 @@ function showEditor(p){
   $('scroll').scrollTo(0,0);chooseTarget(null);build();drawMix();applyMix();historyButtons();
   loadAudio();
 }
-function leaveEditor(){if(!ed)return;$('sheet').close();stopSplit();$('fxDlg').close();$('presetDlg').close();stopPlay();closeTrackMenu();ed=null}
+function leaveEditor(){if(!ed)return;beatClose();$('sheet').close();stopSplit();$('fxDlg').close();$('presetDlg').close();stopPlay();closeTrackMenu();ed=null}
 
 function songBars(){
   let end=0;
@@ -2805,6 +2818,7 @@ $('mix').onclick=()=>showMixer($('mixer').hidden);
 $('mixClose').onclick=()=>showMixer(false);
 drawScope();
 function startPlay(){
+  beatStop();
   if(!arming&&!rec&&!test)setSession('playback');
   audio();
   const from=ed.beat, spb=60/ed.bpm, t0=ac.currentTime+.08, nodes=new Map();
@@ -3316,6 +3330,105 @@ addEventListener('keyup',e=>{
 },true);
 for(const id of ['key','bpm'])$(id).addEventListener('change',()=>$(id).blur());
 $('pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('pname').blur()});
+// ---------- เครื่องดนตรีสังเคราะห์ + ทำบีท (16 step) ----------
+const KITS={'กลอง':['Kick','Snare','Clap','Hi-hat','Open hat','Tom'],'เบส':['808','Synth bass'],'คีย์บอร์ด':['Piano','E.Piano','Organ'],'ซินธ์':['Lead','Pluck','Pad'],'เครื่องสายและระฆัง':['Strings','Bell']};
+const PITCH=[];for(let m=24;m<=84;m++)PITCH.push([['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][m%12]+(Math.floor(m/12)-1),m]);
+// เสียงมีระดับโน้ต: [คลื่น, โน้ตเริ่มต้น, attack, ความยาว, ความดัง, ฟิลเตอร์, ฮาร์มอนิกที่สอง]
+const VOICE={'808':['sine',36,.005,.8,.8],'Synth bass':['sawtooth',36,.005,.3,.4,700],'Piano':['triangle',60,.004,1,.45,3500,2],'E.Piano':['sine',60,.008,.9,.4,0,4],'Organ':['sine',60,.02,.4,.25,0,2],'Lead':['square',72,.01,.3,.18,4000],'Pluck':['sawtooth',60,.002,.22,.35,2200],'Pad':['sawtooth',60,.25,1.4,.16,1500,1.005],'Strings':['sawtooth',60,.12,.9,.18,2800,1.006],'Bell':['sine',72,.002,1.3,.3,0,2.76]};
+const DRUMS=KITS['กลอง'];
+let pat={}, notes={}, loopSrc=null, loopRun=0, patId=null;
+function hit(c,name,t,midi){
+  const g=c.createGain();g.connect(c.destination);
+  const env=(v,a,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.001,t+a+d)};
+  const osc=(type,f,to)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+.12);o.connect(g.in||g);o.start(t);o.stop(t+2)};
+  const noise=(type,f)=>{const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const s=c.createBufferSource(),q=c.createBiquadFilter();s.buffer=b;q.type=type;q.frequency.value=f;s.connect(q).connect(g);s.start(t);s.stop(t+1)};
+  if(name==='Kick'){env(.95,.002,.35);osc('sine',150,45)}
+  else if(name==='Tom'){env(.7,.002,.3);osc('sine',220,90)}
+  else if(name==='Snare'){env(.5,.001,.18);noise('highpass',1500);osc('triangle',190,140)}
+  else if(name==='Clap'){env(.7,.012,.16);noise('bandpass',1400)}
+  else if(name==='Hi-hat'){env(.3,.001,.05);noise('highpass',7500)}
+  else if(name==='Open hat'){env(.25,.001,.35);noise('highpass',7000)}
+  else{
+    const [type,,a,d,v,cut,h]=VOICE[name], f=440*2**((midi-69)/12);env(v,a,d);
+    if(cut){const q=c.createBiquadFilter();q.frequency.value=cut;q.connect(g);g.in=q}
+    osc(type,f);if(h)osc(type,f*h);
+  }
+}
+async function renderBeat(reps,wrap){
+  const step=60/ed.bpm/4, len=Math.round(16*step*reps*RATE), c=new OfflineAudioContext(2,len+RATE*2,RATE);
+  for(let r=0;r<reps;r++)for(const [name,row] of Object.entries(pat))row.forEach((m,i)=>{if(m!=null)hit(c,name,(r*16+i)*step,m)});
+  const full=await c.startRendering(), out2=new AudioBuffer({numberOfChannels:2,length:len,sampleRate:RATE});
+  for(let ch=0;ch<2;ch++){
+    const s=full.getChannelData(ch), d=out2.getChannelData(ch);d.set(s.subarray(0,len));
+    if(wrap)for(let i=len;i<s.length;i++)d[(i-len)%len]+=s[i];
+    else for(let i=0;i<441;i++)d[len-1-i]*=i/441;
+    for(let i=0;i<len;i++)d[i]=Math.max(-1,Math.min(1,d[i]));
+  }
+  return out2;
+}
+function beatStop(){loopRun++;try{loopSrc?.stop()}catch(e){}loopSrc=null;const b=$('loopBtn');if(b)b.setAttribute('aria-pressed',false)}
+async function beatLoop(){
+  stopPlay();beatStop();const run=loopRun;audio();$('loopBtn').setAttribute('aria-pressed',true);
+  const buf=await renderBeat(1,true);if(run!==loopRun||!ed)return;
+  loopSrc=ac.createBufferSource();loopSrc.buffer=buf;loopSrc.loop=true;loopSrc.connect(bus());loopSrc.start();
+}
+async function preview(name,m){
+  audio();const c=new OfflineAudioContext(2,RATE*2,RATE);hit(c,name,0,m);
+  const s=ac.createBufferSource();s.buffer=await c.startRendering();s.connect(bus());s.start();
+}
+async function beatInsert(reps){
+  const me=ed;
+  if(rec)return say('หยุดอัดก่อนจึงจะใส่บีทได้');
+  if(!Object.values(pat).some(r=>r.some(m=>m!=null)))return say('ยังไม่มีโน้ต แตะช่อง step ก่อน');
+  let i=me.sel;if(!i)for(i=1;i<TRACKS&&track(i)?.file;i++);
+  const start=Math.floor(position()*4)/4;
+  try{
+    const buf=await renderBeat(reps,false), aid=newId(), name='Beat '+reps+' ห้อง';
+    await audioDb('put',akey(me.id,aid),await toWav(buf).arrayBuffer());
+    if(ed!==me)return;
+    beatStop();stopPlay();commit();me.cache.set(aid,buf);
+    let t=track(i);
+    if(!t)me.tracks.push(t={n:i});
+    if(t.file)t.parts=[...parts(t),{start,off:0,aid,file:name}];else Object.assign(t,{file:name,aid,start});
+    me.sel=i;me.beat=start+reps*4;save();build();
+    say('ใส่บีทลง track '+i+' แล้ว');
+  }catch(e){say('ใส่บีทไม่สำเร็จ ลองอีกครั้ง')}
+}
+function beatPanel(){
+  if(patId!==ed.id){patId=ed.id;pat={};try{pat=JSON.parse(localStorage.getItem('zx:beat:'+ed.id))||{}}catch(e){}}
+  const box=$('beat');box.textContent='';
+  const top=document.createElement('div');top.className='top';
+  const loop=btn('ฟังลูป',null,()=>loopSrc?beatStop():beatLoop());loop.id='loopBtn';loop.setAttribute('aria-pressed',!!loopSrc);
+  const reps=document.createElement('select');reps.setAttribute('aria-label','จำนวนห้อง');for(const n of [1,2,4,8])reps.add(new Option(n+' ห้อง',n));
+  const changed=()=>{try{localStorage.setItem('zx:beat:'+ed.id,JSON.stringify(pat))}catch(e){}if(loopSrc)beatLoop()};
+  top.append(loop,reps,btn('ใส่ลง Track',null,()=>beatInsert(+reps.value)),btn('ล้าง',null,()=>{pat={};changed();beatPanel()}),btn('✕','ปิดแถบ',beatClose));
+  box.append(top);
+  Object.entries(KITS).forEach(([cat,list],n)=>{
+    const d=document.createElement('details');d.open=!n;d.append(Object.assign(document.createElement('summary'),{textContent:cat}));
+    for(const name of list){
+      const wrap=document.createElement('div'), head=document.createElement('div'), steps=document.createElement('div'), drum=DRUMS.includes(name);
+      wrap.className='ins';head.className='nm2';steps.className='steps';
+      notes[name]??=drum?0:VOICE[name][1];
+      head.append(btn(name,'ฟังเสียง '+name,()=>preview(name,notes[name])));
+      if(!drum){const s=document.createElement('select');s.setAttribute('aria-label','โน้ตของ '+name);for(const [l,m] of PITCH)s.add(new Option(l,m));s.value=notes[name];s.onchange=()=>{notes[name]=+s.value;preview(name,notes[name])};head.append(s)}
+      for(let i=0;i<16;i++){
+        const b=btn('',name+' step '+(i+1),()=>{
+          const row=pat[name]??=Array(16).fill(null);
+          row[i]=row[i]===notes[name]?null:notes[name];show();changed();
+          if(row[i]!=null&&!loopSrc)preview(name,row[i]);
+        });
+        const show=()=>{const m=pat[name]?.[i];b.setAttribute('aria-pressed',m!=null);b.textContent=m!=null&&!drum?PITCH[m-24][0]:''};
+        show();steps.append(b);
+      }
+      wrap.append(head,steps);d.append(wrap);
+    }
+    box.append(d);
+  });
+}
+function beatClose(){beatStop();$('beat').hidden=true;$('beatBtn').setAttribute('aria-pressed',false)}
+$('beatBtn').onclick=()=>{if(!$('beat').hidden)return beatClose();beatPanel();$('beat').hidden=false;$('beatBtn').setAttribute('aria-pressed',true)};
+
 addEventListener('hashchange',render);
 mode(false);render();
 </script>
