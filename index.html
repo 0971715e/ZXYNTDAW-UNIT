@@ -1756,18 +1756,19 @@ function routeTune(c,t){
   const ctx=c.input.context;
   if(t?.on&&!ctx.tuneReady){loadTune(ctx).then(applyMix,()=>say('อุปกรณ์นี้เปิด Auto Tune ไม่ได้'));return}
   const voices=t?.on&&t.style==='bl'?BL_FX[t.fx||'classic'][1]:[];
-  if(c.tune&&(!t?.on||voices.length!==c.harm.length)){
-    c.input.disconnect();c.tune.disconnect();c.harm.forEach(h=>{h.node.disconnect();h.gain.disconnect()});
-    c.tune=null;c.input.connect(c.fxIn);
+  const unit=c.units?.find(u=>u.isTune), src=unit?unit.i:c.input, dst=unit?unit.o:c.fxIn;
+  if(c.tune&&(!t?.on||voices.length!==c.harm.length||c.tsrc!==src)){
+    c.tsrc.disconnect();c.tune.disconnect();c.harm.forEach(h=>{h.node.disconnect();h.gain.disconnect()});
+    c.tune=null;c.tsrc.connect(c.tdst);
   }
   if(!t?.on)return;
   const params=tuneParams(t);
   if(c.tune){c.tune.port.postMessage(params);c.harm.forEach((h,i)=>h.node.port.postMessage({...params,harm:voices[i]}));return}
   const node=o=>new AudioWorkletNode(ctx,'tune',{outputChannelCount:[2],processorOptions:o});
-  c.tune=node(params);c.input.disconnect();c.input.connect(c.tune).connect(c.fxIn);
+  c.tune=node(params);c.tsrc=src;c.tdst=dst;src.disconnect();src.connect(c.tune).connect(dst);
   c.harm=voices.map(harm=>{
     const h={node:node({...params,harm}),gain:ctx.createGain()};h.gain.gain.value=.5;
-    c.input.connect(h.node).connect(h.gain).connect(c.fxIn);return h;
+    src.connect(h.node).connect(h.gain).connect(dst);return h;
   });
   const hist=c.hist=[];c.tune.port.onmessage=e=>{hist.push(e.data);if(hist.length>240)hist.shift()};
 }
@@ -1823,7 +1824,11 @@ function openTune(k,style='classic'){
     const [key,scale]=keyParts(ed.key);
     commit();setMix(k,{tune:{on:true,input:'Alto / Tenor',key,scale,speed:20,flex:0,human:0}});save();
   }
-  if((mixOf(k).tune.style||'classic')!==style){commit();setMix(k,{tune:{...mixOf(k).tune,style,on:true}});save()}
+  if((mixOf(k).tune.style||'classic')!==style){
+    commit();setMix(k,{tune:{...mixOf(k).tune,style,on:true}});
+    const j=tuneSlot(k);if(j>=0)setSlot(k,j,{id:TUNE_ID[style],on:true,p:{}});
+    save();
+  }
   setMix(k,{tune:{vib:50,trans:0,ref:440,track:50,off:[],...mixOf(k).tune}});
   if(style==='bl')return openTuneBL(k);
   const box=document.createElement('div'),me=ed;box.className='atune';
@@ -1882,7 +1887,7 @@ function openTune(k,style='classic'){
   const power=btn(mixOf(k).tune.on?'เปิดอยู่':'ปิดอยู่ (bypass)',null,()=>{commit();set({on:!mixOf(k).tune.on});power.textContent=mixOf(k).tune?.on?'เปิดอยู่':'ปิดอยู่ (bypass)'});
   power.className='pw';power.setAttribute('aria-pressed',!!mixOf(k).tune.on);
   power.addEventListener('click',()=>power.setAttribute('aria-pressed',!!mixOf(k).tune?.on));
-  body.append(tuneFoot(power,btn('ถอดออก',null,()=>{commit();set({tune:0});setMix(k,{tune:null});save();closeTune()})));
+  body.append(...tuneSlotBar(k,me),tuneFoot(power,btn('ถอดออก',null,()=>{if(ed!==me)return closeTune();commit();removeTune(k);save();closeTune()})));
   dressTune(box,k);
 }
 function openTuneBL(k){
@@ -1905,7 +1910,7 @@ function openTuneBL(k){
   const toggle=btn('',null,()=>{commit();set({on:!now().on});power()});
   const power=()=>{toggle.textContent=now()?.on?'เปิดอยู่':'ปิดอยู่ (bypass)';toggle.setAttribute('aria-pressed',!!now()?.on)};
   toggle.className='pw';
-  body.append(tuneFoot(toggle,btn('ถอดออก',null,()=>{commit();setMix(k,{tune:null});save();closeTune()})));
+  body.append(...tuneSlotBar(k,me),tuneFoot(toggle,btn('ถอดออก',null,()=>{if(ed!==me)return closeTune();commit();removeTune(k);save();closeTune()})));
   mark();power();
   dressTune(box,k);
 }
@@ -2169,7 +2174,7 @@ const paramsOf=s=>({...Object.fromEntries(FX[s.id].params.map(p=>[p.key,p.def]))
 // ต่อสายเอฟเฟกต์ของ strip สร้างใหม่เฉพาะตอนเปลี่ยนชนิดหรือเปิด/ปิด
 function routeFx(c,slots){
   const ctx=c.input.context, off=ctx instanceof OfflineAudioContext;
-  const list=(slots||[]).map((s,i)=>s&&s.on&&FX[s.id]&&!(off&&FX[s.id].cat==='Car test')?{...s,i}:null).filter(Boolean);
+  const list=(slots||[]).map((s,i)=>s&&FX[s.id]&&(s.on||FX[s.id].tune)&&!(off&&FX[s.id].cat==='Car test')?{...s,i}:null).filter(Boolean);
   const sig=list.map(s=>s.i+s.id).join();
   if(sig!==(c.sig||'')){
     c.fxIn.disconnect();c.units?.forEach(u=>u.kit.destroy());
@@ -2183,7 +2188,45 @@ function routeFx(c,slots){
 let fxTarget=null;
 const SLOTS=10;
 const slotsOf=k=>Array.from({length:SLOTS},(_,i)=>mixOf(k).fx?.[i]||null);
-function setSlot(k,i,value){const list=slotsOf(k);list[i]=value;setMix(k,{fx:list})}
+// ---------- Auto Tune แบบ plugin ใน slot (ค่าที่ปรับยังเก็บใน mix.tune เหมือนเดิม) ----------
+const TUNE_ID={classic:'atmix',bl:'atbl'};
+const isTune=s=>!!(s&&FX[s.id]?.tune);
+const tuneSlot=k=>slotsOf(k).findIndex(isTune);
+// เอา plugin Auto Tune ออกจาก slot = ถอด Auto Tune ออกจาก Insert ด้วย
+function setSlot(k,i,value){
+  const list=slotsOf(k), gone=isTune(list[i])&&!isTune(value);list[i]=value;
+  setMix(k,gone?{fx:list,tune:null}:{fx:list});
+  if(gone&&+document.querySelector('.atune')?.dataset.k===k)closeTune();
+}
+function removeTune(k){
+  const j=tuneSlot(k);
+  if(j<0)return setMix(k,{tune:null});
+  const list=slotsOf(k);list[j]=null;setMix(k,{fx:list,tune:null});
+}
+// ใส่จากรายการ plugin: มีได้ 1 ตัวต่อ Insert ถ้ามีอยู่แล้วจะย้ายมา slot ใหม่พร้อมค่าเดิม
+function loadTuneSlot(k,i,id){
+  const style=FX[id].tune, [key,scale]=keyParts(ed.key);
+  commit();
+  const list=slotsOf(k), old=list.findIndex(isTune);
+  if(old>=0)list[old]=null;
+  list[i]={id,on:true,p:{}};
+  const t=mixOf(k).tune||{input:'Alto / Tenor',key,scale,speed:20,flex:0,human:0};
+  setMix(k,{fx:list,tune:{...t,style,on:true}});save();
+  $('fxDlg').close();openTune(k,style);
+}
+function tuneSlotBar(k,me){
+  const j=tuneSlot(k);if(j<0)return [];
+  const move=(label,d)=>{
+    const b=btn(label,null,()=>{
+      if(ed!==me||tuneSlot(k)!==j)return closeTune();
+      const list=slotsOf(k);commit();[list[j],list[j+d]]=[list[j+d],list[j]];setMix(k,{fx:list});save();
+      openTune(k,mixOf(k).tune.style||'classic');
+    });
+    b.disabled=j+d<0||j+d>=SLOTS;return b;
+  };
+  const swap=btn('เปลี่ยน · Slot '+(j+1),null,()=>{if(ed!==me)return closeTune();closeTune();pickFx(j,k)});
+  return [tuneFoot(move('▲ ย้ายขึ้น',-1),swap,move('▼ ย้ายลง',1))];
+}
 function drawSlots(){
   const box=$('slots'), list=ed&&fxTarget!==null?slotsOf(fxTarget):[];
   box.textContent='';
@@ -2196,9 +2239,14 @@ function drawSlots(){
     });
     name.className='name';li.append(name);
     if(def){
-      li.className=s.on?'used':'used bypass';li.style.borderLeftColor=CAT_COLORS[def.cat];
-      const on=btn('',(s.on?'ปิด ':'เปิด ')+def.label,()=>{commit();setSlot(fxTarget,i,{...s,on:!s.on});save();refreshPanels()});
-      on.className='power';on.setAttribute('aria-pressed',s.on);li.append(on);
+      const lit=def.tune?!!mixOf(fxTarget).tune?.on:s.on;
+      li.className=lit?'used':'used bypass';li.style.borderLeftColor=CAT_COLORS[def.cat];
+      const on=btn('',(lit?'ปิด ':'เปิด ')+def.label,()=>{
+        commit();setSlot(fxTarget,i,{...s,on:!lit});
+        if(def.tune&&mixOf(fxTarget).tune)setMix(fxTarget,{tune:{...mixOf(fxTarget).tune,on:!lit}});
+        save();refreshPanels();
+      });
+      on.className='power';on.setAttribute('aria-pressed',lit);li.append(on);
     }
     box.append(li);
   }
@@ -2311,6 +2359,12 @@ FX.veq={id:'veq',label:'Visual EQ',cat:'EQ / Filter',ui:'eq',
 // ---------- หน้าตาเอฟเฟกต์ ----------
 const CAT_COLORS={'EQ / Filter':'#3ee6d0','Dynamics':'#ff9f43','Reverb':'#7aa2ff','Delay / Echo':'#b98cff','Modulation':'#ff72bd','Distortion':'#ff5d5d','Guitar / Bass Amp':'#e0b155','Vocal Preset':'#6be675','Lo-Fi / พิเศษ':'#c9b79c','Car test':'#4dd8ff'};
 let pickerCat=FX_CATS[0][0];
+const TUNE_CAT='Pitch / Auto Tune';
+CAT_COLORS[TUNE_CAT]='#35e0ff';
+for(const [style,label] of [['classic','AUTO TUNE MIX ZXYN T DAW'],['bl','AUTO PITCH ZXYN T DAW']])
+  FX[TUNE_ID[style]]={id:TUNE_ID[style],label,cat:TUNE_CAT,tune:style,params:[],
+    build:k=>{const i=k.gain(), o=k.gain();i.connect(o);return {i,o,isTune:true,set(){}}}};
+FX_CATS.unshift([TUNE_CAT,Object.values(TUNE_ID)]);
 // ปุ่มหมุน: ลากขึ้นลง/ซ้ายขวา ดับเบิลคลิกเพื่อกลับค่าเริ่มต้น
 function knob(p,value,change,done){
   const wrap=document.createElement('label'), dial=document.createElement('span'), el=document.createElement('input'), out=document.createElement('output');
@@ -2344,6 +2398,7 @@ function pickFx(i,k=fxTarget){
     for(const id of FX_CATS.find(c=>c[0]===name)[1]){
       const b=btn('',null,()=>{
         if(ed!==me)return $('fxDlg').close();
+        if(FX[id].tune)return loadTuneSlot(k,i,id);
         commit();setSlot(k,i,{id,on:true,p:{}});save();openFx(i,k);
       });
       b.style.setProperty('--ac',CAT_COLORS[name]);
@@ -2351,11 +2406,14 @@ function pickFx(i,k=fxTarget){
     }
     note.textContent=name==='Car test'?'ใช้ฟังจำลองเท่านั้น ไม่ติดไปกับไฟล์ที่ดาวน์โหลด แนะนำใส่ที่ Master':'';
   };
-  for(const [name,ids] of FX_CATS){const b=btn(name,null,()=>show(name));b.dataset.cat=name;b.style.setProperty('--ac',CAT_COLORS[name]);tabs.append(b)}
-  body.append(tabs,grid,note);show(pickerCat);
+  const cats=FX_CATS.filter(c=>k>0||c[0]!==TUNE_CAT); // Auto Tune ใส่ได้เฉพาะ Insert
+  for(const [name] of cats){const b=btn(name,null,()=>show(name));b.dataset.cat=name;b.style.setProperty('--ac',CAT_COLORS[name]);tabs.append(b)}
+  body.append(tabs,grid,note);show(cats.some(c=>c[0]===pickerCat)?pickerCat:cats[0][0]);
   showFxWin();
 }
 function openFx(i,k=fxTarget){
+  const plug=FX[slotsOf(k)[i].id];
+  if(plug.tune){fxOpen=null;$('fxDlg').close();return openTune(k,plug.tune)}
   fxOpen={k,i};
   const me=ed, body=$('fxBody'), now=()=>slotsOf(k)[i];
   const def=FX[now().id];
@@ -2523,7 +2581,8 @@ function cleanPreset(d){
 function applyPreset(k,preset){
   if(!ed)return;
   commit();
-  const change={fx:preset.fx.map(s=>s&&{...s,p:{...s.p}})};
+  const id=preset.tune&&k?TUNE_ID[preset.tune.style||'classic']:null;
+  const change={fx:preset.fx.map(s=>s&&(isTune(s)?id&&{...s,id,p:{}}:{...s,p:{...s.p}}))};
   if(preset.color)change.color=preset.color;
   if(preset.tune&&k)change.tune={...preset.tune,...tuneKeyOf(preset.tune.own),off:[...preset.tune.off]};
   setMix(k,change);save();chooseTarget(k);refreshPanels();
