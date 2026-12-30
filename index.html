@@ -48,9 +48,9 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #scroll{flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}
 #grid{position:relative;--head:112px;width:max-content;min-width:100%}
 .row{display:flex;height:44px}
-.head{position:sticky;left:0;z-index:3;width:var(--head);flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.8rem;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:context-menu}
+.head{position:sticky;left:0;z-index:4;width:var(--head);flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.8rem;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:context-menu}
 .head span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.meter{width:6px;height:34px;flex:none;background:var(--bg);display:flex;align-items:flex-end}
+.meter{width:6px;height:calc(100% - 10px);flex:none;background:var(--bg);display:flex;align-items:flex-end}
 .meter i{display:block;width:100%;height:0;background:#8fe36b}
 .lane{position:relative;flex:none;width:calc(var(--beat)*var(--beats));border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,#7b888f 0 1px,transparent 1px calc(var(--beat)*4)),repeating-linear-gradient(90deg,#475157 0 1px,transparent 1px var(--beat)),repeating-linear-gradient(90deg,#353d42 0 1px,transparent 1px calc(var(--beat)*var(--sub)))}
 .muted .head span,.muted .clip{opacity:.35}
@@ -74,7 +74,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .fader::after{content:"";position:absolute;left:-7px;top:25%;width:18px;height:22px;border-radius:3px;background:linear-gradient(var(--dim) 45%,var(--bg) 45% 55%,var(--dim) 55%)}
 #slots{width:clamp(110px,28%,230px);overflow:auto;list-style:none;padding:4px;border-left:1px solid var(--line);font-size:.75rem}
 #slots li{padding:3px 8px;margin-bottom:2px;background:var(--panel);border-radius:3px;color:var(--dim)}
-#ruler{position:sticky;top:0;z-index:4;height:44px}
+#ruler{position:sticky;top:0;z-index:6;height:44px}
 #ruler .head{z-index:5;cursor:default}
 #ruler .lane{background-color:var(--panel);cursor:ew-resize;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
 #ruler em{position:absolute;bottom:3px;padding-left:4px;font-style:normal;font-size:.65rem;color:var(--sky);pointer-events:none;font-variant-numeric:tabular-nums}
@@ -248,6 +248,22 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .strip.colored{background:var(--tc)}
 .strip.colored>span{color:#fff}
 .strip.drop{outline:3px dashed #fff;outline-offset:-3px}
+.rs{position:absolute;left:0;right:18px;bottom:0;height:9px;cursor:ns-resize;touch-action:none;z-index:1}
+.rs::after{content:"";position:absolute;left:50%;bottom:1px;width:24px;height:3px;margin-left:-12px;border-radius:2px;background:var(--line)}
+.clip .nm{position:absolute;left:16px;top:0;line-height:13px;pointer-events:none;z-index:1;text-shadow:0 0 3px #000}
+.clip svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.clip svg .shade{fill:#0007}
+.clip svg .line{fill:none;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.clip .edge{position:absolute;top:14px;bottom:0;width:min(11px,25%);cursor:ew-resize;touch-action:none;z-index:3}
+.clip .edge.l{left:0;border-left:3px solid #ffffff66}
+.clip .edge.r{right:0;border-right:3px solid #ffffff66}
+.clip .fh,.clip .ft{position:absolute;touch-action:none;z-index:3}
+.clip .fh{top:0;width:14px;height:14px;cursor:ew-resize}
+.clip .fh::after{content:"";position:absolute;left:3px;top:2px;width:8px;height:8px;background:#fff;border:1px solid #000a}
+.clip .ft{width:14px;height:14px;margin:-7px 0 0 -7px;cursor:ns-resize}
+.clip .ft::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--sky);border:1px solid #000a}
+@media (pointer:coarse){.clip .edge{width:min(18px,30%)}.clip .fh{width:20px;height:18px}.rs{height:12px}}
+.offscreen{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
 </style>
 </head>
 <body>
@@ -302,7 +318,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   <div id="mixer" hidden>
     <div class="mixhead">Mixer<span style="display:flex;gap:6px"><button id="presetBtn" aria-pressed="false">Preset</button><button id="mixClose" aria-label="ปิด Mixer">✕</button></span></div>
     <div id="tray" hidden></div>
-    <input id="presetFile" type="file" hidden>
+    <input id="presetFile" class="offscreen" type="file" multiple tabindex="-1" aria-hidden="true">
     <div class="mixbody"><div id="strips"></div><div id="fxpane"><select id="fxTarget" aria-label="เลือก Insert ที่จะ MIX"></select><div class="fxtools"><button id="presetOpen">เปิด</button><button id="presetSave">เซฟ</button><button id="stripColor">สี</button></div><ul id="slots" aria-label="ช่องเอฟเฟกต์"></ul></div></div>
   </div>
   <input id="file" type="file" multiple accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.aif,.aiff,.aifc,.caf,.wma,.amr,.ape,.alac,.ac3,.mka,.mid3,.au,.wv,.webm,.mp4,.mov,.3gp,.m4v,.mkv,.avi" hidden>
@@ -447,7 +463,8 @@ $('newfile').onchange=async()=>{
     await new Promise(r=>setTimeout(r,50));
     const tag=readTags(await f.slice(0,262144).arrayBuffer()), name=f.name.replace(/\.[^.]+$/,'');
     const bpm=parseBpm(tag.bpm)||bpmFromName(name)||detectBpm(buf);
-    const key=parseKey(tag.key)||keyFromName(name)||detectKey(buf);
+    const found=parseKey(tag.key)||keyFromName(name)||detectKey(buf);
+    const key=found==='A# Minor'?'Bb Minor':fixKey(found);
     if(user!==owner)return;
     const ref=col().doc(), aid=newId();
     await audioDb('put',akey(ref.id,aid),data);
@@ -480,11 +497,21 @@ function bpmFromName(s){
   return m?parseBpm(m[1]):0;
 }
 const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+// รายการคีย์เรียงตามแบบ BandLab
+const KEYS=[...['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'].map(k=>k+' Major'),...['C','C#','D','D#','E','F','F#','G','G#','A','Bb','B'].map(k=>k+' Minor'),'Gb Major','Db Major','Cb Major','A# Minor','Ab Minor','Eb Minor','-'];
+// โปรเจกต์เดิมที่เก็บชื่อคีย์ซึ่งไม่มีในรายการ
+const fixKey=k=>({'D# Major':'Eb Major','G# Major':'Ab Major','A# Major':'Bb Major'}[k]||k);
+function keyParts(k){
+  const m=/^([A-G])([#b]?) (Major|Minor)$/.exec(k||'');
+  if(!m)return [0,'Chromatic'];
+  return [(NOTE_NAMES.indexOf(m[1])+(m[2]==='#'?1:m[2]?-1:0)+12)%12,m[3]];
+}
 function makeKey(letter,acc,mode){
   let n=NOTE_NAMES.indexOf(letter.toUpperCase());
   n=(n+(acc==='#'||acc==='♯'?1:acc?-1:0)+12)%12;
   const minor=mode==='m'||/^min/i.test(mode||'');
-  return NOTE_NAMES[n]+(minor?' Minor':' Major');
+  const tail=minor?' Minor':' Major', spelled=letter.toUpperCase()+(acc==='#'||acc==='♯'?'#':acc?'b':'')+tail;
+  return KEYS.includes(spelled)?spelled:fixKey(NOTE_NAMES[n]+tail);
 }
 function parseKey(v){
   const m=(v||'').trim().match(/^([A-Ga-g])([#♯b♭])?\s*(major|minor|maj|min|m)?$/i);
@@ -566,7 +593,7 @@ async function renderProject(p){
         bufs.set(id,await dec.decodeAudioData(data));
       }
       const buf=bufs.get(id);
-      clips.push({n:t.n,buf,start:q.start*spb,off:q.off||0,dur:partDur(q,buf)});
+      clips.push({n:t.n,q,buf,start:q.start*spb,off:q.off||0,dur:partDur(q,buf)});
     }
   }
   // ไม่มีเสียง: ได้ไฟล์เงียบ 2 วินาที
@@ -583,9 +610,10 @@ async function renderProject(p){
       if(!to){inserts.set(c.n,to=makeStrip(ctx,main.input));setStrip(to,p.mix?.[c.n])}
     }
     const src=ctx.createBufferSource();
-    src.buffer=c.buf;src.connect(to.input);
+    src.buffer=c.buf;
     // ชดเชยดีเลย์ของ Auto Tune ให้ตรงจังหวะกับ track อื่น
     const t=c.n<=INSERTS&&p.mix?.[c.n]?.tune, late=t?.on?(2*Math.ceil(RATE/RANGES[t.input][0])+64)/RATE:0, cut=Math.max(0,late-c.start);
+    fadeInto(ctx,src,to.input,c.q,c.dur,Math.max(0,c.start-late),cut);
     src.start(Math.max(0,c.start-late),c.off+cut,Math.max(0,c.dur-cut));
   }
   return {audio:await ctx.startRendering(),silent:!clips.length};
@@ -672,6 +700,23 @@ const saveError=e=>'บันทึกไม่สำเร็จ: '+({'permissi
 // ชิ้นเสียงใน track (ตัดแบ่งแล้วมีหลายชิ้นจากไฟล์เดียวกัน) เลือกด้วยคีย์ "track:ลำดับ"
 const parts=t=>t?.file?t.parts||[{start:t.start||0,off:0}]:[];
 const partDur=(p,buf)=>Math.max(0,Math.min(p.dur??Infinity,buf.duration-(p.off||0)));
+// Fade แบบ FL STUDIO: fi/fo = ความยาว (วินาที), fit/fot = ความโค้ง -1 ถึง 1
+const curveAt=(x,t)=>Math.max(0,Math.min(1,x))**(4**-(t||0));
+function fadesOf(q,dur){const fi=Math.max(0,Math.min(q.fi||0,dur));return [fi,Math.max(0,Math.min(q.fo||0,dur-fi))]}
+function envAt(q,dur,s){
+  const [fi,fo]=fadesOf(q,dur);
+  return (fi&&s<fi?curveAt(s/fi,q.fit):1)*(fo&&dur-s<fo?curveAt((dur-s)/fo,q.fot):1);
+}
+// ต่อ source ผ่าน gain ที่ตั้งเส้น fade ไว้ เริ่มเล่นที่เวลา when จากตำแหน่ง from (วินาทีในคลิป)
+function fadeInto(ctx,src,dest,q,dur,when,from){
+  const [fi,fo]=fadesOf(q,dur);
+  if(!fi&&!fo){src.connect(dest);return}
+  const g=ctx.createGain(), at=[];
+  for(let k=0;k<=64;k++){if(fi)at.push(fi*k/64);if(fo)at.push(dur-fo+fo*k/64)}
+  g.gain.setValueAtTime(envAt(q,dur,from),when);
+  for(const s of at.sort((a,b)=>a-b))if(s>from)g.gain.linearRampToValueAtTime(envAt(q,dur,s),when+s-from);
+  src.connect(g).connect(dest);
+}
 const keysOf=i=>parts(track(i)).map((p,k)=>i+':'+k);
 const partOf=key=>{const [i,k]=key.split(':').map(Number);return {i,k,p:parts(track(i))[k]}};
 const clipEl=key=>document.querySelector('.clip[data-key="'+key+'"]');
@@ -679,50 +724,66 @@ function setParts(t,list){
   if(!list.length){delete t.file;delete t.aid;delete t.start;delete t.parts;return}
   t.parts=list;t.start=list[0].start;
 }
-// กราฟเสียง: เก็บค่า ต่ำสุด/สูงสุด/พลังเสียง ทุก 64 ตัวอย่าง แล้ววาดตามความละเอียดจอจริง
-const STEP=64, peakCache=new WeakMap();
+// กราฟเสียงแบบ FL STUDIO: เก็บค่าสูงสุด/ต่ำสุดจริงทุก 16 ตัวอย่าง ซูมลึกจะเห็นเส้นระดับตัวอย่างเสียง
+const STEP=16, peakCache=new WeakMap();
 function scan(buf,a,b){
-  let lo=0,hi=0,sq=0,n=0;
+  let lo=Infinity,hi=-Infinity;
   for(let c=0;c<Math.min(2,buf.numberOfChannels);c++){
     const d=buf.getChannelData(c);
-    for(let j=a;j<b&&j<d.length;j++){const v=d[j];if(v<lo)lo=v;if(v>hi)hi=v;sq+=v*v;n++}
+    for(let j=Math.max(0,a);j<b&&j<d.length;j++){const v=d[j];if(v<lo)lo=v;if(v>hi)hi=v}
   }
-  return [lo,hi,n?sq/n:0];
+  return hi<lo?[0,0]:[lo,hi];
 }
 function peaksOf(buf){
   let q=peakCache.get(buf);
-  if(!q){q=[];for(let j=0;j<buf.length;j+=STEP)q.push(scan(buf,j,j+STEP));peakCache.set(buf,q)}
+  if(!q){
+    const n=Math.ceil(buf.length/STEP);q={lo:new Float32Array(n),hi:new Float32Array(n)};
+    for(let k=0;k<n;k++){const v=scan(buf,k*STEP,(k+1)*STEP);q.lo[k]=v[0];q.hi[k]=v[1]}
+    peakCache.set(buf,q);
+  }
   return q;
 }
 function range(buf,a,b){
-  if(b-a<STEP*2)return scan(buf,Math.floor(a),Math.max(Math.floor(a)+1,Math.ceil(b)));
-  const q=peaksOf(buf);let lo=0,hi=0,sq=0,n=0;
-  for(let j=Math.floor(a/STEP);j<b/STEP&&j<q.length;j++){const v=q[j];if(v[0]<lo)lo=v[0];if(v[1]>hi)hi=v[1];sq+=v[2];n++}
-  return [lo,hi,n?sq/n:0];
+  if(b-a<STEP*4)return scan(buf,Math.floor(a),Math.max(Math.floor(a)+1,Math.ceil(b)));
+  const q=peaksOf(buf);let lo=0,hi=0;
+  for(let j=Math.floor(a/STEP);j<b/STEP&&j<q.lo.length;j++){if(q.lo[j]<lo)lo=q.lo[j];if(q.hi[j]>hi)hi=q.hi[j]}
+  return [lo,hi];
 }
 // วาดเฉพาะช่วงที่เห็นบนจอ จึงคมชัดทุกระดับซูม
 function paintWaves(){
   painting=0;if(!ed)return;
-  const s=$('scroll'), dpr=Math.min(2,devicePixelRatio||1), spb=60/ed.bpm;
+  const s=$('scroll'), dpr=Math.min(3,devicePixelRatio||1), spb=60/ed.bpm;
+  const top=s.scrollTop-200, bottom=s.scrollTop+s.clientHeight+200;
   for(const c of document.querySelectorAll('.clip[data-key]')){
-    const {i,p}=partOf(c.dataset.key), buf=bufOf(track(i),p), cv=c.querySelector('canvas');
+    const {i,p}=partOf(c.dataset.key), buf=p&&bufOf(track(i),p), cv=c.querySelector('canvas');
     if(!buf||!cv)continue;
+    const row=c.parentElement.parentElement;
+    if(row.offsetTop+row.offsetHeight<top||row.offsetTop>bottom)continue;
     const x0=p.start*px, dur=partDur(p,buf), w=dur/spb*px;
     const a=Math.max(0,Math.floor(s.scrollLeft-x0-200)), b=Math.min(w,Math.ceil(s.scrollLeft+s.clientWidth-x0+200));
     cv.style.left=a+'px';cv.style.width=Math.max(0,b-a)+'px';
     const W=Math.round((b-a)*dpr), H=Math.round((c.clientHeight||36)*dpr);
     if(W<1)continue;
     cv.width=W;cv.height=H;
-    const g=cv.getContext('2d'), mid=H/2, per=spb/px/dpr*buf.sampleRate, from=((p.off||0)+a/px*spb)*buf.sampleRate;
-    const vals=[];for(let k=0;k<=W;k++)vals.push(range(buf,from+k*per,from+(k+1)*per));
-    const shape=(top,bottom,color)=>{
-      g.beginPath();
-      vals.forEach((v,k)=>g.lineTo(k,mid-Math.min(1,top(v))*mid-.5));
-      for(let k=W;k>=0;k--)g.lineTo(k,mid-Math.max(-1,bottom(vals[k]))*mid+.5);
-      g.closePath();g.fillStyle=color;g.fill();
-    };
-    shape(v=>v[1],v=>v[0],'rgba(213,243,226,.65)');
-    shape(v=>Math.min(v[1],Math.sqrt(v[2])),v=>Math.max(v[0],-Math.sqrt(v[2])),'#eafff3');
+    const g=cv.getContext('2d'), mid=H/2, amp=mid-1, per=spb/px/dpr*buf.sampleRate, from=((p.off||0)+a/px*spb)*buf.sampleRate;
+    const env=n=>envAt(p,dur,n/buf.sampleRate-(p.off||0)), clamp=v=>Math.max(-1,Math.min(1,v));
+    g.fillStyle='#ffffff40';g.fillRect(0,Math.floor(mid),W,1);
+    if(per<1){
+      // ซูมลึกมาก: ลากเส้นผ่านตัวอย่างเสียงทีละจุด
+      const d=buf.getChannelData(0), end=Math.min(d.length-1,Math.ceil(from+W*per));
+      g.beginPath();g.strokeStyle='#eafff3';g.lineWidth=dpr;
+      for(let n=Math.floor(from);n<=end;n++){
+        const x=(n-from)/per, y=mid-clamp(d[n])*env(n)*amp;
+        g.lineTo(x,y);if(per<.12)g.rect(x-dpr,y-dpr,2*dpr,2*dpr),g.moveTo(x,y);
+      }
+      g.stroke();continue;
+    }
+    g.fillStyle='#eafff3';
+    for(let x=0;x<W;x++){
+      const n=from+x*per, v=range(buf,n,n+per), k=env(n+per/2);
+      const y1=mid-clamp(v[1])*k*amp, y2=mid-clamp(v[0])*k*amp;
+      g.fillRect(x,y1,1,Math.max(1,y2-y1));
+    }
   }
 }
 let painting=0;
@@ -761,12 +822,12 @@ function travel(from,to){
 $('undo').onclick=()=>travel('past','future');
 $('redo').onclick=()=>travel('future','past');
 
-for(const m of ['Major','Minor'])for(const k of ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'])$('key').add(new Option(k+' '+m));
+for(const k of KEYS)$('key').add(new Option(k.replace('#','♯').replace(/^([A-G])b/,'$1♭'),k));
 
 function showEditor(p){
   if(ed&&ed.id===p.id)return;
   leaveEditor();
-  const me=ed={id:p.id,bpm:p.bpm||120,key:p.key||'C Major',tracks:(p.tracks||[]).map(t=>({...t})),mix:JSON.parse(JSON.stringify(p.mix||{})),cache:new Map(),past:[],future:[],sel:0,beat:0,picked:new Set()};
+  const me=ed={id:p.id,bpm:p.bpm||120,key:fixKey(p.key||'C Major'),tracks:(p.tracks||[]).map(t=>({...t})),mix:JSON.parse(JSON.stringify(p.mix||{})),cache:new Map(),past:[],future:[],sel:0,beat:0,picked:new Set()};
   $('bpm').value=ed.bpm;$('key').value=ed.key;say('');
   $('scroll').scrollTo(0,0);chooseTarget(null);build();drawMix();applyMix();historyButtons();
   loadAudio();
@@ -818,12 +879,13 @@ function build(){
   };
   const ruler=row('ruler','Bar / เวลา');ruler.querySelector('.meter').remove();ruler.querySelector('.on').remove();
   dragHead(ruler.lastChild);
-  for(let i=1;i<=TRACKS;i++){const r=row('t'+i,'Track '+i);bindMenu(r.firstChild,i);bindDot(r.querySelector('.on'),i);r.firstChild.onclick=()=>selectTrack(i);r.classList.toggle('sel',ed.sel===i);r.firstChild.tabIndex=0;drawTrack(i)}
+  for(let i=1;i<=TRACKS;i++){const r=row('t'+i,'Track '+i);bindMenu(r.firstChild,i);bindResize(r.firstChild,i);bindDot(r.querySelector('.on'),i);r.firstChild.onclick=()=>selectTrack(i);r.classList.toggle('sel',ed.sel===i);r.firstChild.tabIndex=0;drawTrack(i)}
   const h=document.createElement('div'), grab=document.createElement('div');h.id='playhead';grab.id='grab';h.append(grab);g.append(h);dragHead(grab);layout();
 }
 function drawTrack(i){
   const r=$('t'+i), t=track(i), lane=r.lastChild;
   r.classList.toggle('muted',!!t?.mute);
+  r.style.height=rowH(i)+'px';
   // วาด track ใหม่ระหว่างอัด ต้องเก็บแถบ "กำลังอัด" ไว้
   const live=lane.querySelector('.live');lane.textContent='';if(live)lane.append(live);
   const dot=r.querySelector('.on');dot.setAttribute('aria-pressed',!t?.mute);dot.setAttribute('aria-label',(t?.mute?'เปิด':'ปิด')+' track '+i);
@@ -834,15 +896,126 @@ function drawTrack(i){
   parts(t).forEach((q,k)=>{
     const buf=bufOf(t,q);
     const c=document.createElement('div'), key=i+':'+k;c.className='clip';c.dataset.key=key;
-    c.style.left='calc(var(--beat)*'+q.start+')';
-    c.style.width='calc(var(--beat)*'+(buf?partDur(q,buf)*ed.bpm/60:BEATS)+')';
-    c.textContent=buf?q.file||t.file:'ไม่มีไฟล์ในเครื่องนี้';
+    const name=document.createElement('span');name.className='nm';
+    name.textContent=buf?q.file||t.file:'ไม่มีไฟล์ในเครื่องนี้';c.append(name);
     if(ed.picked.has(key))c.classList.add('picked');
+    if(buf){const cv=document.createElement('canvas');cv.className='wf';c.append(cv);addHandles(c,key)}
+    placeClip(c,q,buf);
     bindClip(c,key);
-    if(buf){const cv=document.createElement('canvas');cv.className='wf';c.append(cv)}
     lane.append(c);
   });
   paintSoon();
+}
+
+// ---------- ตำแหน่งคลิป, ตัดขอบ และ fade ----------
+function placeClip(c,q,buf){
+  const dur=buf?partDur(q,buf):0;
+  c.style.left='calc(var(--beat)*'+q.start+')';
+  c.style.width='calc(var(--beat)*'+(buf?dur*ed.bpm/60:BEATS)+')';
+  if(!buf||!dur)return;
+  const [fi,fo]=fadesOf(q,dur), pct=v=>v/dur*100;
+  const pts=(len,t,x)=>Array.from({length:25},(_,k)=>x(len*k/24)+','+(100-curveAt(k/24,t)*100));
+  let shade='', line='';
+  if(fi){const p=pts(fi,q.fit,pct);line+='M'+p.join('L');shade+='M0,0L'+p.join('L')+'L'+pct(fi)+',0Z'}
+  if(fo){const p=pts(fo,q.fot,v=>100-pct(v));line+='M'+p.join('L');shade+='M100,0L'+p.join('L')+'L'+(100-pct(fo))+',0Z'}
+  c.querySelector('.shade').setAttribute('d',shade);c.querySelector('.line').setAttribute('d',line);
+  const set=(sel,x)=>{const el=c.querySelector(sel);el.style.left=x+'%';el.style.transform='translateX(-'+x+'%)'};
+  set('.fh.in',pct(fi));set('.fh.out',100-pct(fo));
+  for(const [sel,len,t,x] of [['.ft.in',fi,q.fit,pct(fi/2)],['.ft.out',fo,q.fot,100-pct(fo/2)]]){
+    const el=c.querySelector(sel);el.hidden=!len;el.style.left=x+'%';el.style.top=(100-curveAt(.5,t)*100)+'%';
+  }
+}
+function addHandles(c,key){
+  const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
+  for(const cls of ['shade','line']){const e=document.createElementNS(NS,'path');e.setAttribute('class',cls);svg.append(e)}
+  c.append(svg);
+  for(const [cls,kind,title] of [['edge l','left','ลากเพื่อตัดต้นคลิป'],['edge r','right','ลากเพื่อตัดท้ายคลิป'],['fh in','fi','Fade in'],['fh out','fo','Fade out'],['ft in','fit','ความโค้ง Fade in'],['ft out','fot','ความโค้ง Fade out']]){
+    const h=document.createElement('i');h.className=cls;h.title=title;c.append(h);bindHandle(h,c,key,kind);
+  }
+}
+function bindHandle(h,c,key,kind){
+  let drag=null, tapped=0;
+  h.onpointerdown=e=>{
+    if(e.button||rec||drag)return;
+    e.preventDefault();e.stopPropagation();closeTrackMenu();pick([key]);
+    const {i,k,p}=partOf(key), buf=bufOf(track(i),p);if(!buf)return;
+    h.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,me:ed,i,k,buf,q:{off:0,...p,dur:partDur(p,buf)},moved:false};
+  };
+  h.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id||ed!==drag.me)return;
+    e.stopPropagation();
+    const dx=e.clientX-drag.x, dy=drag.y-e.clientY;
+    if(!drag.moved){if(Math.hypot(dx,dy)<3)return;commit();drag.moved=true}
+    const q=drag.q, spb=60/ed.bpm, sec=dx/px*spb, next={...q}, step=gridStep();
+    const snap=b=>e.altKey?b:Math.round(b/step)*step;
+    if(kind==='left'){
+      let d=(snap(q.start+dx/px)-q.start)*spb;
+      d=Math.max(d,-q.off,-q.start*spb);d=Math.min(d,q.dur-.02);
+      Object.assign(next,{start:q.start+d/spb,off:q.off+d,dur:q.dur-d});
+    }else if(kind==='right'){
+      const end=snap(q.start+(q.dur+sec)/spb);
+      next.dur=Math.max(.02,Math.min((end-q.start)*spb,drag.buf.duration-q.off));
+    }else{
+      const [fi,fo]=fadesOf(q,q.dur);
+      if(kind==='fi')next.fi=Math.max(0,Math.min(fi+sec,q.dur-fo));
+      else if(kind==='fo')next.fo=Math.max(0,Math.min(fo-sec,q.dur-fi));
+      else next[kind]=+Math.max(-1,Math.min(1,(q[kind]||0)+dy/60)).toFixed(2);
+    }
+    if(kind==='left'||kind==='right'){const [fi,fo]=fadesOf(next,next.dur);if(next.fi)next.fi=fi;if(next.fo)next.fo=fo}
+    const t=track(drag.i), all=[...parts(t)];all[drag.k]=next;setParts(t,all);
+    placeClip(c,next,drag.buf);paintSoon();
+    if(kind==='fi'||kind==='fo')say((kind==='fi'?'Fade in ':'Fade out ')+next[kind].toFixed(2)+' วินาที');
+  };
+  h.onpointerup=h.onpointercancel=h.onlostpointercapture=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const d=drag;drag=null;
+    if(ed!==d.me)return;
+    if(d.moved){say('');save();restart(()=>drawTrack(d.i));layout();return}
+    // แตะสองครั้งที่จุด fade = ล้างค่า
+    if(e.type!=='pointerup'||kind==='left'||kind==='right')return;
+    if(e.timeStamp-tapped>400){tapped=e.timeStamp;return}
+    const t=track(d.i), all=[...parts(t)];
+    commit();all[d.k]={...all[d.k],[kind]:0};setParts(t,all);save();restart(()=>drawTrack(d.i));
+  };
+  h.onclick=e=>e.stopPropagation();
+  h.oncontextmenu=e=>{e.preventDefault();e.stopPropagation()};
+}
+
+// ---------- ความสูงของ track ----------
+const ROW_H=44, ROW_MIN=26, ROW_MAX=240;
+const rowH=i=>track(i)?.h||ROW_H;
+function setHeight(list,h){
+  h=Math.round(Math.max(ROW_MIN,Math.min(ROW_MAX,h)));
+  for(const i of list){
+    let t=track(i);
+    if(!t){if(h===ROW_H)continue;ed.tracks.push(t={n:i})}
+    if(h===ROW_H)delete t.h;else t.h=h;
+    $('t'+i).style.height=h+'px';
+  }
+  paintSoon();
+}
+const ALL_TRACKS=()=>Array.from({length:TRACKS},(_,i)=>i+1);
+function bindResize(head,i){
+  const g=document.createElement('b');g.className='rs';g.title='ลากเพื่อปรับความสูง (ดับเบิลคลิก = ค่าเดิม, กด Shift = ทุก track)';head.append(g);
+  let drag=null;
+  g.onpointerdown=e=>{
+    if(e.button)return;
+    e.preventDefault();e.stopPropagation();closeTrackMenu();g.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,y:e.clientY,from:rowH(i),moved:false};
+  };
+  g.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    e.stopPropagation();drag.moved=true;
+    setHeight(e.shiftKey?ALL_TRACKS():[i],drag.from+e.clientY-drag.y);
+  };
+  g.onpointerup=g.onpointercancel=g.onlostpointercapture=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const moved=drag.moved;drag=null;if(moved)save();
+  };
+  g.onclick=e=>e.stopPropagation();
+  g.ondblclick=e=>{e.stopPropagation();setHeight([i],ROW_H);save()};
 }
 
 // จุดเขียว: เปิด/ปิด track โดยไม่ไปเลือก track หรือเปิดเมนู
@@ -872,7 +1045,10 @@ function trackMenu(i,x,y){
   if(!rec){item('เปลี่ยนชื่อ track',()=>renameTrack(i));item('เปลี่ยนสี track',()=>colorMenu(i,x,y))}
   if(!rec)item('นำเข้าไฟล์เสียง / วิดีโอ',()=>{fileTrack=i;$('file').click()});
   if(t?.file&&!rec){item('ตัดแบ่ง',()=>splitClips(keysOf(i)));item('ลบเสียงออก',()=>removeClips(keysOf(i)))}
+  for(const [name,h] of [['เล็ก',28],['ปกติ',ROW_H],['ใหญ่',96],['ใหญ่มาก',180]])item('ความสูง: '+name,()=>{setHeight([i],h);save()});
+  item('ใช้ความสูงนี้กับทุก track',()=>{setHeight(ALL_TRACKS(),rowH(i));save()});
   document.body.append(m);
+  m.style.maxHeight='calc(100vh - 8px)';m.style.overflowY='auto';
   m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
 }
@@ -1019,7 +1195,7 @@ function splitClips(list){
     const right=[];
     for(const {i,k,p} of hits){
       const t=track(i), all=[...parts(t)], off=p.off||0, cut=(at-p.start)*spb, dur=partDur(p,bufOf(t,p));
-      all.splice(k,1,{...p,off,dur:cut},{...p,start:at,off:off+cut,dur:dur-cut});
+      all.splice(k,1,{...p,off,dur:cut,fi:Math.min(p.fi||0,cut),fo:0},{...p,start:at,off:off+cut,dur:dur-cut,fi:0,fo:Math.min(p.fo||0,dur-cut)});
       setParts(t,all);right.push(i+':'+(k+1));
     }
     ed.picked=new Set(right);
@@ -1086,10 +1262,14 @@ function bindClip(c,key){
     const start=partOf(key).p.start, raw=start+dx/px;
     const to=e.altKey?raw:Math.round(raw/gridStep())*gridStep();
     drag.delta=Math.max(to-start,-Math.min(...drag.list.map(n=>partOf(n).p.start)));
-    drag.rows=Math.round(dy/44);
+    const own=partOf(key).i, row=$('t'+own), mid=row.offsetTop+row.offsetHeight/2+dy;
+    let to2=own;
+    while(to2<TRACKS&&mid>$('t'+to2).offsetTop+$('t'+to2).offsetHeight)to2++;
+    while(to2>1&&mid<$('t'+to2).offsetTop)to2--;
+    drag.rows=to2-own;
     for(const n of drag.list){
-      const el=clipEl(n);
-      el.classList.add('dragging');el.style.transform='translate('+drag.delta*px+'px,'+drag.rows*44+'px)';
+      const el=clipEl(n), i=partOf(n).i, j=Math.max(1,Math.min(TRACKS,i+drag.rows));
+      el.classList.add('dragging');el.style.transform='translate('+drag.delta*px+'px,'+($('t'+j).offsetTop-$('t'+i).offsetTop)+'px)';
     }
   };
   c.onpointerup=e=>{
@@ -1272,8 +1452,8 @@ const closeTune=()=>document.querySelector('.atune')?.remove();
 function openTune(k,style='classic'){
   closeTune();
   if(!mixOf(k).tune){
-    const [key,mode]=ed.key.split(' ');
-    commit();setMix(k,{tune:{on:true,input:'Alto / Tenor',key:NOTES.indexOf(key),scale:mode,speed:20,flex:0,human:0}});save();
+    const [key,scale]=keyParts(ed.key);
+    commit();setMix(k,{tune:{on:true,input:'Alto / Tenor',key,scale,speed:20,flex:0,human:0}});save();
   }
   if((mixOf(k).tune.style||'classic')!==style){commit();setMix(k,{tune:{...mixOf(k).tune,style,on:true}});save()}
   setMix(k,{tune:{vib:50,trans:0,ref:440,track:50,off:[],...mixOf(k).tune}});
@@ -1865,19 +2045,20 @@ const saveLibrary=()=>{try{localStorage.setItem('zx:presets',JSON.stringify(libr
 // ไฟล์มาจากข้างนอกได้ จึงรับเฉพาะค่าที่รู้จักและอยู่ในช่วง
 function cleanPreset(d){
   if(!d||d.format!=='zxyntdawpreset'||!Array.isArray(d.fx))return null;
+  const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   const num=(v,a,b,def)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):def;
   const fx=Array.from({length:SLOTS},(_,i)=>{
-    const s=d.fx[i];if(!s||!Object.hasOwn(FX,s.id))return null;
+    const s=d.fx[i];if(!s||!has(FX,s.id))return null;
     const p={};for(const q of FX[s.id].params)if(Number.isFinite(s.p?.[q.key]))p[q.key]=num(s.p[q.key],q.min,q.max);
     return {id:s.id,on:s.on!==false,p};
   });
   const out={format:'zxyntdawpreset',version:1,name:String(d.name||'Preset').slice(0,40),fx}, t=d.tune;
   if(COLORS.some(c=>c[0]&&c[0]===d.color))out.color=d.color;
-  if(t&&Object.hasOwn(RANGES,t.input)){
+  if(t&&has(RANGES,t.input)){
     out.tune={on:t.on!==false,input:t.input,key:Math.round(num(t.key,0,11,0)),scale:['Major','Minor','Chromatic'].includes(t.scale)?t.scale:'Major',
       speed:num(t.speed,0,200,20),flex:num(t.flex,0,100,0),human:num(t.human,0,100,0),vib:num(t.vib,0,100,50),trans:num(t.trans,-12,12,0),ref:num(t.ref,415,466,440),track:num(t.track,0,100,50),
       level:num(t.level,0,100,70),off:Array.isArray(t.off)?t.off.filter(n=>Number.isInteger(n)&&n>=0&&n<12):[]};
-    if(t.style==='bl'){out.tune.style='bl';out.tune.fx=Object.hasOwn(BL_FX,t.fx)?t.fx:'classic'}
+    if(t.style==='bl'){out.tune.style='bl';out.tune.fx=has(BL_FX,t.fx)?t.fx:'classic'}
   }
   return out;
 }
@@ -1896,16 +2077,23 @@ function keepPreset(preset){
 // อ่านไฟล์ preset แล้วเก็บเข้ารายการ ถ้าระบุ Insert จะใส่ให้ด้วย
 async function openPresetFile(file,k){
   const me=ed;
-  let preset=null;
-  try{if(file.size<200000)preset=cleanPreset(JSON.parse(await file.text()))}catch(e){}
+  let preset=null, why='';
+  try{
+    if(file.size>2000000)why='ไฟล์ใหญ่เกินไป';
+    else{
+      const text=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsText(file)});
+      preset=cleanPreset(JSON.parse(text.replace(/^\uFEFF/,'').trim()));
+      if(!preset)why='ไม่ใช่ไฟล์ '+PRESET_EXT;
+    }
+  }catch(e){why=e instanceof SyntaxError?'เนื้อหาไฟล์ไม่ใช่ preset ของ ZXYNT':'อ่านไฟล์ไม่ได้ ('+e.name+')'}
   if(ed!==me)return;
-  if(!preset)return say('เปิดไม่ได้: '+file.name+' ไม่ใช่ไฟล์ '+PRESET_EXT);
+  if(!preset){const m='เปิดไม่ได้: '+file.name+' — '+why;say(m);alert(m);return}
   keepPreset(preset);
   if(k===null)say('เพิ่ม preset “'+preset.name+'” แล้ว เลือก Insert หรือลากไปวางที่ Insert');else applyPreset(k,preset);
 }
 function drawTray(){
   const tray=$('tray');tray.textContent='';
-  tray.append(btn('เปิดไฟล์…','เปิดไฟล์ preset จากเครื่อง',()=>$('presetFile').click()));
+  tray.append(btn('เปิดไฟล์…','เปิดไฟล์ preset จากเครื่อง',pickPreset));
   if(!library.length)tray.append(Object.assign(document.createElement('small'),{textContent:'ยังไม่มี preset ในเครื่องนี้'}));
   for(const preset of library){
     const chip=document.createElement('span');chip.className='chip';
@@ -1960,7 +2148,21 @@ for(const area of [$('strips'),$('fxpane')]){
     openPresetFile(file,s?[...$('strips').children].indexOf(s):fxTarget);
   });
 }
-$('presetFile').onchange=()=>{const f=$('presetFile').files[0];$('presetFile').value='';if(f&&ed)openPresetFile(f,fxTarget)};
+async function openPresets(files){
+  const k=fxTarget, me=ed;
+  for(const f of files){if(ed!==me)return;await openPresetFile(f,files.length>1?null:k)}
+  if(ed===me)showTray(true);
+}
+async function pickPreset(){
+  if(window.showOpenFilePicker){
+    try{
+      const handles=await showOpenFilePicker({id:'zxpreset',multiple:true});
+      return openPresets(await Promise.all(handles.map(h=>h.getFile())));
+    }catch(e){if(e.name==='AbortError')return}
+  }
+  $('presetFile').click();
+}
+$('presetFile').onchange=()=>{const files=[...$('presetFile').files];$('presetFile').value='';if(files.length&&ed)openPresets(files)};
 function showTray(open){$('tray').hidden=!open;$('mixer').classList.toggle('tray',open);$('presetBtn').setAttribute('aria-pressed',open);if(open)drawTray()}
 $('presetBtn').onclick=()=>showTray($('tray').hidden);
 const needTarget=()=>fxTarget===null?(say('เลือก Insert ก่อน (ช่องด้านบนของ slot)'),false):!!ed;
@@ -1977,15 +2179,35 @@ $('presetDlg').addEventListener('close',()=>{
   const n=naming;naming=null;setTimeout(regrabKeys);
   if($('presetDlg').returnValue!=='ok'||!n||ed!==n.me)return;
   const name=($('presetName').value.replace(/[\\/:*?"<>|]/g,' ').trim()||$('presetName').placeholder).slice(0,40);
-  if(library.some(x=>x.name===name)&&!confirm('มี preset “'+name+'” อยู่แล้ว บันทึกทับ?'))return;
   const m=mixOf(n.k), preset=cleanPreset({format:'zxyntdawpreset',name,fx:slotsOf(n.k),tune:n.k?m.tune:null,color:m.color});
-  keepPreset(preset);
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(preset)],{type:'application/octet-stream'}));
-  a.download=name+PRESET_EXT;a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-  say('บันทึก preset “'+name+'” แล้ว');
+  savePresetFile(preset,n.me);
 });
+// เลือกที่เก็บไฟล์ได้: คอม/เบราว์เซอร์ที่รองรับ = หน้าต่าง Save As, iPad/iPhone = แชร์ไปที่ “ไฟล์”, อื่น ๆ = ดาวน์โหลด
+async function savePresetFile(preset,me){
+  const fileName=preset.name+PRESET_EXT, blob=new Blob([JSON.stringify(preset)],{type:'application/octet-stream'});
+  let done='';
+  if(window.showSaveFilePicker){
+    try{
+      const handle=await showSaveFilePicker({id:'zxpreset',suggestedName:fileName,types:[{description:'ZXYNT DAW preset',accept:{'application/octet-stream':[PRESET_EXT]}}]});
+      const w=await handle.createWritable();await w.write(blob);await w.close();
+      done='บันทึกไฟล์ “'+handle.name+'” ในที่ที่เลือกแล้ว';
+    }catch(e){if(e.name==='AbortError')return}
+  }
+  if(!done&&/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){
+    const file=new File([blob],fileName,{type:blob.type});
+    if(navigator.canShare?.({files:[file]})){
+      try{await navigator.share({files:[file]});done='ส่งไฟล์ preset “'+preset.name+'” แล้ว'}catch(e){if(e.name==='AbortError')return}
+    }
+  }
+  if(!done){
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    done='ดาวน์โหลด preset “'+preset.name+'” แล้ว (เบราว์เซอร์นี้เลือกโฟลเดอร์จากในเว็บไม่ได้)';
+  }
+  if(ed!==me)return;
+  if(!library.some(x=>x.name===preset.name)||confirm('ในรายการมี preset “'+preset.name+'” อยู่แล้ว บันทึกทับ?'))keepPreset(preset);
+  say(done);
+}
 // สีของ Insert
 $('stripColor').onclick=()=>{
   if(!needTarget())return;
@@ -2004,7 +2226,7 @@ $('stripColor').onclick=()=>{
   m.style.left=Math.max(4,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(r.top-m.offsetHeight-4,innerHeight-m.offsetHeight-4))+'px';
 };
-$('presetOpen').onclick=()=>{showTray(true);$('presetFile').click()};
+$('presetOpen').onclick=()=>{pickPreset();showTray(true)};
 function makeStrip(ctx,dest){
   const input=ctx.createGain(), pan=ctx.createStereoPanner();
   // บังคับเป็นสเตอริโอ เสียงโมโนจึงไม่เบาลงตอนแพนอยู่ตรงกลาง
@@ -2134,7 +2356,8 @@ function startPlay(){
       const buf=bufOf(t,q);if(!buf)continue;
       const offset=(from-q.start)*spb, dur=partDur(q,buf), skipped=Math.max(0,offset);
       if(skipped>=dur)continue;
-      const src=ac.createBufferSource();src.buffer=buf;src.connect(gain);
+      const src=ac.createBufferSource();src.buffer=buf;
+      fadeInto(ac,src,gain,q,dur,t0+Math.max(0,-offset),skipped);
       src.start(t0+Math.max(0,-offset),(q.off||0)+skipped,dur-skipped);list.push(src);
     }
     nodes.set(t.n,{src:{stop(){list.forEach(x=>x.stop())},disconnect(){list.forEach(x=>x.disconnect())}},gain,an,data:new Float32Array(1024)});
@@ -2395,8 +2618,8 @@ function finishRec(){
       for(const q of parts(t)){
         const old=bufOf(t,q,me), end=old?q.start+partDur(q,old)/spb:q.start;
         if(!old||end<=start||q.start>=stop){kept.push(q);continue}
-        if((start-q.start)*spb>.01)kept.push({...q,dur:(start-q.start)*spb});
-        if((end-stop)*spb>.01)kept.push({...q,start:stop,off:(q.off||0)+(stop-q.start)*spb,dur:(end-stop)*spb});
+        if((start-q.start)*spb>.01)kept.push({...q,dur:(start-q.start)*spb,fo:0});
+        if((end-stop)*spb>.01)kept.push({...q,start:stop,off:(q.off||0)+(stop-q.start)*spb,dur:(end-stop)*spb,fi:0});
       }
       const file='อัด '+n;
       if(!kept.length){t.file=file;t.aid=aid}
