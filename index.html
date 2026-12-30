@@ -223,6 +223,10 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .kdial:focus-within{outline:2px solid var(--ac)}
 #fxDlg .fxrow{margin-top:10px}
 #fxDlg .fxrow button{flex:1;padding:8px 4px;font-size:.8rem}
+.eqfaders{justify-content:space-between}
+#fxDlg .eqfaders{justify-content:space-around;margin-top:8px}
+.eqfaders input{writing-mode:vertical-lr;direction:rtl;height:96px;width:28px;touch-action:none}
+.eqfaders input:disabled{opacity:.3}
 .eqgraph{display:block;width:100%;height:230px;background:#0b0c0f;border-radius:10px;touch-action:none;cursor:pointer}
 #fxDlg .bands{margin:8px 0}
 #fxDlg .bands button{flex:1;min-width:0;padding:6px 0;border-bottom:3px solid var(--ac);border-radius:8px}
@@ -661,18 +665,29 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
   <strong>ตั้งค่า</strong>
   <div class="tabrow" role="tablist"><button role="tab" id="tabBtnAudio" aria-selected="true">Audio</button><button role="tab" id="tabBtnTheme" aria-selected="false">ธีม</button></div>
   <div id="tabAudio">
-    <p><small id="micState" role="status"></small></p>
-    <button class="go" id="micAllow">อนุญาตใช้ไมโครโฟน</button>
-    <label>ไมโครโฟน (Input)<select id="micDev"></select></label>
-    <button id="micTest" aria-pressed="false">ทดสอบไมค์</button>
-    <meter id="micLevel" min="0" max="100" value="0" aria-label="ระดับเสียงไมค์"></meter>
-    <label id="outRow">ลำโพง / หูฟัง (Output)<select id="outDev"></select></label>
-    <label>แก้ดีเลย์เสียงอัด <output id="recMsOut"></output><input id="recMs" type="range" min="-100" max="400" step="5"></label>
-    <small>เสียงที่อัดช้ากว่าจังหวะ ให้เลื่อนไปทางขวา ถ้าเร็วกว่า ให้เลื่อนไปทางซ้าย (มีผลกับการอัดครั้งต่อไป)</small>
-    <label>ความดัง Metronome<input id="metroVol" type="range" min="0" max="1" step="0.05"></label>
-    <label class="check"><input id="agc" type="checkbox">ปรับระดับไมค์อัตโนมัติ</label>
-    <label class="check"><input id="noise" type="checkbox">ตัดเสียงรบกวน</label>
-    <label class="check"><input id="echo" type="checkbox">ตัดเสียงสะท้อน</label>
+    <fieldset><legend>Input / output</legend>
+      <div class="fr" id="outRow"><select id="outDev" aria-label="ลำโพง / หูฟัง"></select><span>Device (Output)</span></div>
+      <div class="fr"><select id="micDev" aria-label="ไมโครโฟน"></select><span>Device (Input)</span></div>
+      <div class="fr"><select id="sr" aria-label="Sample rate"><option value="0">อัตโนมัติ</option><option>44100</option><option>48000</option><option>88200</option><option>96000</option></select><span>Sample rate (Hz)</span></div>
+      <label class="led"><input id="autoClose" type="checkbox">Auto close</label>
+      <div class="status"><b>Status</b><div><span id="stOpen"></span><br><span id="stLat"></span></div></div>
+      <p><small id="micState" role="status"></small></p>
+      <button class="go" id="micAllow">อนุญาตใช้ไมโครโฟน</button>
+      <div class="bufbox"><label>Buffer length<select id="bufLen"><option value="0">อัตโนมัติ</option><option>128</option><option>256</option><option>512</option><option>1024</option><option>2048</option><option>4096</option></select></label></div>
+      <div id="restartRow" hidden><small>Sample rate / Buffer ใหม่จะใช้หลังเปิดเสียงใหม่</small><button id="restartAudio">รีโหลดเพื่อใช้ค่าใหม่</button></div>
+    </fieldset>
+    <fieldset><legend>Recording</legend>
+      <div class="fr"><input id="recMs" type="range" min="-100" max="400" step="5" aria-label="Offset"><span>Offset <output id="recMsOut"></output></span></div>
+      <small>เสียงอัดช้ากว่าจังหวะ เลื่อนไปขวา ถ้าเร็วกว่า เลื่อนไปซ้าย</small>
+      <label class="led"><input id="agc" type="checkbox">ปรับระดับไมค์อัตโนมัติ</label>
+      <label class="led"><input id="noise" type="checkbox">ตัดเสียงรบกวน</label>
+      <label class="led"><input id="echo" type="checkbox">ตัดเสียงสะท้อน</label>
+      <button id="micTest" aria-pressed="false">ทดสอบไมค์</button>
+      <meter id="micLevel" min="0" max="100" value="0" aria-label="ระดับเสียงไมค์"></meter>
+    </fieldset>
+    <fieldset><legend>Mixer</legend>
+      <div class="fr"><input id="metroVol" type="range" min="0" max="1" step="0.05" aria-label="ความดัง Metronome"><span>Metronome</span></div>
+    </fieldset>
   </div>
   <div id="tabTheme" hidden>
     <small>ธีมสี</small>
@@ -1153,7 +1168,7 @@ const akey=(pid,n)=>user+'/'+pid+'/'+n;
 let ed=null, ac=null, playing=null, metroOn=false, px=24, fileTrack=0;
 const say=t=>$('edmsg').textContent=t;
 // ค่าตั้งค่าเก็บแยกในแต่ละเครื่อง
-const prefs={mic:'',out:'',noise:false,echo:false,agc:true,metroVol:.5,monitor:false,recMs:0};
+const prefs={mic:'',out:'',noise:false,echo:false,agc:true,metroVol:.5,monitor:false,recMs:0,sr:0,buf:0,autoClose:false};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('zx:audio')))}catch(e){}
 const savePrefs=()=>{try{localStorage.setItem('zx:audio',JSON.stringify(prefs))}catch(e){}};
 const micOptions=()=>({audio:{deviceId:prefs.mic?{ideal:prefs.mic}:undefined,echoCancellation:prefs.echo,noiseSuppression:prefs.noise,autoGainControl:prefs.agc}});
@@ -1165,9 +1180,27 @@ function micError(e){
   return 'ใช้ไมค์ไม่ได้ ('+e.name+')';
 }
 const audio=()=>{
-  if(!ac){ac=new AudioContext();if(prefs.out)ac.setSinkId?.(prefs.out).catch(()=>{})}
+  if(!ac){
+    const o={};if(prefs.sr)o.sampleRate=prefs.sr;if(prefs.buf)o.latencyHint=prefs.buf/(prefs.sr||48000);
+    try{ac=new AudioContext(o)}catch(e){ac=new AudioContext()}
+    boot={sr:prefs.sr,buf:prefs.buf};ac.addEventListener('statechange',()=>audioStatus());
+    if(prefs.out)ac.setSinkId?.(prefs.out).catch(()=>{})}
   if(ac.state!=='running')ac.resume();return ac;
 };
+let boot=null, inLat=0;
+function audioStatus(){
+  if(!$('settings').open)return;
+  $('restartRow').hidden=!boot||(boot.sr===prefs.sr&&boot.buf===prefs.buf);
+  if(!ac){$('stOpen').textContent='ยังไม่เปิดเครื่องเสียง';$('stLat').textContent='';return}
+  const sr=ac.sampleRate, smp=s=>Math.round(s*sr)+'smp', base=ac.baseLatency||0, out=ac.outputLatency||0;
+  $('stOpen').textContent=(ac.state==='running'?'Open':'Closed')+' at '+sr+'Hz, Float32, 1x'+ac.destination.channelCount+' outputs';
+  $('stLat').textContent='Latency: input: '+(inLat?smp(inLat):'–')+', output: '+smp(base+out)+' ('+Math.round((base+out)*1000)+'ms), buffer: '+smp(base);
+}
+// Auto close: ปล่อยเครื่องเสียงเมื่อสลับไปแอปอื่น (ไม่ทำระหว่างเล่น/อัด)
+document.addEventListener('visibilitychange',()=>{
+  if(!ac||!prefs.autoClose)return;
+  if(document.hidden){if(!playing&&!rec&&!arming&&!test&&!loopSrc)ac.suspend()}else ac.resume();
+});
 const track=n=>ed.tracks.find(t=>t.n===n);
 const save=(me=ed)=>col().doc(me.id).update({tracks:me.tracks,bpm:me.bpm,key:me.key,mix:me.mix}).catch(e=>{fail();if(ed===me)say(saveError(e));throw e});
 // บอกสาเหตุที่บันทึกไม่ได้
@@ -1227,6 +1260,14 @@ function range(buf,a,b,ch){
   for(let j=Math.floor(a/STEP);j<b/STEP&&j<q.lo.length;j++){if(q.lo[j]<lo)lo=q.lo[j];if(q.hi[j]>hi)hi=q.hi[j]}
   return [lo,hi];
 }
+// คลื่นแบบ FL Studio: รูปทรงทึบต่อเนื่องจากยอดบนถึงยอดล่าง
+function flWave(g,top,bot,color){
+  if(!top.length)return;
+  g.fillStyle=color;g.beginPath();g.moveTo(0,top[0]);
+  top.forEach((y,x)=>g.lineTo(x+.5,y));
+  for(let x=bot.length-1;x>=0;x--)g.lineTo(x+.5,bot[x]);
+  g.closePath();g.fill();
+}
 // วาดเฉพาะช่วงที่เห็นบนจอ จึงคมชัดทุกระดับซูม
 function paintWaves(){
   painting=0;if(!ed)return;
@@ -1244,6 +1285,7 @@ function paintWaves(){
     if(W<1)continue;
     cv.width=W;cv.height=H;
     const g=cv.getContext('2d'), per=spb/px/dpr*buf.sampleRate, from=((p.off||0)+a/px*spb)*buf.sampleRate;
+    const wc=getComputedStyle(cv).color;
     const env=n=>envAt(p,dur,n/buf.sampleRate-(p.off||0)), clamp=v=>Math.max(-1,Math.min(1,v));
     // track สูงพอ และไฟล์เป็นสเตอริโอ: แยกคลื่นซ้าย/ขวาแบบ FL Studio
     const lanes=buf.numberOfChannels>1&&H/dpr>=60?[0,1]:[undefined], lh=H/lanes.length;
@@ -1253,19 +1295,20 @@ function paintWaves(){
       if(per<1){
         // ซูมลึกมาก: ลากเส้นผ่านตัวอย่างเสียงทีละจุด
         const d=buf.getChannelData(ch||0), end=Math.min(d.length-1,Math.ceil(from+W*per));
-        g.beginPath();g.strokeStyle='#eafff3';g.lineWidth=dpr;
+        g.beginPath();g.strokeStyle=wc;g.lineWidth=dpr;
         for(let n=Math.max(0,Math.floor(from));n<=end;n++){
           const x=(n-from)/per, y=mid-clamp(d[n])*env(n)*amp;
           g.lineTo(x,y);if(per<.12)g.rect(x-dpr,y-dpr,2*dpr,2*dpr),g.moveTo(x,y);
         }
         g.stroke();return;
       }
-      g.fillStyle='#eafff3';
+      const top=[], bot=[];
       for(let x=0;x<W;x++){
         const n=from+x*per, v=range(buf,n,n+per,ch), k=env(n+per/2);
         const y1=mid-clamp(v[1])*k*amp, y2=mid-clamp(v[0])*k*amp;
-        g.fillRect(x,y1,1,Math.max(1,y2-y1));
+        top.push(y1);bot.push(Math.max(y1+1,y2));
       }
+      flWave(g,top,bot,wc);
     });
   }
 }
@@ -2945,7 +2988,7 @@ function setBand(node,p,i){
   node.Q.value=type==='highpass'||type==='lowpass'?20*Math.log10(p['q'+i]):p['q'+i];
 }
 FX_CATS[0][1].unshift('veq');
-FX.veq={id:'veq',label:'Visual EQ',cat:'EQ / Filter',ui:'eq',
+FX.veq={id:'veq',label:'Parametric EQ 2',cat:'EQ / Filter',ui:'eq',
   params:[...EQ_DEF.flatMap(([t,f,q,e],i)=>[P('t'+i,'Type',0,5,t),P('f'+i,'Freq',20,20000,f,' Hz'),P('g'+i,'Gain',-18,18,0,' dB',.1),P('q'+i,'Q',.2,12,q,'',.1),P('e'+i,'On',0,1,e)]),OUTP()],
   build(k){
     const nodes=EQ_DEF.map(()=>k.bq('peaking',1000,1)), o=k.gain(), unit={...k.series(...nodes,o),set(p){
@@ -2979,9 +3022,34 @@ addFx('Distortion','wshaper','Wave Shaper',[P('drive','Drive',0,100,40,'%'),P('a
   return {i:w.i,o,set(p){const sig=[p.drive,p.asym,p.fold].join();if(sig!==made){made=sig;const g=1+p.drive/10, f=p.fold/100;
     k.curve(s,x=>{const y=Math.tanh(g*x*(x<0?1-p.asym/130:1));return y*(1-f)+Math.sin(g*x*1.6)*f})}w.mix(p.mix);o.gain.value=dbGain(p.out)}};
 });
-addFx('Reverb','reeverb','Reverb Pro',[P('size','Decay',.2,8,2.2,' s',.1),P('pre','Pre-delay',0,200,20,' ms'),P('damp','Damping',0,95,40,'%'),P('lc','Low Cut',20,2000,180,' Hz'),P('hc','High Cut',1000,18000,9000,' Hz'),MIXP(28)],k=>{
-  const w=k.wet(), hp=k.bq('highpass',180), lp=k.bq('lowpass',9000), c=k.conv();k.series(w.i,hp,lp,c,w.wet);let made='';
-  return {i:w.i,o:w.o,set(p){const sig=[p.size,p.damp,p.pre].join();if(sig!==made){made=sig;c.buffer=impulse(k.ctx,p.size,p.damp/100,p.pre/1000)}hp.frequency.value=p.lc;lp.frequency.value=p.hc;w.mix(p.mix,true)}};
+// Reeverb 2: หางเสียงแยกเสียงต่ำ/สูง + เสียงสะท้อนช่วงต้น (ค่าเริ่มต้นของปุ่มใหม่ให้เสียงเท่าของเดิม)
+function reeverbIR(ctx,p){
+  const sr=ctx.sampleRate, skip=Math.round(p.pre/1000*sr), len=Math.round(p.size*Math.max(1,p.bass)*sr), b=ctx.createBuffer(2,skip+len,sr);
+  const damp=p.damp/100, keep=.02+.98*(p.diff/100)**2, split=1-Math.exp(-2*Math.PI*p.cross/sr), rise=Math.max(0,p.room-50)/50*.1*sr;
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);let last=0,low=0;for(let i=0;i<len;i++){
+    const w=Math.random()<keep?(Math.random()*2-1)/Math.sqrt(keep):0;
+    last+=(w-last)*(1-damp*Math.min(1,i/len));low+=(last-low)*split;
+    const hiEnv=Math.exp(-6.9*i/(p.size*sr)), loEnv=Math.exp(-6.9*i/(p.size*p.bass*sr));
+    d[skip+i]=(low*loEnv+(last-low)*hiEnv)*(i<rise?i/rise:1);
+  }}
+  const l=b.getChannelData(0), r=b.getChannelData(1), sep=p.sep/100;
+  for(let i=0;i<l.length;i++){const m=(l[i]+r[i])/2, side=(l[i]-r[i])/2*sep;l[i]=m+side;r[i]=m-side}
+  return b;
+}
+addFx('Reverb','reeverb','Reeverb 2',[P('lc','Low Cut',20,2000,180,' Hz'),P('hc','High Cut',1000,18000,9000,' Hz'),P('pre','Pre-delay',0,200,20,' ms'),
+  P('room','Room Size',1,100,50),P('diff','Diffusion',0,100,100,'%'),P('size','Decay',.2,8,2.2,' s',.1),P('damp','High Damping',0,95,40,'%'),
+  P('bass','Bass Multi',.5,1.5,1,'x',.05),P('cross','Crossover',100,2000,500,' Hz'),P('sep','Stereo Sep',0,200,100,'%'),
+  P('dry','Dry',0,100,100,'%'),P('er','Early Ref',0,100,0,'%'),P('mix','Wet',0,100,28,'%')],k=>{
+  const i=k.gain(), o=k.gain(), dry=k.gain(), wet=k.gain(), er=k.gain(0), hp=k.bq('highpass',180), lp=k.bq('lowpass',9000), c=k.conv();
+  i.connect(dry).connect(o);k.series(i,hp,lp,c,wet,o);er.connect(o);
+  const taps=[7,11,17,23,31,41].map((ms,n)=>{const d=k.delay(.05), g=k.gain(.7*.82**n), pan=k.pan(n%2?.7:-.7);lp.connect(d).connect(g).connect(pan).connect(er);return {d,pan,ms,side:n%2?.7:-.7}});
+  let made='';
+  return {i,o,set(p){
+    const sig=['pre','room','diff','size','damp','bass','cross','sep'].map(x=>p[x]).join();
+    if(sig!==made){made=sig;c.buffer=reeverbIR(k.ctx,p)}
+    for(const t of taps){t.d.delayTime.value=p.pre/1000+t.ms/1000*(.3+p.room/100*1.4);t.pan.pan.value=Math.max(-1,Math.min(1,t.side*p.sep/100))}
+    hp.frequency.value=p.lc;lp.frequency.value=p.hc;dry.gain.value=p.dry/100;wet.gain.value=p.mix/100;er.gain.value=p.er/100;
+  }};
 });
 addFx('Delay / Echo','multitap','Multi-Tap Delay',[P('time','Time',30,600,180,' ms'),P('fb','Feedback',0,75,25,'%'),P('spread','Spread',0,100,70,'%'),MIXP(30)],k=>{
   const w=k.wet(), fb=k.gain(), taps=[1,2,3,4].map((n,j)=>{const d=k.delay(.2*n,3), g=k.gain(.8**j), pan=k.pan();w.i.connect(d).connect(g).connect(pan).connect(w.wet);return {d,pan,n}});
@@ -3010,9 +3078,9 @@ addFx('Lo-Fi / พิเศษ','balance','Balance',[P('pan','Balance',-100,100,
 addFx('Lo-Fi / พิเศษ','center','DC Remove',[],k=>{const a=k.bq('highpass',10,-3);return {i:a,o:a,set(){}}});
 addFx('Lo-Fi / พิเศษ','invert','Phase Invert',[],k=>{const a=k.gain(-1);return {i:a,o:a,set(){}}});
 // ชื่อปลั๊กอิน FL Studio ที่ใกล้เคียง (ใช้แสดงและค้นหา)
-const FL_LIKE={veq:'Parametric EQ 2',eq7:'7 Band EQ',morph:'Free Filter',bandpass:'Filter',lowcut:'Fast HP',highcut:'Fast LP',lfofilter:'Love Philter',
+const FL_LIKE={veq:'Fruity Parametric EQ 2 (Visual EQ)',eq7:'7 Band EQ',morph:'Free Filter',bandpass:'Filter',lowcut:'Fast HP',highcut:'Fast LP',lfofilter:'Love Philter',
   comp:'Compressor',limiter:'Limiter',multiband:'Multiband / Maximus',onemax:'Soundgoodizer',transient:'Transient Processor',
-  reeverb:'Reeverb 2',ambient:'LuxeVerb',delay:'Delay 3',multitap:'Delay Bank',chorus:'Chorus',flanger:'Flanger',flangus:'Flangus',phaser:'Phaser',
+  reeverb:'Fruity Reeverb 2',ambient:'LuxeVerb',delay:'Delay 3',multitap:'Delay Bank',chorus:'Chorus',flanger:'Flanger',flangus:'Flangus',phaser:'Phaser',
   overdrive:'Blood Overdrive',dist:'Fast Dist',clip:'Soft Clipper',wshaper:'WaveShaper',crush:'Squeeze',lfogate:'Gross Beat (เฉพาะ gate)',
   haas:'Stereo Enhancer',width:'Stereo Shaper',autopan:'PanOMatic',balance:'Balance',center:'Center',invert:'Phase Inverter',utility:'Mute 2 / Utility'};
 // ---------- ปลั๊กอินแบบ FL Studio ชุดที่สอง ----------
@@ -3240,7 +3308,15 @@ function openFx(i,k=fxTarget){
 function eqView(card,k,slot,get,change,done){
   const cv=document.createElement('canvas'), bar=document.createElement('div'), ctl=document.createElement('div');
   cv.className='eqgraph';cv.setAttribute('role','img');cv.setAttribute('aria-label','กราฟ EQ ลากจุดเพื่อปรับ');bar.className='bands';ctl.className='bandctl';
-  card.append(cv,bar,ctl);
+  const faders=document.createElement('div');faders.className='eqfaders';
+  const sliders=EQ_COLORS.map((color,i)=>{
+    const el=document.createElement('input');
+    Object.assign(el,{type:'range',min:-18,max:18,step:.1});el.style.accentColor=color;el.setAttribute('aria-label','Gain ย่าน '+(i+1));
+    el.oninput=()=>change({['g'+i]:+el.value,['e'+i]:1});
+    el.onchange=()=>{done();sel=i;controls()};
+    faders.append(el);return el;
+  });
+  card.append(cv,faders,bar,ctl);
   audio();chain(0);chain(k);
   const probe=new OfflineAudioContext(1,1,44100), node=probe.createBiquadFilter(), N=240;
   const freqs=Float32Array.from({length:N},(_,i)=>20*1000**(i/(N-1))), mag=new Float32Array(N), phase=new Float32Array(N), sum=new Float32Array(N);
@@ -3256,6 +3332,7 @@ function eqView(card,k,slot,get,change,done){
     if(!w||!p)return;
     if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+    syncFaders(p);
     g.font='10px sans-serif';g.lineWidth=1;
     for(const f of [50,100,200,500,1000,2000,5000,10000]){g.fillStyle='#ffffff14';g.fillRect(xOf(f),0,1,h);g.fillStyle='#8a8f98';g.fillText(f<1000?f:f/1000+'k',xOf(f)+2,h-3)}
     for(const db of [-12,-6,0,6,12]){g.fillStyle=db?'#ffffff14':'#ffffff38';g.fillRect(0,yOf(db),w,1);g.fillStyle='#8a8f98';g.fillText((db>0?'+':'')+db,2,yOf(db)-2)}
@@ -3285,10 +3362,12 @@ function eqView(card,k,slot,get,change,done){
       g.fillStyle='#000';g.textAlign='center';g.fillText(i+1,Math.max(9,Math.min(w-9,x)),y+3.5);g.textAlign='left';g.globalAlpha=1;
     }
   }
+  function syncFaders(p){sliders.forEach((el,i)=>{el.disabled=isCut(p,i);el.value=el.disabled?0:p['g'+i]})}
   function controls(){
     const p=get();
     [...bar.children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===sel);b.classList.toggle('dim',!p['e'+i])});
     ctl.textContent='';ctl.style.setProperty('--ac',EQ_COLORS[sel]);
+    syncFaders(p);
     const top=document.createElement('div'), type=document.createElement('select'), knobs=document.createElement('div');
     top.className='bandtop';knobs.className='knobs';
     EQ_TYPES.forEach(([,name],n)=>type.add(new Option(name,n)));type.value=Math.round(p['t'+sel]);type.setAttribute('aria-label','ชนิดฟิลเตอร์');
@@ -4666,7 +4745,7 @@ async function record(){
     s.start=punchIn?position():me.beat;
     rec=s;
     for(const r of armed){
-      const live=r.live=document.createElement('div');live.className='clip live';
+      const live=r.live=document.createElement('div');live.className=s.loop?'clip live loop':'clip live';
       live.append(Object.assign(document.createElement('span'),{className:'nm',textContent:'กำลังอัด'}),Object.assign(document.createElement('canvas'),{className:'wf'}));
       live.style.left='calc(var(--beat)*'+(s.punch?s.a:s.start)+')';live.style.width='0';$('t'+r.n).lastChild.append(live);
     }
@@ -4740,15 +4819,17 @@ function drawLive(){
     if(W<1||w<1){cv.style.width='0';continue}
     cv.style.left=from+'px';cv.style.width=(to-from)+'px';cv.width=W;cv.height=H;
     const g=cv.getContext('2d'), mid=H/2, per=spb/px/dpr*sr, base=a*sr-x.first+from*dpr*per, P=x.peaks[ch];
-    g.fillStyle='#ffe3e6';
+    g.fillStyle='#9a9fa3';g.fillRect(0,Math.floor(mid),W,Math.max(1,Math.round(dpr)));
+    const top=[], bot=[];
     for(let i=0;i<W;i++){
       const n=Math.floor(base+i*per), e=Math.min(x.len,Math.max(n+1,Math.floor(base+(i+1)*per)));
-      if(n<0||n>=x.len)continue;
+      if(n<0||n>=x.len){top.push(mid);bot.push(mid);continue}
       let lo=0,hi=0;
       if(e-n>=PK*2)for(let j=Math.floor(n/PK);j<e/PK&&j<P.lo.length;j++){lo=Math.min(lo,P.lo[j]);hi=Math.max(hi,P.hi[j])}
       else for(let j=n;j<e;j++){const v=capSample(x,ch,j);if(v<lo)lo=v;if(v>hi)hi=v}
-      g.fillRect(i,mid-Math.min(1,hi)*mid,1,Math.max(1,(Math.min(1,hi)-Math.max(-1,lo))*mid));
+      top.push(mid-Math.min(1,hi)*mid);bot.push(mid-Math.max(-1,lo)*mid);
     }
+    flWave(g,top,bot,'#9a9fa3');
   }
   if(secs>2&&!loud)say('ไม่มีสัญญาณเสียงเข้า ตรวจไมค์ใน ⚙ ตั้งค่า > Audio');
 }
@@ -4979,6 +5060,7 @@ async function toggleTest(){
     setSession('play-and-record');
     const stream=await navigator.mediaDevices.getUserMedia(micOptions());
     if(!$('settings').open){stream.getTracks().forEach(t=>t.stop());return}
+    inLat=stream.getAudioTracks()[0].getSettings?.().latency||0;audioStatus();
     const source=ac.createMediaStreamSource(stream), an=ac.createAnalyser(), data=new Float32Array(1024);
     an.fftSize=1024;source.connect(an);
     test={stream,source};
@@ -4996,12 +5078,16 @@ async function toggleTest(){
 function openSettings(){
   $('metroVol').value=prefs.metroVol;$('recMs').value=prefs.recMs||0;$('recMsOut').textContent=(prefs.recMs||0)+' ms';$('agc').checked=prefs.agc;$('noise').checked=prefs.noise;$('echo').checked=prefs.echo;
   $('outRow').hidden=!window.AudioContext?.prototype.setSinkId;
-  settingsTab(false);$('settings').showModal();listDevices();
+  $('sr').value=prefs.sr||0;$('bufLen').value=prefs.buf||0;$('autoClose').checked=prefs.autoClose;
+  settingsTab(false);$('settings').showModal();audio();audioStatus();setTimeout(audioStatus,400);listDevices();
 }
 document.querySelectorAll('.opensettings').forEach(b=>b.onclick=openSettings);
 $('setClose').onclick=()=>$('settings').close();
 $('settings').addEventListener('close',()=>{stopTest();setTimeout(regrabKeys)});
 $('micAllow').onclick=allowMic;
+for(const [id,key] of [['sr','sr'],['bufLen','buf']])$(id).onchange=()=>{prefs[key]=+$(id).value;savePrefs();audioStatus()};
+$('autoClose').onchange=()=>{prefs.autoClose=$('autoClose').checked;savePrefs()};
+$('restartAudio').onclick=async()=>{if(rec||arming)return say('หยุดอัดก่อน');stopPlay();await saving;location.reload()};
 $('micTest').onclick=toggleTest;
 $('micDev').onchange=()=>{prefs.mic=$('micDev').value;savePrefs();if(test){stopTest();toggleTest()}};
 $('outDev').onchange=()=>{prefs.out=$('outDev').value;savePrefs();ac?.setSinkId?.(prefs.out).catch(()=>$('micState').textContent='เปลี่ยนลำโพงไม่สำเร็จ')};
@@ -6547,6 +6633,37 @@ mode(false);render();
 .rknob.side{border-color:#ffb35c}
 #cables{position:absolute;pointer-events:none;overflow:hidden;z-index:2}
 #cables path{fill:none;stroke:#9be15d;stroke-width:1.6}
+/* ---------- ตั้งค่า Audio แบบ FL ---------- */
+#settings{width:min(520px,96vw);background:#1d1f21;color:#8fe8c4;border:1px solid #000;font-size:.85rem}
+#settings #tabAudio{gap:8px}
+#settings fieldset{margin:0;min-width:0;border:1px solid #000;border-radius:3px;background:#222527;padding:8px 10px}
+#settings legend{padding:0 4px;color:#8fe8c4}
+#settings #tabAudio .fr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:6px}
+#settings #tabAudio .fr[hidden],#settings #restartRow[hidden]{display:none}
+#settings #tabAudio select{background:#17191a;color:#8fe8c4;border:1px solid #000;border-radius:3px;padding:6px 8px;min-width:0}
+#settings #tabAudio .led{display:flex;flex-direction:row;white-space:nowrap;align-items:center;gap:8px;margin-top:8px}
+#settings .led input[type=checkbox]{appearance:none;flex:none;box-sizing:border-box;width:13px;height:13px;margin:0;padding:0;border-radius:50%;border:2px solid #6d7a78;background:#17191a}
+#settings .led input[type=checkbox]:checked{border-color:#17191a;background:#6dffc0;box-shadow:0 0 6px #6dffc0}
+#settings #tabAudio .status{display:flex;gap:10px;margin-top:8px;font-size:.72rem}
+#settings #tabAudio .status div{display:block;margin:0}
+#settings #tabAudio .bufbox{display:block;margin-top:8px;background:#17191a;border-radius:4px;padding:8px}
+#settings #tabAudio .bufbox label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#settings .bufbox select{width:auto}
+#settings #tabAudio fieldset>button,#settings #tabAudio fieldset>meter{width:100%;margin-top:8px}
+#settings #tabAudio fieldset>button[hidden]{display:none}
+#settings input[type=range]{accent-color:#6dffc0;width:100%}
+/* ---------- คลิปเสียง + การอัด แบบ FL ---------- */
+#grid .row:not(#ruler):not(.colored){--clip:#8b6aa8}
+#grid .clip:not(.live):not(.midi){--wave:color-mix(in srgb,var(--clip) 35%,#fff);background:linear-gradient(var(--clip) 0 13px,color-mix(in srgb,var(--clip) 30%,#17151c) 13px)}
+.clip canvas.wf{color:var(--wave,#d9ccf5)}
+.clip:not(.live):not(.midi) .nm::before{content:"↦ "}
+#grid .clip.live{background:none;border:0;border-radius:0}
+#grid .clip.live .nm{display:none}
+#grid .clip.live.loop .nm{display:block;background:none;top:auto;bottom:0;color:#cfd3d6}
+#grid .clip.live canvas.wf{top:0;bottom:0;height:100%}
+#playhead{background:#3ee89a;width:2px;box-shadow:0 0 6px #3ee89a}
+#playhead::before{content:"";position:absolute;top:0;bottom:0;right:100%;width:14px;background:linear-gradient(90deg,transparent,#3ee89a40);pointer-events:none}
+#marker{border-top-color:#3ee89a}
 </style>
 <script>
 $('mstQuick').onclick=()=>ed&&masterMenu();
