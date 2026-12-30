@@ -510,6 +510,47 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 #recDlg fieldset{margin-top:12px;border:1px solid var(--line);border-radius:6px;min-width:0}
 .armrow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;margin-top:8px}
 .armrow select:first-of-type{grid-column:1/3}
+/* ---------- แถบด้านบนสไตล์ DAW: เมนู / ทรานสปอร์ต / จอ LCD ---------- */
+#Edit header{flex-wrap:wrap;justify-content:flex-start}
+#menus{display:flex;flex-wrap:wrap;gap:1px}
+#Edit #menus button{background:none;border:0;box-shadow:none;padding:5px 8px;color:var(--dim)}
+#Edit #menus button:hover{background:var(--hi,#4b555b);color:var(--text)}
+#Edit #pname{flex:1;min-width:90px;height:32px}
+#Edit .bar{align-items:stretch;gap:5px}
+.grp{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:3px;border-radius:6px;background:var(--deep,#22272a);box-shadow:inset 0 0 0 1px #0008;max-width:100%}
+#Edit .bar .grp button{height:36px}
+#Edit .transport button{min-width:42px;font-size:1.05rem}
+#Edit #play{color:#8fe36b}
+#Edit #rec[aria-pressed=true]{background:#e0243a;color:#fff}
+#Edit #rec.live{animation:recblink 1s steps(2,start) infinite}
+@keyframes recblink{50%{filter:brightness(.55)}}
+@media (prefers-reduced-motion:reduce){#Edit #rec.live{animation:none}}
+#Edit #recOpt{min-width:28px}
+.tempo input{width:76px!important;padding:0 4px!important;text-align:center;font:600 1.1rem ui-monospace,Menlo,Consolas,monospace!important;color:var(--sky)!important;background:#08090a!important}
+.lcd{display:grid;background:#08090a;border:1px solid #000;border-radius:4px;box-shadow:inset 0 1px 4px #000;min-width:7.5em}
+.lcd #time,.lcd #pos{background:none;border:0;box-shadow:none;line-height:18px;font-size:1.05rem}
+.lcd #pos{font-size:.75rem;line-height:15px;opacity:.75}
+@media (max-width:600px){
+  #Edit header{padding:3px 6px}#Edit #menus button{padding:3px 6px}
+  #Edit .bar{gap:3px;padding:3px 4px}.grp{padding:2px}
+  #Edit .bar .grp button{height:30px;padding:0 7px;font-size:12px}
+  #Edit .transport button{min-width:34px}
+  .tempo input{width:76px!important}
+  #scope{width:88px;height:28px}#vu .vubar{width:48px}#vu output{width:52px}
+}
+/* ---------- Pitcher ---------- */
+.atune.pit{--bg:#14171a;--line:#3b434a;--blue:#9be15d;--sky:#c8f59b;--text:#e8ede6;background:#0009}
+.atune.pit>div{border-radius:8px;background:#22272c;box-shadow:0 8px 30px #000a;width:min(460px,100%)}
+.pit .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pit select{min-width:0;width:100%}
+.pit .now{display:flex;justify-content:space-between;align-items:baseline;font:600 1.5rem ui-monospace,Menlo,Consolas,monospace;color:var(--sky)}
+.pit .now small{font-size:.8rem;color:var(--text)}
+.kb{position:relative;display:flex;height:86px;touch-action:manipulation}
+.atune .kb button{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 0 4px;border-radius:0 0 4px 4px;background:#eef1ea;color:#111;border:1px solid #000;font-size:.7rem}
+.atune .kb button.blk{position:absolute;top:0;width:9%;height:54px;flex:none;z-index:1;background:#2b3035;color:#fff}
+.atune .kb button.out{opacity:.45}
+.atune .kb button[aria-pressed=false]{background:#6b7075;text-decoration:line-through}
+.atune .kb button.hit{background:var(--blue);color:#111;opacity:1}
 </style>
 </head>
 <body>
@@ -547,19 +588,14 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 </dialog>
 
 <section id="Edit" hidden>
-  <header><button id="back">กลับ</button><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
+  <header><button id="back">กลับ</button><nav id="menus" aria-label="เมนู"><button data-m="file">ไฟล์</button><button data-m="edit">แก้ไข</button><button data-m="add">เพิ่ม</button><button data-m="view">ดู</button><button data-m="opt">ตัวเลือก</button><button data-m="tool">เครื่องมือ</button></nav><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
   <div class="bar">
-    <button id="beatBtn" aria-pressed="false" aria-controls="beat">เครื่องดนตรี</button>
-    <button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button>
-    <button id="rec" aria-pressed="false" title="อัดเสียง (R)">● อัด</button><button id="recOpt" aria-label="ตัวเลือกการอัด" title="ตัวเลือกการอัด">▾</button>
-    <button id="play">▶ เล่น</button><button id="halt">■ หยุด</button><span id="pos">1.1</span><span id="time">0:00.00</span>
-    <button id="metro" aria-pressed="false">Metronome</button>
-    <label>BPM<input id="bpm" type="number" min="20" max="300" inputmode="numeric"></label>
-    <label>Key<button id="keyBtn" aria-haspopup="dialog">C Major</button><select id="key" hidden></select></label>
-    <button id="genreBtn" aria-haspopup="dialog">แนวเพลง: —</button>
-    <span style="display:flex;gap:6px"><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></span>
-    <button id="mix" aria-pressed="false">Mixer</button>
-    <span id="outbox"><canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas><span id="vu" role="meter" aria-label="ระดับเสียงรวม" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span class="vubar"><i></i></span><output>-∞ dB</output></span></span>
+    <div class="grp transport"><button id="rec" aria-pressed="false" aria-label="อัด" title="อัด (R): กดเพื่อ Arm แล้วกดเล่น">●</button><button id="play" aria-label="เล่น" title="เล่น / พัก (Space)">▶</button><button id="halt" aria-label="หยุด" title="หยุด">■</button><button id="recOpt" aria-label="ตัวเลือกการอัด" title="ตัวเลือกการอัด">▾</button></div>
+    <div class="grp"><button id="metro" aria-pressed="false" title="Metronome">เมโทร</button><button id="qWait" aria-pressed="false" title="รอเสียงเข้า (Ctrl+I)">รอเสียง</button><button id="qCount" aria-pressed="false" title="นับก่อนอัด (Ctrl+P)">นับ 3·2·1</button><button id="qLoop" aria-pressed="false" title="อัดวนลูป (Ctrl+L)">ลูป</button></div>
+    <div class="grp"><label class="tempo"><input id="bpm" type="number" min="20" max="300" inputmode="numeric"><small>BPM</small></label><div class="lcd"><span id="time">0:00.00</span><span id="pos">1.1</span></div></div>
+    <div class="grp"><span id="outbox"><canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas><span id="vu" role="meter" aria-label="ระดับเสียงรวม" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span class="vubar"><i></i></span><output>-∞ dB</output></span></span></div>
+    <div class="grp"><button id="beatBtn" aria-pressed="false" aria-controls="beat">เครื่องดนตรี</button><button id="mix" aria-pressed="false">Mixer</button><button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></div>
+    <div class="grp"><label>Key<button id="keyBtn" aria-haspopup="dialog">C Major</button><select id="key" hidden></select></label><button id="genreBtn" aria-haspopup="dialog">แนวเพลง: —</button></div>
   </div>
   <p class="msg" id="edmsg" role="status" style="padding:0 8px;min-height:0"></p>
   <div id="work"><aside id="beat" aria-label="เครื่องดนตรีและทำบีท" hidden></aside><div id="scroll"><div id="grid"></div></div></div>
@@ -1117,7 +1153,7 @@ function showEditor(p){
   $('scroll').scrollTo(0,0);chooseTarget(null);build();drawMix();applyMix();historyButtons();
   loadAudio();
 }
-function leaveEditor(){if(!ed)return;beatClose();$('sheet').close();stopSplit();$('fxDlg').close();closeTune();$('presetDlg').close();stopPlay();closeTrackMenu();ed=null}
+function leaveEditor(){if(!ed)return;beatClose();$('sheet').close();stopSplit();$('fxDlg').close();closeTune();$('presetDlg').close();stopPlay();closeTrackMenu();armRec=false;recUi();ed=null}
 
 function songBars(){
   let end=0;
@@ -1177,7 +1213,7 @@ function drawTrack(i){
   r.classList.toggle('muted',!!t?.mute);r.classList.toggle('armed',!!ed.arm?.has(i));
   r.style.height=rowH(i)+'px';
   // วาด track ใหม่ระหว่างอัด ต้องเก็บแถบ "กำลังอัด" ไว้
-  const live=lane.querySelector('.live');lane.textContent='';if(live)lane.append(live);
+  const live=lane.querySelectorAll('.live');lane.textContent='';lane.append(...live);
   const dot=r.querySelector('.on');dot.setAttribute('aria-pressed',!t?.mute);dot.setAttribute('aria-label',(t?.mute?'เปิด':'ปิด')+' track '+i);
   r.querySelector('span').textContent=t?.name||t?.file||'Track '+i;
   if(i<=INSERTS)drawStrip(i);
@@ -1764,7 +1800,8 @@ function tuneWorklet(){
       this.miss=0;this.recent.push(f);if(this.recent.length>3)this.recent.shift();
       f=[...this.recent].sort((a,b)=>a-b)[this.recent.length>>1]; // ค่ากลาง กันจับผิดอ็อกเทฟ
       this.P=sampleRate/f;
-      const m=69+12*Math.log2(f/(p.ref??440)),steps={Chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],Major:[0,2,4,5,7,9,11],Minor:[0,2,3,5,7,8,10]}[p.scale];
+      const m=69+12*Math.log2(f/(p.ref??440)),steps={Chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],Major:[0,2,4,5,7,9,11],Minor:[0,2,3,5,7,8,10],
+        'Harmonic Minor':[0,2,3,5,7,8,11],'Melodic Minor':[0,2,3,5,7,9,11],'Major Pentatonic':[0,2,4,7,9],'Minor Pentatonic':[0,3,5,7,10],Blues:[0,3,5,6,7,10],Dorian:[0,2,3,5,7,9,10],Mixolydian:[0,2,4,5,7,9,10]}[p.sc||p.scale];
       if(this.avg===null||Math.abs(m-this.avg)>.8)this.avg=m;else this.avg+=(m-this.avg)*(1-Math.exp(-dt/.12));
       const ok=n=>(p.robot?(n-p.key+120)%12===0:steps.includes((n-p.key+120)%12))&&!p.off?.includes((n+120)%12);
       let best=null;for(let n=Math.floor(m)-(p.robot?7:3);n<=m+(p.robot?7:3);n++)if(ok(n)&&(best===null||Math.abs(n-this.avg)<Math.abs(best-this.avg)))best=n;
@@ -1774,6 +1811,7 @@ function tuneWorklet(){
       if(best!==this.note){this.note=best;this.held=0}else this.held+=dt;
       let diff=best-this.avg;
       if(Math.abs(diff)>.5-p.flex*.004)diff*=1-p.flex/100;
+      diff*=(p.amt??100)/100;
       const tau=(p.speed+(this.held>.15?p.human*4:0))/1000;
       this.cur+=(diff-this.cur)*(tau?1-Math.exp(-dt/tau):1);
       const shift=this.cur-(m-this.avg)*(1-(p.vib??50)/100);
@@ -1823,7 +1861,7 @@ const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 // แบบ BandLab: ปรับแค่ Level กับเอฟเฟกต์ ค่าของแบบเดิมเก็บไว้ไม่ถูกแก้
 const BL_FX={classic:['Classic',[]],duet:['Duet',[2]],harmony:['Big Harmony',[2,4]],robot:['Robot',[]]};
 function tuneParams(t){
-  if(t.style!=='bl')return {...t,range:RANGES[t.input]};
+  if(t.style!=='bl')return {...t,range:RANGES[t.input],...(t.style==='pitcher'?{}:{sc:'',amt:100})};
   const rest=100-(t.level??70), robot=t.fx==='robot';
   return {input:t.input,range:RANGES[t.input],key:t.key,scale:t.scale,robot,speed:robot?0:rest*1.2,flex:robot?0:rest,human:0,vib:robot?0:rest,trans:0,ref:440,track:50,off:[]};
 }
@@ -1911,6 +1949,7 @@ function openTune(k,style='classic'){
   if((mixOf(k).tune.style||'classic')!==style){commit();setMix(k,{tune:{...mixOf(k).tune,style,on:true}});save()}
   setMix(k,{tune:{form:0,vibd:0,vibr:5,vib:50,trans:0,ref:440,track:50,off:[],...mixOf(k).tune}});
   if(style==='bl')return openTuneBL(k);
+  if(style==='pitcher')return openPitcher(k);
   const box=document.createElement('div'),me=ed;box.className='atune';
   const name=style==='pitcher'?'PITCHER (≈ FL Studio)':'AUTO TUNE MIX ZXYN T DAW';
   box.innerHTML='<div role="dialog" aria-label="'+name+'"><h3>'+name+', Insert '+k+'</h3></div>';
@@ -2000,6 +2039,77 @@ function openTuneBL(k){
   mark();power();
   dressTune(box,k);
 }
+// Pitcher: กราฟเสียง, คีย์/สเกล, คีย์บอร์ดเลือกโน้ต และปุ่มหมุน
+const PIT_SCALES={Chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],Major:[0,2,4,5,7,9,11],Minor:[0,2,3,5,7,8,10],'Harmonic Minor':[0,2,3,5,7,8,11],'Melodic Minor':[0,2,3,5,7,9,11],'Major Pentatonic':[0,2,4,7,9],'Minor Pentatonic':[0,3,5,7,10],Blues:[0,3,5,6,7,10],Dorian:[0,2,3,5,7,9,10],Mixolydian:[0,2,4,5,7,9,10]};
+function openPitcher(k){
+  const me=ed, box=document.createElement('div');box.className='atune pit';
+  box.innerHTML='<div role="dialog" aria-label="PITCHER ZXYNT"><h3>PITCHER ZXYNT, Insert '+k+'</h3></div>';
+  const body=box.firstChild, now=()=>mixOf(k).tune;
+  const set=c=>{if(ed!==me||!now())return closeTune();setMix(k,{tune:{...now(),...c}});save();keys()};
+  const graph=document.createElement('canvas');graph.width=600;graph.height=220;
+  const read=document.createElement('div');read.className='now';read.innerHTML='<span>--</span><small>0 cent</small><span>--</span>';
+  const pair=(...els)=>{const d=document.createElement('div');d.className='pair';d.append(...els);return d};
+  const select=(name,list,value,change)=>{const l=document.createElement('label'),el=document.createElement('select');list.forEach(([t,v])=>el.add(new Option(t,v)));el.value=value;el.onchange=()=>{commit();change(el.value)};l.append(name,el);return l};
+  const t=now();
+  const keySel=select('Key',NOTES.map((n,i)=>[n,i]),t.key,v=>set(tuneKeyOf(keyName2(+v))));
+  const scaleSel=select('Scale',Object.keys(PIT_SCALES).map(x=>[x,x]),t.sc||t.scale,v=>set({sc:v}));
+  // คีย์ที่เลือกเองต้องอยู่ในรูปแบบเดียวกับ Project Key จึงจะไม่ถูกทับเมื่อเปลี่ยนคีย์เพลง
+  function keyName2(n){const list=[...$('key').options].map(o=>o.value).filter(v=>keyParts(v)[1]!=='Chromatic'&&keyParts(v)[0]===n);return list.find(v=>keyParts(v)[1]===now().scale)||list[0]||''}
+  const kb=document.createElement('div');kb.className='kb';
+  let white=0;
+  const caps=NOTES.map((name,n)=>{
+    const black=name.includes('#');
+    const b=btn(name,'โน้ต '+name,()=>{const off=now()?.off||[];commit();set({off:off.includes(n)?off.filter(v=>v!==n):[...off,n]})});
+    if(black){b.className='blk';b.style.left=(white*100/7-4.5)+'%'}else white++;
+    kb.append(b);return b;
+  });
+  function keys(){
+    const p=now();if(!p)return;
+    const steps=PIT_SCALES[p.sc||p.scale];
+    caps.forEach((b,n)=>{b.setAttribute('aria-pressed',!p.off?.includes(n));b.classList.toggle('out',!steps.includes((n-p.key+12)%12))});
+  }
+  const dials=document.createElement('div');dials.className='dials';
+  const dial=(name,id,min,max,unit)=>{
+    const l=document.createElement('label'),d=document.createElement('div'),el=document.createElement('input'),o=document.createElement('output');
+    Object.assign(el,{type:'range',min,max,value:now()[id]??max});el.setAttribute('aria-label',name);d.className='dial';
+    const show=()=>{o.textContent=el.value+unit;d.style.setProperty('--a',(el.value-min)/(max-min)*270+'deg')};show();
+    let y,from;
+    d.onpointerdown=e=>{e.preventDefault();d.setPointerCapture(e.pointerId);commit();y=e.clientY;from=+el.value};
+    d.onpointermove=e=>{if(!d.hasPointerCapture(e.pointerId))return;el.value=Math.round(from+(y-e.clientY)*(max-min)/150);show();set({[id]:+el.value})};
+    el.onkeydown=()=>commit();el.oninput=()=>{show();set({[id]:+el.value})};
+    d.append(el);l.append(name,d,o);dials.append(l);
+  };
+  dial('Speed','speed',0,200,' ms');dial('Amount','amt',0,100,'%');dial('Vibrato','vib',0,100,'%');
+  dial('Gender / Formant','form',-5,5,' st');dial('Fine (A4)','ref',415,466,' Hz');dial('Transpose','trans',-12,12,' st');
+  const power=btn('',null,()=>{commit();set({on:!now().on});label()});power.className='pw';
+  const label=()=>{power.textContent=now()?.on?'เปิดอยู่':'ปิดอยู่ (bypass)';power.setAttribute('aria-pressed',!!now()?.on)};
+  body.append(graph,read,pair(keySel,scaleSel),kb,dials,
+    pair(select('ชนิดเสียง',Object.keys(RANGES).map(x=>[x,x]),t.input,v=>set({input:v})),select('Harmony',[['ปิด',0],['คู่ 3',2],['คู่ 5',4]],t.hv||0,v=>set({hv:+v}))),
+    tuneFoot(power,btn('ถอดออก',null,()=>{commit();setMix(k,{tune:null});save();closeTune()})));
+  const [from,cents,to]=read.children, pc=n=>(Math.round(n)%12+12)%12, note=n=>NOTES[pc(n)]+(Math.floor(Math.round(n)/12)-1);
+  let mid=60;
+  const draw=()=>{
+    if(!box.isConnected)return;requestAnimationFrame(draw);
+    const g=graph.getContext('2d'), h=now()?.on?chains.get(k)?.hist||[]:[], v=h.at(-1), last=h.findLast(x=>x);
+    if(last)mid+=(last[1]-mid)*.08;
+    const Y=n=>110-(n-mid)*16;
+    g.clearRect(0,0,600,220);g.font='13px sans-serif';
+    for(let n=Math.floor(mid)-8;n<=mid+8;n++){
+      g.fillStyle=NOTES[pc(n)].includes('#')?'#191d21':'#20252a';g.fillRect(34,Y(n)-8,566,15);
+      g.fillStyle='#8b969e';g.fillText(NOTES[pc(n)],6,Y(n)+4);
+    }
+    for(const [j,color,width] of [[0,'#d8dde0',1.5],[1,'#9be15d',4]]){
+      g.strokeStyle=color;g.lineWidth=width;g.beginPath();let pen=false;
+      h.forEach((p,i)=>{if(p)g[pen?'lineTo':'moveTo'](34+i*566/240,Y(p[j]));pen=!!p});g.stroke();
+    }
+    if(!last){g.fillStyle='#e8ede6';g.fillText('เล่นเพลง หรืออัดเสียงโดยเปิดปุ่มหูฟัง เพื่อดูระดับเสียง',130,100)}
+    from.textContent=v?note(v[0]):'--';to.textContent=v?note(v[1]):'--';
+    const c=v?Math.round((v[0]-Math.round(v[0]))*100):0;cents.textContent=(c>0?'+':'')+c+' cent';
+    caps.forEach((b,n)=>b.classList.toggle('hit',!!v&&pc(v[1])===n));
+  };
+  if(t.amt===undefined)setMix(k,{tune:{...t,amt:100}});
+  keys();label();dressTune(box,k);requestAnimationFrame(draw);
+}
 function tuneMenu(k,x,y){
   if(!ed)return;
   closeTrackMenu();
@@ -2007,7 +2117,7 @@ function tuneMenu(k,x,y){
   const has=style=>mixOf(k).tune&&(mixOf(k).tune.style||'classic')===style;
   const item=(name,style)=>btn((has(style)?'เปิดหน้า ':'ใส่ ')+name+(has(style)?'':' (Insert '+k+')'),null,()=>{closeTrackMenu();openTune(k,style)});
   const red=item('AUTO PITCH ZXYN T DAW','bl');red.style.color='#ff5a66';
-  m.append(item('AUTO TUNE MIX ZXYN T DAW','classic'),red,item('PITCHER (≈ FL Studio)','pitcher'));
+  m.append(item('AUTO TUNE MIX ZXYN T DAW','classic'),red,item('PITCHER ZXYNT','pitcher'));
   document.body.append(m);
   m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
@@ -3521,7 +3631,7 @@ function startPlay(opt={}){
     }
   };
   tick();playing.timer=setInterval(tick,25);
-  $('play').textContent='❚❚ พัก';
+  $('play').textContent='❚❚';
   playing.frame=requestAnimationFrame(frame);
 }
 function stopPlay(){
@@ -3531,7 +3641,7 @@ function stopPlay(){
   clearInterval(playing.timer);cancelAnimationFrame(playing.frame);
   playing.clicks.forEach(o=>o.stop());
   playing.nodes.forEach((n,i)=>{n.src.stop();n.src.disconnect();$('t'+i).querySelector('.meter i').style.height=0});
-  playing=null;$('play').textContent='▶ เล่น';
+  playing=null;$('play').textContent='▶';
   drawScope();document.querySelectorAll('#strips .meter i').forEach(m=>m.style.height=0);
 }
 function restart(change){const was=!!playing;stopPlay();change();if(was)startPlay()}
@@ -3583,7 +3693,7 @@ function showPlayhead(){
   const s=$('scroll'), x=ed.beat*px;
   if(x<s.scrollLeft||x>s.scrollLeft+s.clientWidth-120)s.scrollLeft=x-16;
 }
-$('play').onclick=()=>{if(!ed)return;if(rec&&!playing)return finishRec();playing?stopPlay():playFromHere()};
+$('play').onclick=()=>{if(!ed)return;if(rec&&!playing)return finishRec();playing?stopPlay():armRec?record():playFromHere()};
 $('halt').onclick=()=>{if(!ed)return;if(rec&&!playing)return finishRec();if(playing)return stopBack();ed.beat=0;movePlayhead();$('scroll').scrollLeft=0};
 $('metro').onclick=()=>{metroOn=!metroOn;audio();$('metro').setAttribute('aria-pressed',metroOn);if(!metroOn)playing?.clicks.forEach(o=>o.stop())};
 $('bpm').onchange=()=>{
@@ -3761,19 +3871,29 @@ function dragHead(el){
 }
 
 // ---------- อัดเสียง ----------
-let rec=null, arming=false;
+let rec=null, arming=false, armRec=false;
+function recUi(){const b=$('rec');b.setAttribute('aria-pressed',armRec||!!rec);b.classList.toggle('live',!!rec)}
 let micOk=false;
+// แบบ FL Studio: ปุ่มอัด = Arm, กดเล่นจึงเริ่มอัด, กดหยุดแล้วปุ่มอัดยังค้างไว้
 async function toggleRec(){
   if(!ed||arming)return;
-  if(rec)return stopBack();
+  // กดปุ่มอัดขณะอัด = Punch out (เพลงเล่นต่อ)
+  if(rec){armRec=false;finishRec();return}
+  if(armRec){armRec=false;recUi();say('ปิดโหมดอัด');return}
   grabKeys();
   arming=true;
   let state;
   try{state=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}
   arming=false;
-  // อนุญาตแล้ว (จากครั้งก่อนหรือจากตั้งค่า) อัดได้ทันที
-  if(state==='granted'||(micOk&&state!=='denied'))return record();
+  if(state==='granted'||(micOk&&state!=='denied'))return armOn();
   askMic();
+}
+// เล่นอยู่แล้ว = Punch in ทันที, ยังไม่เล่น = รอกดเล่น
+function armOn(){
+  if(!ed)return;
+  armRec=true;recUi();
+  if(playing)return record();
+  say('พร้อมอัด: กด ▶ หรือ Space เพื่อเริ่มอัด');
 }
 function askMic(message){
   $('askText').textContent=message||'ต้องอนุญาตใช้ไมโครโฟนก่อนอัดเสียง';
@@ -3781,14 +3901,14 @@ function askMic(message){
   if(!$('micAsk').open)$('micAsk').showModal();
 }
 $('askNo').onclick=()=>$('micAsk').close();
-$('askYes').onclick=()=>{$('micAsk').close();grabKeys();record()};
+$('askYes').onclick=()=>{$('micAsk').close();grabKeys();armOn()};
 // ดึงโฟกัสกลับมาที่หน้าเพลง เพื่อให้คีย์ลัดใช้ได้หลังกดอัด หรือหลังกล่องขออนุญาตไมค์ของเบราว์เซอร์
 // iPad: ให้ช่องกรอกที่มองไม่เห็นรับคีย์จากคีย์บอร์ดจริง (inputmode=none จึงไม่เปิดแป้นบนจอ)
 const isPad=/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const keyBox=Object.assign(document.createElement('input'),{id:'keys',inputMode:'none',autocomplete:'off',tabIndex:-1});
 keyBox.setAttribute('aria-hidden','true');
 keyBox.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;pointer-events:none';
-keyBox.oninput=()=>{const v=keyBox.value;keyBox.value='';if(rec&&/[ rพ]/i.test(v))stopBack()};
+keyBox.oninput=()=>{const v=keyBox.value;keyBox.value='';if(rec&&v.includes(' '))stopBack();else if(rec&&/[rพ]/i.test(v))toggleRec()};
 $('Edit').append(keyBox);
 if(isPad)$('Edit').addEventListener('click',e=>{if(!e.target.closest('input,select,label,dialog'))keyBox.focus({preventScroll:true})});
 function grabKeys(){if(isPad){window.focus();if(document.activeElement!==keyBox)keyBox.focus({preventScroll:true});return}const s=$('scroll');window.focus();s.tabIndex=-1;s.style.outline='none';s.focus({preventScroll:true})}
@@ -3867,14 +3987,16 @@ async function record(){
   const inputs=new Map();
   try{
     setSession('play-and-record');
-    stopPlay();
+    const punchIn=!!playing;
     await loadCapture();
     for(const r of armed){
       if(!inputs.has(r.dev))inputs.set(r.dev,await openInput(r.dev,armed.some(o=>o.dev===r.dev&&o.ch!=='auto')));
     }
     micOk=true;
     await Promise.all([...inputs.values()].map(x=>x.ready));
-    if(ed!==me){inputs.forEach(closeInput);return}
+    // ระหว่างรอไมค์ ผู้ใช้กดหยุดไปแล้ว หรือออกจากโปรเจกต์
+    if(ed!==me||!armRec||(punchIn&&!playing)){inputs.forEach(closeInput);return}
+    if(!punchIn)stopPlay();
     selectTrack(armed[0].n);
     for(const r of armed){
       const x=r.input=inputs.get(r.dev);
@@ -3886,9 +4008,12 @@ async function record(){
     const R=recRange(), bar=60/me.bpm*BEATS;
     const stream=inputs.values().next().value.stream;
     const lat=(ac.outputLatency||0)+(stream.getAudioTracks()[0].getSettings?.().latency||0)+(+prefs.recMs||0)/1000;
-    const s={me,n:armed[0].n,tracks:armed,inputs,lat,loop:R.loop,punch:!R.loop&&R.punch,a:(R.a-1)*BEATS,b:R.b*BEATS,keep:!!prefs.recKeep,waiting:!!prefs.recWait};
+    const s={me,n:armed[0].n,tracks:armed,inputs,lat,loop:R.loop,punch:!R.loop&&R.punch,a:(R.a-1)*BEATS,b:R.b*BEATS,keep:!!prefs.recKeep,waiting:!punchIn&&!!prefs.recWait};
+    if(punchIn)s.loop=s.punch=false;
+    const origin=me.beat;
     if(s.loop)me.beat=s.a;else if(s.punch)me.beat=Math.max(0,s.a-BEATS);
-    me.mark=me.beat;s.start=me.beat;
+    if(!punchIn)me.mark=origin;
+    s.start=punchIn?position():me.beat;
     rec=s;
     for(const r of armed){
       const live=r.live=document.createElement('div');live.className='clip live';
@@ -3896,13 +4021,17 @@ async function record(){
       live.style.left='calc(var(--beat)*'+(s.punch?s.a:s.start)+')';live.style.width='0';$('t'+r.n).lastChild.append(live);
     }
     applyMonitor();
-    $('rec').setAttribute('aria-pressed',true);$('rec').textContent='■ หยุดอัด';movePlayhead();showPlayhead();
-    if(s.waiting){
+    recUi();movePlayhead();showPlayhead();
+    if(punchIn){
+      if(!s.keep)for(const r of armed){const node=playing.nodes.get(r.n);node?.src.stop();node?.src.disconnect()}
+      s.origin=ac.currentTime+lat;s.start=position();
+      say('Punch in: กำลังอัดลง track '+armed.map(r=>r.n).join(', '));
+    }else if(s.waiting){
       say('รอเสียงเข้าไมค์… (กด ■ เพื่อยกเลิก)');
       inputs.forEach(x=>{x.armed=true;x.onblock=()=>{if(rec===s&&s.waiting&&x.loud!==null)rollRec(s,x.loud)}});
     }else rollRec(s);
   }catch(e){
-    if(rec){rec=null;resetRecUi(armed)}
+    armRec=false;if(rec){rec=null;resetRecUi(armed)}else recUi();
     inputs.forEach(closeInput);setSession('auto');
     micOk=false;say(micError(e));if(ed===me)askMic(micError(e));
   }finally{
@@ -3975,11 +4104,10 @@ function drawLive(){
 }
 function resetRecUi(list){
   for(const r of list){
-    r.live?.remove();
     const m=$('t'+r.n)?.querySelector('.meter i');if(m)m.style.height=0;
     const mm=$('strips').children[r.n]?.querySelector('.meter i');if(mm)mm.style.height=0;
   }
-  $('rec').setAttribute('aria-pressed',false);$('rec').textContent='● อัด';
+  recUi();
 }
 async function makeTake(x,ch,a,b){
   const sr=ac.sampleRate, i0=Math.max(0,Math.round(a*sr)-x.first), i1=Math.min(x.len,Math.round(b*sr)-x.first);
@@ -4003,6 +4131,8 @@ function finishRec(){
   if(!rec)return;
   const s=rec;rec=null;
   resetRecUi(s.tracks);
+  const lives=s.tracks.map(r=>r.live);
+  for(const el of lives){if(s.waiting)el.remove();else el.querySelector('.nm').textContent='กำลังบันทึก…'}
   for(const r of s.tracks)r.tap.disconnect();
   // เสียงที่ร้องก่อนกดหยุดยังเดินทางมาไม่ถึง รอให้ครบตามดีเลย์ก่อนปิดไมค์
   const end=ac.currentTime+Math.max(0,s.lat), waiting=s.waiting;
@@ -4012,7 +4142,7 @@ function finishRec(){
     s.inputs.forEach(closeInput);if(!rec)setSession('auto');
     if(waiting){if(ed===s.me)say('ยกเลิกการอัดแล้ว');return}
     await storeTakes(s,end);
-  }).catch(()=>{if(ed===s.me)say('บันทึกเสียงที่อัดไม่สำเร็จ')});
+  }).catch(()=>{if(ed===s.me)say('บันทึกเสียงที่อัดไม่สำเร็จ')}).finally(()=>lives.forEach(el=>el.remove()));
 }
 async function storeTakes(s,end){
   const me=s.me, spb=60/me.bpm, passes=s.loop?Math.max(1,Math.ceil((end-s.origin)/((s.b-s.a)*spb))):1;
@@ -4068,7 +4198,9 @@ async function storeTakes(s,end){
   }
   save(me);
   me.sel=made[0].r.n;me.picked=new Set(picked);
-  if(ed===me){restart(()=>build());say(lost?'track ว่างไม่พอ มี '+lost+' เทคที่ไม่ได้วางลง':'อัดเสร็จแล้ว (ระดับไมค์ '+Math.min(100,Math.round(peak*100))+'%)')}
+  if(ed===me){
+    // ถ้า Punch in รอบใหม่อยู่ ห้ามเริ่มเล่นใหม่ เพราะจะหยุดการอัด
+    if(rec)ALL_TRACKS().forEach(drawTrack);else restart(()=>build());say(lost?'track ว่างไม่พอ มี '+lost+' เทคที่ไม่ได้วางลง':'อัดเสร็จแล้ว (ระดับไมค์ '+Math.min(100,Math.round(peak*100))+'%)')}
 }
 
 // ---------- หน้าต่างตัวเลือกการอัด ----------
@@ -4103,7 +4235,7 @@ $('recDlg').onchange=e=>{
   // ลูปกับ Punch ใช้ช่วงเดียวกัน เปิดได้ทีละอย่าง
   if(id==='recPunch'&&R.punch)R.loop=false;else if(R.loop)R.punch=false;
   R.a=Math.max(1,Math.floor(+$('recA').value)||1);R.b=Math.max(R.a,Math.floor(+$('recB').value)||R.a);
-  showRecOpts();drawRecRange();
+  showRecOpts();drawRecRange();quickUi();
 };
 addEventListener('keydown',e=>{
   if(!ed||rec||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||document.querySelector('dialog[open]'))return;
@@ -4112,9 +4244,35 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyI'){prefs.recWait=!prefs.recWait;say(prefs.recWait?'รอเสียงเข้า: เปิด':'รอเสียงเข้า: ปิด')}
   else if(e.code==='KeyL'){R.loop=!R.loop;if(R.loop)R.punch=false;drawRecRange();say(R.loop?'อัดวนลูป ห้อง '+R.a+'–'+R.b+': เปิด':'อัดวนลูป: ปิด')}
   else return;
-  e.preventDefault();savePrefs();
+  e.preventDefault();savePrefs();quickUi();
 },true);
 $('rec').onclick=toggleRec;
+const MENUS={
+  file:()=>[['บันทึก (Ctrl+S)',()=>$('savebtn').click()],['นำเข้าไฟล์เสียง / วิดีโอ',()=>{fileTrack=ed.sel||1;$('file').click()}],['ดาวน์โหลด WAV / MP3',()=>{const p=projects().find(x=>x.id===ed.id);if(p)download({...p,tracks:ed.tracks,bpm:ed.bpm,key:ed.key,mix:ed.mix})}],['กลับหน้าโปรเจกต์',()=>$('back').click()]],
+  edit:()=>[['ย้อนกลับ (Ctrl+Z)',()=>travel('past','future')],['ทำซ้ำ (Ctrl+Y)',()=>travel('future','past')],['คัดลอก (Ctrl+C)',()=>copyClips(ed.picked.size?[...ed.picked]:ed.sel?keysOf(ed.sel):[])],['วาง (Ctrl+V)',pasteClips],['ตัดแบ่ง',()=>splitClips([...ed.picked])],['ลบคลิปที่เลือก',()=>removeClips([...ed.picked])]],
+  add:()=>[['เครื่องดนตรี / บีท',()=>$('beatBtn').click()],['ไฟล์เสียงลง track ที่เลือก',()=>{fileTrack=ed.sel||1;$('file').click()}],['Arm อัด track '+(ed.sel||1),()=>toggleArm(ed.sel||1)]],
+  view:()=>[['Mixer',()=>$('mix').click()],['เครื่องดนตรี',()=>$('beatBtn').click()],['ซูมเข้า',()=>zoom(2)],['ซูมออก',()=>zoom(.5)]],
+  opt:()=>[['ตั้งค่า Audio / ธีม',()=>document.querySelector('#Edit .opensettings').click()],['ตัวเลือกการอัด',()=>$('recOpt').click()],['ฟังเสียงตัวเองตอนอัด: '+(prefs.monitor?'เปิด':'ปิด'),()=>$('mon').click()],['Metronome: '+(metroOn?'เปิด':'ปิด'),()=>$('metro').click()]],
+  tool:()=>{const k=Math.min(ed.sel||1,INSERTS);return [['Pitcher / Auto Tune (Insert '+k+')',()=>openTune(k,'pitcher')],['Auto Tune Mix (Insert '+k+')',()=>openTune(k,'classic')],['Auto Pitch (Insert '+k+')',()=>openTune(k,'bl')]]}
+};
+$('menus').onclick=e=>{
+  const b=e.target.closest('button');if(!b||!ed)return;
+  closeTrackMenu();
+  const m=document.createElement('div');m.className='tmenu';
+  for(const [text,fn] of MENUS[b.dataset.m]())m.append(btn(text,null,()=>{closeTrackMenu();if(rec&&['file','edit','add'].includes(b.dataset.m))return say('หยุดอัดก่อน');fn()}));
+  document.body.append(m);
+  const r=b.getBoundingClientRect();
+  m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-4))+'px';m.style.top=r.bottom+2+'px';
+};
+function quickUi(){
+  $('qWait').setAttribute('aria-pressed',!!prefs.recWait);$('qCount').setAttribute('aria-pressed',!!prefs.recCount);
+  $('qLoop').setAttribute('aria-pressed',!!ed?.range?.loop);
+}
+function quick(change){if(!ed)return;if(rec)return say('หยุดอัดก่อน');change();savePrefs();quickUi();drawRecRange()}
+$('qWait').onclick=()=>quick(()=>prefs.recWait=!prefs.recWait);
+$('qCount').onclick=()=>quick(()=>prefs.recCount=prefs.recCount?0:1);
+$('qLoop').onclick=()=>quick(()=>{const R=recRange();R.loop=!R.loop;if(R.loop){R.punch=false;say('ลูปห้อง '+R.a+'–'+R.b+' เปลี่ยนช่วงได้ที่ ▾')}});
+quickUi();
 
 // ---------- ฟังเสียงตัวเองตอนอัด ----------
 // ส่งเสียงไมค์ผ่าน Insert ของ track ที่อัด (ไฟล์ที่บันทึกยังเป็นเสียงจากไมค์ตรง ๆ)
@@ -4318,7 +4476,7 @@ const BY_KEY={' ':'Space',';':'Semicolon',"'":'Quote','ว':'Semicolon','ง':'Q
 const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key?.toLowerCase()]||'';
 // ขณะอัด: Space หรือ R = หยุดอัด
 const held=new Set();
-const stopKey=(e,code)=>rec&&(code==='Space'||code==='KeyR')&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+const stopKey=(e,code)=>rec&&code==='Space'&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
 // ---------- คัดลอก / วาง track (Ctrl+C / Ctrl+V) ----------
 let clipboard=null;
 function copyClips(list){
@@ -4382,7 +4540,7 @@ addEventListener('keydown',e=>{
   if(code==='Space'){
     e.preventDefault();if(e.repeat||arming)return;
     // Space: หยุดแล้วกลับจุดเริ่ม, Shift+Space: หยุดตรงนี้
-    if(!playing)playFromHere();else if(e.shiftKey)stopPlay();else stopBack();
+    if(rec&&!playing)finishRec();else if(!playing)armRec?record():playFromHere();else if(e.shiftKey)stopPlay();else stopBack();
   }
   if(code==='KeyR'){e.preventDefault();if(!e.repeat)toggleRec()}
 },true);
@@ -4391,6 +4549,7 @@ addEventListener('keyup',e=>{
   const code=keyName(e), seen=held.delete(code);
   // บางครั้ง iPad ส่งมาแค่ตอนปล่อยปุ่ม
   if(!seen&&stopKey(e,code)){e.preventDefault();return stopBack()}
+  if(!seen&&rec&&code==='KeyR')return toggleRec();
   if(code==='Space'&&!typing(e))e.preventDefault();
 },true);
 for(const id of ['key','bpm'])$(id).addEventListener('change',()=>$(id).blur());
