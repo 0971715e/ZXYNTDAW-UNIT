@@ -583,6 +583,18 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 .atune .kb button.out{opacity:.45}
 .atune .kb button[aria-pressed=false]{background:#6b7075;text-decoration:line-through}
 .atune .kb button.hit{background:var(--blue);color:#111;opacity:1}
+
+/* Mixer สไตล์ FL */
+#mixer{height:min(440px,62%);background:#2b343a}
+#mixer .strip{width:52px;min-height:300px;background:#46545c;border:1px solid #1b2226}
+#mixer .strip.master{background:#55656e;margin-right:6px}
+#mixer .strip .meter{height:80px;width:18px;background:#1b2226}
+#mixer .strip .meter i{background:linear-gradient(#ff9f43,#8fe36b 40%)}
+#mixer .strip .fader{min-height:70px}
+#mixer .strip .solo{flex:none;width:30px;padding:1px 0;font-weight:700}
+#mixer .strip .solo[aria-pressed=true]{background:#ffd166;color:#1c1f21}
+#mixer .strip .send{flex:none;width:44px;margin:0;accent-color:#ff9f43}
+#mix{border-color:#ff9f43}
 </style>
 </head>
 <body>
@@ -622,11 +634,11 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 <section id="Edit" hidden>
   <header><button id="back">กลับ</button><nav id="menus" aria-label="เมนู"><button data-m="file">ไฟล์</button><button data-m="edit">แก้ไข</button><button data-m="add">เพิ่ม</button><button data-m="view">ดู</button><button data-m="opt">ตัวเลือก</button><button data-m="tool">เครื่องมือ</button></nav><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
   <div class="bar">
-    <div class="grp transport"><button id="rec" aria-pressed="false" aria-label="อัด" title="อัด (R): กดเพื่อ Arm แล้วกดเล่น">●</button><button id="play" aria-label="เล่น" title="เล่น / พัก (Space)">▶</button><button id="halt" aria-label="หยุด" title="หยุด">■</button><button id="recOpt" aria-label="ตัวเลือกการอัด" title="ตัวเลือกการอัด">▾</button></div>
+    <div class="grp transport"><button id="rec" aria-pressed="false" aria-label="อัด" title="อัด (R): กดเพื่อ Arm แล้วกดเล่น">●</button><button id="play" aria-label="เล่น" title="เล่น / พัก (Space)">▶</button><button id="halt" aria-label="หยุด" title="หยุด">■</button><button id="recOpt" aria-label="ตัวเลือกการอัด" title="ตัวเลือกการอัด">ตั้งค่าอัด ▾</button></div>
     <div class="grp"><button id="metro" aria-pressed="false" title="Metronome">เมโทร</button><button id="qWait" aria-pressed="false" title="รอเสียงเข้า (Ctrl+I)">รอเสียง</button><button id="qCount" aria-pressed="false" title="นับก่อนอัด (Ctrl+P)">นับ 3·2·1</button><button id="qLoop" aria-pressed="false" title="อัดวนลูป (Ctrl+L)">ลูป</button></div>
     <div class="grp"><label class="tempo"><input id="bpm" type="number" min="20" max="300" inputmode="numeric"><small>BPM</small></label><div class="lcd"><span id="time">0:00.00</span><span id="pos">1.1</span></div></div>
     <div class="grp"><span id="outbox"><canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas><span id="vu" role="meter" aria-label="ระดับเสียงรวม" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span class="vubar"><i></i></span><output>-∞ dB</output></span></span></div>
-    <div class="grp"><button id="beatBtn" aria-pressed="false" aria-controls="beat">เครื่องดนตรี</button><button id="mix" aria-pressed="false">Mixer</button><button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></div>
+    <div class="grp"><button id="beatBtn" aria-pressed="false" aria-controls="beat">เครื่องดนตรี</button><button id="mix" aria-pressed="false" title="Mixer (F9)">🎚 Mixer F9</button><button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></div>
     <div class="grp"><label>Key<button id="keyBtn" aria-haspopup="dialog">C Major</button><select id="key" hidden></select></label><button id="genreBtn" aria-haspopup="dialog">แนวเพลง: —</button></div>
   </div>
   <p class="msg" id="edmsg" role="status" style="padding:0 8px;min-height:0"></p>
@@ -933,7 +945,7 @@ async function renderProject(p,raw,minLen=0){
     }
   }
   // ไม่มีเสียง: ได้ไฟล์เงียบ 2 วินาที
-  const tail=Object.values(p.mix||{}).some(m=>m.fx?.some(s=>s?.on&&['Reverb','Delay / Echo','Vocal Preset'].includes(FX[s.id]?.cat)))?5:0;
+  const tail=Object.values(p.mix||{}).some(m=>m.send>0||m.fx?.some(s=>s?.on&&['Reverb','Delay / Echo','Vocal Preset'].includes(FX[s.id]?.cat)))?5:0;
   const end=clips.length?Math.max(...clips.map(c=>c.start+c.dur)):0, len=Math.max(minLen,clips.length?end+tail:2);
   const ctx=new OfflineAudioContext(2,Math.ceil(len*RATE),RATE);
   const main=makeStrip(ctx,raw?ctx.destination:ceiling(ctx,ctx.destination)), inserts=new Map();
@@ -944,7 +956,7 @@ async function renderProject(p,raw,minLen=0){
     let to=main;
     if(c.n<=INSERTS){
       to=inserts.get(c.n);
-      if(!to){inserts.set(c.n,to=makeStrip(ctx,main.input));setStrip(to,p.mix?.[c.n]);autoSchedule(to,p.mix?.[c.n]?.auto,0,0,spb,Infinity)}
+      if(!to){inserts.set(c.n,to=makeStrip(ctx,main.input));to.master=main.input;to.muted=soloOff(p.mix,c.n);setStrip(to,p.mix?.[c.n]);autoSchedule(to,p.mix?.[c.n]?.auto,0,0,spb,Infinity)}
     }
     const src=ctx.createBufferSource();
     src.buffer=c.buf;
@@ -3247,8 +3259,28 @@ function makeStrip(ctx,dest){
   aLp.type='lowpass';aLp.Q.value=0;aLp.frequency.value=ctx.sampleRate/2;fxOut.connect(aLp).connect(aGain).connect(aPan).connect(pan);pan.connect(vol);vol.connect(post);
   return {input,pan,vol,fxIn,fxOut,dest:post,post,real:dest,auto:{vol:aGain.gain,pan:aPan.pan,cut:aLp.frequency}};
 }
+// Solo + Send (reverb bus กลาง)
+const soloOff=(mix,k)=>k>0&&!mix?.[k]?.solo&&Object.entries(mix||{}).some(([i,x])=>+i>0&&x?.solo);
+const sendBuses=new WeakMap();
+function sendBus(dest){
+  let b=sendBuses.get(dest);
+  if(!b){
+    const ctx=dest.context, n=Math.floor(ctx.sampleRate*1.8), ir=ctx.createBuffer(2,n,ctx.sampleRate);
+    let seed=1;
+    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<n;i++){seed=seed*16807%2147483647;d[i]=(seed/1073741823.5-1)*(1-i/n)**3}}
+    b=ctx.createConvolver();b.buffer=ir;b.connect(dest);sendBuses.set(dest,b);
+  }
+  return b;
+}
+function setSend(c,m){
+  if(!c.master)return;
+  const a=(m?.send??0)/100;
+  if(!c.send){if(!a)return;c.send=c.vol.context.createGain();c.vol.connect(c.send);c.send.connect(sendBus(c.master))}
+  c.send.gain.value=a;
+}
 function setStrip(c,m){
-  c.vol.gain.value=m?.off?0:(m?.v??100)/100;
+  c.vol.gain.value=m?.off||c.muted?0:(m?.v??100)/100;
+  setSend(c,m);
   c.pan.pan.value=(m?.p??0)/100;
   routeFx(c,m?.fx);
   routeTune(c,m?.tune);
@@ -3264,11 +3296,12 @@ function chain(k){
     let an=null, dest;
     if(k){an=ac.createAnalyser();an.fftSize=1024;an.connect(chain(0).input);dest=an}else dest=ceiling(ac,bus());
     c={...makeStrip(ac,dest),an,data:new Float32Array(1024)};
-    chains.set(k,c);setStrip(c,mixOf(k));
+    if(k){c.master=chain(0).input;c.muted=soloOff(ed?.mix,k)}
+chains.set(k,c);setStrip(c,mixOf(k));
   }
   return c;
 }
-function applyMix(){for(const [k,c] of chains)setStrip(c,mixOf(k))}
+function applyMix(){for(const [k,c] of chains){c.muted=soloOff(ed?.mix,k);setStrip(c,mixOf(k))}}
 // ---------- แถบเลือก (คีย์ / แนวเพลง / มาสเตอร์) ----------
 function openSheet(title,note,items){
   const list=$('sheetList');list.textContent='';$('sheetTitle').textContent=title;$('sheetNote').textContent=note||'';
@@ -3683,7 +3716,9 @@ const panText=p=>p?(p<0?'ซ้าย ':'ขวา ')+Math.abs(p)+'%':'กลา
 function drawStrip(k){
   const el=$('strips').children[k], m=mixOf(k);
   el.classList.toggle('tuned',!!m.tune?.on);el.classList.toggle('hasfx',!!m.fx?.some(Boolean));
-  el.classList.toggle('colored',!!m.color);el.style.setProperty('--tc',m.color||'');
+  el.classList.toggle('colored',!!m.color);
+  if(k){el.querySelector('.solo').setAttribute('aria-pressed',!!m.solo);el.querySelector('.send').value=m.send??0}
+  el.style.setProperty('--tc',m.color||'');
   if(k===fxTarget)drawSlots();el.classList.toggle('bl',m.tune?.style==='bl');
   if(!k)el.querySelector('.mst').setAttribute('aria-pressed',!!m.master);
   const fader=el.querySelector('.fader'), knob=el.querySelector('.knob'), led=el.querySelector('.led');
@@ -3696,7 +3731,8 @@ function drawStrip(k){
 function drawMix(){fillTargets();drawSlots();for(let k=0;k<=INSERTS;k++)drawStrip(k)}
 function setMix(k,change){
   ed.mix[k]={...mixOf(k),...change};
-  const c=chains.get(k);if(c)setStrip(c,ed.mix[k]);
+  if('solo' in change){applyMix();drawMix();return}
+  const c=chains.get(k);if(c){c.muted=soloOff(ed.mix,k);setStrip(c,ed.mix[k])}
   drawStrip(k);
 }
 function showTip(el,text){
@@ -3749,6 +3785,13 @@ for(let i=0;i<=INSERTS;i++){
   const d=document.createElement('div');d.className=i?'strip':'strip master';
   d.innerHTML='<b>'+(i||'M')+'</b><span>'+stripName(i)+'</span><div class="meter"><i></i></div><button class="led" aria-pressed="true"></button><div class="knob"></div><div class="fader"></div>';
   $('strips').append(d);
+if(i){
+  const so=btn('S','ฟังเดี่ยว Insert '+i,()=>{if(!ed)return;commit();setMix(i,{solo:!mixOf(i).solo});save()});so.className='solo';
+  const sd=document.createElement('input');sd.type='range';sd.min=0;sd.max=100;sd.value=0;sd.className='send';sd.title='Send ไป Reverb';sd.setAttribute('aria-label','Send Insert '+i);
+  sd.onpointerdown=sd.onclick=e=>e.stopPropagation();
+  sd.oninput=()=>ed&&setMix(i,{send:+sd.value});sd.onchange=()=>ed&&save();
+  d.querySelector('.led').after(so);d.append(Object.assign(document.createElement('small'),{textContent:'SEND'}),sd);
+}
   if(i)bindTune(d,i);
   if(!i){
     const b=btn('MST','มาสเตอร์ลงสตรีมมิ่ง',()=>ed&&masterMenu());b.className='mst';d.querySelector('.meter').before(b);
@@ -3764,6 +3807,7 @@ for(let i=0;i<=INSERTS;i++){
 function showMixer(open){$('mixer').hidden=!open;$('mix').setAttribute('aria-pressed',open)}
 $('mix').onclick=()=>showMixer($('mixer').hidden);
 $('mixClose').onclick=()=>showMixer(false);
+addEventListener('keydown',e=>{if(e.key==='F9'&&ed){e.preventDefault();showMixer($('mixer').hidden)}});
 drawScope();
 function startPlay(opt={}){
   beatStop();
