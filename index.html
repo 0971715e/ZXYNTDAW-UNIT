@@ -456,6 +456,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 .atune select{background:linear-gradient(#2c3035,#212428)}
 .atune .dials,.atune .notes,.atune .presets,.atune .foot{background:#121417;border:1px solid #2c3035;border-radius:8px;padding:8px}
 #fxDlg button,.atune button{cursor:pointer;touch-action:manipulation}
+.atune .tkey{width:100%;text-align:left;background:linear-gradient(#2c3035,#212428)}
 </style>
 </head>
 <body>
@@ -1037,7 +1038,7 @@ function showEditor(p){
   if(ed&&ed.id===p.id)return;
   leaveEditor();
   const me=ed={id:p.id,bpm:p.bpm||120,key:fixKey(p.key||'C Major'),tracks:(p.tracks||[]).map(t=>({...t})),mix:JSON.parse(JSON.stringify(p.mix||{})),cache:new Map(),past:[],future:[],sel:0,beat:0,picked:new Set()};
-  $('bpm').value=ed.bpm;$('key').value=ed.key;showKey();showGenre();say('');
+  $('bpm').value=ed.bpm;$('key').value=ed.key;showKey();syncTuneKeys();showGenre();say('');
   $('scroll').scrollTo(0,0);chooseTarget(null);build();drawMix();applyMix();historyButtons();
   loadAudio();
 }
@@ -1795,6 +1796,26 @@ function dressTune(box,k){
   box.dataset.k=k;document.body.append(box);
   dragWin(box,bar,'tune');winFocus(box);showWin(box,'tune',24);document.activeElement?.blur();if(ed)grabKeys();
 }
+// คีย์ของ Auto Tune: ปกติตามคีย์เพลง (Project Key) เสมอ หรือเลือกเองจากรายการเดียวกัน (เก็บใน tune.own)
+const keyLabel=v=>v==='-'?'- (Chromatic)':[...$('key').options].find(o=>o.value===v)?.text||v;
+const tuneKeyOf=own=>{const [key,scale]=keyParts(own||ed.key);return {own:own||'',key,scale}};
+function syncTuneKeys(){
+  for(const m of Object.values(ed.mix))if(m.tune)Object.assign(m.tune,tuneKeyOf(m.tune.own));
+  applyMix();
+}
+function tuneKeyField(k){
+  const label=document.createElement('label'), own=mixOf(k).tune.own;
+  const b=btn(own?keyLabel(own):'ตามคีย์เพลง · '+keyLabel(ed.key),null,()=>{
+    const me=ed, now=mixOf(k).tune?.own||'';
+    const pick=value=>()=>{
+      const t=mixOf(k).tune;if(ed!==me||!t)return;
+      commit();setMix(k,{tune:{...t,...tuneKeyOf(value)}});save();openTune(k,t.style||'classic');
+    };
+    openSheet('Auto Tune Key','',[{label:'ตามคีย์เพลง ('+keyLabel(ed.key)+')',on:!now,fn:pick('')},
+      ...[...$('key').options].map(o=>({label:keyLabel(o.value),on:o.value===now,fn:pick(o.value)}))]);
+  });
+  b.className='tkey';b.setAttribute('aria-haspopup','dialog');label.append('Key',b);return label;
+}
 function tuneFoot(...buttons){const d=document.createElement('div');d.className='foot';d.append(...buttons);return d}
 function openTune(k,style='classic'){
   closeTune();
@@ -1844,9 +1865,7 @@ function openTune(k,style='classic'){
   };
   requestAnimationFrame(draw);
   select('ชนิดเสียง','input',Object.keys(RANGES).map(x=>[x,x]));
-  select('Key','key',NOTES.map((x,i)=>[x,i]));
-  select('Scale','scale',['Major','Minor','Chromatic'].map(x=>[x,x]));
-  body.append(knobs);
+  body.append(tuneKeyField(k),knobs);
   slider('Retune Speed','speed',200,' ms');
   slider('Flex-Tune','flex',100,'%');
   slider('Humanize','human',100,'%');
@@ -1881,8 +1900,7 @@ function openTuneBL(k){
   level.append(out,range);show();body.append(tuneReadout(k,box),fx,level);
   const select=(name,id,list)=>{const l=document.createElement('label'),el=document.createElement('select');list.forEach(([t,v])=>el.add(new Option(t,v)));el.value=now()[id];
     el.onchange=()=>{commit();set({[id]:id==='key'?+el.value:el.value})};l.append(name,el);body.append(l)};
-  select('Key','key',NOTES.map((x,i)=>[x,i]));
-  select('Scale','scale',['Major','Minor','Chromatic'].map(x=>[x,x]));
+  body.append(tuneKeyField(k));
   select('ชนิดเสียง','input',Object.keys(RANGES).map(x=>[x,x]));
   const toggle=btn('',null,()=>{commit();set({on:!now().on});power()});
   const power=()=>{toggle.textContent=now()?.on?'เปิดอยู่':'ปิดอยู่ (bypass)';toggle.setAttribute('aria-pressed',!!now()?.on)};
@@ -2497,6 +2515,7 @@ function cleanPreset(d){
     out.tune={on:t.on!==false,input:t.input,key:Math.round(num(t.key,0,11,0)),scale:['Major','Minor','Chromatic'].includes(t.scale)?t.scale:'Major',
       speed:num(t.speed,0,200,20),flex:num(t.flex,0,100,0),human:num(t.human,0,100,0),vib:num(t.vib,0,100,50),trans:num(t.trans,-12,12,0),ref:num(t.ref,415,466,440),track:num(t.track,0,100,50),
       level:num(t.level,0,100,70),off:Array.isArray(t.off)?t.off.filter(n=>Number.isInteger(n)&&n>=0&&n<12):[]};
+    if(KEYS.includes(t.own))out.tune.own=t.own;
     if(t.style==='bl'){out.tune.style='bl';out.tune.fx=has(BL_FX,t.fx)?t.fx:'classic'}
   }
   return out;
@@ -2506,8 +2525,8 @@ function applyPreset(k,preset){
   commit();
   const change={fx:preset.fx.map(s=>s&&{...s,p:{...s.p}})};
   if(preset.color)change.color=preset.color;
-  if(preset.tune&&k)change.tune={...preset.tune,off:[...preset.tune.off]};
-  setMix(k,change);save();chooseTarget(k);
+  if(preset.tune&&k)change.tune={...preset.tune,...tuneKeyOf(preset.tune.own),off:[...preset.tune.off]};
+  setMix(k,change);save();chooseTarget(k);refreshPanels();
   say('ใส่ preset “'+preset.name+'” ที่ '+stripName(k)+' แล้ว (กด ↶ เพื่อย้อนกลับ)');
 }
 function keepPreset(preset){
@@ -3294,7 +3313,7 @@ $('bpm').onchange=()=>{
   $('bpm').value=v;
   commit();restart(()=>{ed.bpm=v});build();save();
 };
-$('key').onchange=()=>{if(ed){commit();ed.key=$('key').value;showKey();save()}};
+$('key').onchange=()=>{if(ed){commit();ed.key=$('key').value;showKey();syncTuneKeys();refreshPanels();save()}};
 $('scroll').addEventListener('scroll',()=>{paintSoon();growGrid()},{passive:true});
 function growGrid(){
   if(!ed)return;
