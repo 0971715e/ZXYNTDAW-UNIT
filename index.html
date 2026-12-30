@@ -304,6 +304,16 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #roll .key>button:first-child{position:sticky;left:0;z-index:2;width:48px;height:23px;padding:0;border-radius:0}
 #roll .key .note{position:absolute;top:2px;height:19px;padding:0}
 #rollCur{position:absolute;left:48px;top:0;width:2px;height:1464px;background:var(--sky);pointer-events:none}
+#roll .tabs2,#roll .oct{display:flex;gap:5px;align-items:center}#roll .tabs2{padding:6px;justify-content:center}
+#roll .recbtn[aria-pressed=true]{background:#f22c1a;color:#fff}
+#roll .kbd{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:6px;background:#000;overflow:auto}
+#roll .kbd small{color:#ccc}
+#roll .octrow{position:relative;flex:1;min-height:120px;display:flex;gap:4px;touch-action:none}
+#roll .octrow button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 0 6px;border:0;border-radius:0 0 8px 8px;touch-action:none}
+#roll .octrow .wk{flex:1;min-width:0;background:#fff;color:#222}
+#roll .octrow .bk{position:absolute;top:0;width:9.5%;height:55%;z-index:1;background:#111;color:#fff;border:1px solid #555}
+#roll .octrow button.on{background:var(--blue);color:#1c1f21}
+#roll kbd{font:700 .75rem sans-serif;border:1px solid currentColor;border-radius:4px;padding:0 4px}
 </style>
 </head>
 <body>
@@ -3392,35 +3402,48 @@ for(const id of ['key','bpm'])$(id).addEventListener('change',()=>$(id).blur());
 $('pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('pname').blur()});
 // ---------- เครื่องดนตรีสังเคราะห์ + Step sequencer + Piano Roll ----------
 const DRUM={Kick:36,Snare:38,Clap:39,'Hi-hat':42,'Open hat':46,Tom:45};
-// ชุดกลอง: [ระดับเสียง, ความยาว, lowpass]
-const KIT={'อะคูสติก':[1,1,0],'808':[.75,2,0],'Trap':[1.15,.65,0],'House':[1.05,1.25,0],'Lo-fi':[.85,1,3500]};
-// แต่ละแบบ: ชื่อ,คลื่น,attack,decay,ความดัง,ฟิลเตอร์,อัตราส่วนคลื่นที่สอง
-const SYN={'808':'Sub,sine,.005,.8,.8|Long,sine,.005,2,.75|Punch,triangle,.002,.5,.8,900|Dirty,square,.005,.9,.35,500',
-'Synth bass':'Analog,sawtooth,.005,.3,.4,700|Square,square,.005,.3,.3,900|Reese,sawtooth,.02,.8,.25,600,1.012|Pluck,sawtooth,.002,.15,.45,1600',
-'Piano':'Grand,triangle,.004,1,.45,3500,2|Bright,triangle,.002,.9,.4,9000,3|Soft,sine,.015,1.3,.45,1800,2|Honky-tonk,triangle,.003,.8,.3,4000,1.01',
-'E.Piano':'Rhodes,sine,.008,.9,.4,0,4|Wurli,triangle,.005,.7,.4,2500,3|DX,sine,.003,1.2,.35,0,7|Lo-fi,sine,.02,.9,.4,1200,2.005',
-'Organ':'Drawbar,sine,.02,.4,.25,0,2|Church,sine,.08,.8,.2,0,4|Rock,square,.01,.3,.15,3000,2|Reed,sawtooth,.03,.4,.15,1800,2',
-'Lead':'Square,square,.01,.3,.18,4000|Saw,sawtooth,.01,.3,.2,5000|Super,sawtooth,.02,.4,.14,6000,1.01|Soft,triangle,.03,.4,.4',
-'Pluck':'Classic,sawtooth,.002,.22,.35,2200|Kalimba,sine,.002,.4,.4,0,5.4|Guitar,triangle,.002,.6,.45,2500,3|Harp,triangle,.003,.9,.4,4000,2',
-'Pad':'Warm,sawtooth,.25,1.4,.16,1500,1.005|Air,triangle,.4,1.8,.25,0,2.003|Dark,square,.3,1.5,.1,700,1.008|Choir,sawtooth,.2,1.2,.14,1000,2.004',
-'Strings':'Ensemble,sawtooth,.12,.9,.18,2800,1.006|Violin,sawtooth,.08,.7,.2,4500|Cello,sawtooth,.1,.9,.3,1200|Staccato,sawtooth,.01,.18,.3,3000,1.006',
-'Bell':'Glass,sine,.002,1.3,.3,0,2.76|Music box,sine,.002,.9,.3,0,4|Marimba,sine,.002,.35,.5,0,3.9|Tubular,sine,.003,2,.25,0,1.41'};
-const CATS={'กลอง':Object.keys(DRUM),'เบส':['808','Synth bass'],'คีย์บอร์ด':['Piano','E.Piano','Organ'],'ซินธ์':['Lead','Pluck','Pad'],'เครื่องสายและระฆัง':['Strings','Bell']};
+// รายชื่อเสียงของแต่ละหมวด และเสียงตั้งต้น [คลื่น, attack, decay, ความดัง, ฟิลเตอร์, อัตราส่วนคลื่นที่สอง]
+const BANK={
+'808s':['sine',.004,.9,.7,1500,0,'808 Bass|808 Boom|808 Buzz|808 Distortion|808 Greed|808 Kick|808 Saturated Bass|Analog Desk|Car Stereo|Cheeky Boom|Chonky Bass|Divebomb|Fizzy Interrupt|Heavy 808 Kick|Nails|Paper|Rumble Bass|Space Wobble|Spinz Sim|Sub Rattle|Sub Shaker|Sub Texture|Subtle Rattle'],
+'Synth Basses':['sawtooth',.005,.3,.35,800,1.008,'303 Acid|Acid Bass|Aka Bass|Attack Bass|Bass Lead|Bodyrocking Bass|Boog Bass|Brute Bass|Classic Synth Bass|Clicky Bit|Colossal Lead|Deep House|Detuned Tapper|Dirty Growl|Dirty Wub|Drive Bass|Dustbin Acid|Electro Saw Bass|Evolve Bass|Exceedingly Nice|Fancy Bass|FM Mulch|FM Quad|Future Redux Bass|Grime Bass|Growler Bass|Hadda Bass|House Bass|Kick Bass|Lately Bass|Modern Hip Hop Bass|Mook Bass|One Key Bass|Pant Flapper|Party Bass|Pike|Plucked Vaporbass|Porto Reese|Retro Bass|Reverse Bass|Ripped Cabinet|Sable Bass|Sine Bass|Smooth Reese|Soft Sine Bass|Solid Bass|Square Sub Bass|Tennis Bass|Thick Dust|Thriller Bass|Tropical House Bass|Vintage Pop Stabs|Vintage Swell Bass'],
+'Electric Basses':['triangle',.004,.6,.6,1200,2,"'62 P-Bass|Dub Bass|Electric Bass Legato|Electric Bass Staccato|Funky Slap|Jazz Bass|Nu Disco Bass|Pumped Up Bass|Punchy Jazz Bass|Retro Pick Bass|Slap Bass"],
+'Guitars':['sawtooth',.002,.8,.3,2600,2,'12 String Guitar|Acoustic Guitar|Axe Lead Guitar|Banjo|Clean Guitar|Clean Guitar Hard|Clean Guitar Muted|Clean Guitar Soft|Clean Power Chord|Daylight Guitar|Dirty Power Chord|Djent Guitar|Funk Guitar|Jazz Guitar|Metal Guitar|Nylon Guitar|Overdriven Guitar|Overdriven Power Chord|Twang Guitar|Ukulele'],
+'Keyboards':['triangle',.004,1,.4,3500,2,'Grand Piano|Accordion|Bright Piano|Dark Grand|Electric Piano|Felt Piano|FM Keys|FM Tines|Harpsichord|Honky Tonk Piano|Hyperbrite Piano|Lofi Piano|Mellow EP|Studio Grand|Upright Piano|Whirly'],
+'Organs':['sine',.02,.3,.25,6000,2,'B3 Hamm|Chip Organ|Chorus Organ|Church Organ|Classic Rock Organ|Clean 5th Sine Organ|Dark Organ|Fanfare Organ|House Organ|Rock Organ|Simple Organ|Synth Organ'],
+'Leads':['sawtooth',.01,.3,.18,4500,1.006,'80s Square Lead|Alien Lead|Ambient Lead|Arcade Lead|Beginning Lead|Berlin Lead|Big Synth Lead|Chip Hat|DaFunky Crunch|Dance Lead|Dirty Legato Saw|Dirty Porto 5th|Dub Supersaw|Dubstep Lead|Eyelash Synth|Fat \'n Dirty|FM Lead|Funky Clav|Funky Phat Lead|Future Pop Stab|G-Funk Saw|G-Funk Sine|Glitch Lead|Gum Lead|Halcyon 5th|Hardcore Square Unison|Hardstyle Lead|Heavy Lead|Hyper Pop Synth|Laser Lead|Leadviathan|Leadzilla|Mew Lead|Morse Code|Noir Chord|Retro Lead|Siren Lead|Super Saw|Tape Saw|Two Saw Detune|Uber Lead|Vapor Lead|Vintage Four|Zoom R2D2'],
+'Pads':['sawtooth',.3,1.4,.14,1600,1.007,'Atlantis Pad|Atmosphere Pad|Borealis Pad|Chill Wave Synth|Cloud Fluff|Dream Pad|Dreamy Bells|Duality Pad|Evolve Pad|Feed the Fifth|Flow Saw|FM Pad|Hazy Pad|Helicopter Orchestra|Kaytran Pad|Movie Pad|Neo Soul Pad|New Age Synth|Nocturne Pad|Ocean Pad|Retro Juno Pad|Seamless Pad|Shadow Bells|Shadow Soft|Smooth Brass Pad|Smooth Fuzzy Pad|Soft Pad|Song of Strings|Stratosphere Pad|String Pad|Sun Pad|Swell Pad|The Seventh|Timaeus Pad|Tokyo Sunset|Vintage Pad|Wah RnB|Warm Pad|Welcome Pad'],
+'Synths':['square',.005,.5,.18,3500,2,'Airy Keys|Chiptune Chords|City Keys|Deep House Synth|Desert Chaser|Finesse|FM String|Future Keys|Harris Wobble|Heart Keys|Hyper FM|Kira Kira Synth|Lofi Mallets|Lofi Saw|Major Portamento|Minor Portamento|New Breed Clav|Nova Pluck|Ol\' Dusty|Phonk Bell Classic|Phonk Bell Dirty|Pumping Anthem|Pure Saw|Pure Sine|Pure Square|Pure Triangle|R-N1C3|Retro Synth Brass|Rhythm Partner|SawSine|Sawtooth Harp|Skyline Keys|Soft Bells|Sora Keys|Sparkle Keys|Sunset Brass|Suspended 4th|Synth Strings|Thick Air Pad|Trance Pluck|Vision Synth|Vista Synth'],
+'Brass':['sawtooth',.05,.3,.22,2400,1.003,'Trumpet|Flugelhorn|French Horn|Full Brass|Full Brass Staccato|Trombone Concert Hall|Trombone Hard|Trombone Soft|Trombone Staccato|Trumpet Concert Hall|Trumpet Cup Mute|Trumpet Harmon Mute|Trumpet Staccato|Trumpet Straight Mute|Tuba|Tuba Legato|Tuba Staccato'],
+'Strings':['sawtooth',.12,.8,.18,2800,1.006,'String Orchestra|Acoustic Bass Legato|Acoustic Bass Staccato|Basses Long Bows|Basses Pizzicato|Basses Short Bows|Basses Tremolo|Bouzouki Hard|Bouzouki Soft|Cello Section|Cellos Pizzicato|Cellos Short Bows|Cellos Tremolo|Double Bass Section|Electric Sitar|Full Strings Long Bows|Full Strings Pizzicato|Full Strings Short Bows|Full Strings Tremolo|Hammered Dulcimer|Harp|Kantele|Koto|Mandolin|Sitar|Solo Violin|String Orchestra Pizz|String Orchestra Stacc|Viola Section|Viola Solo Pizzicato|Viola Solo Tremolo|Violas Long Bows|Violas Short Bows|Violas Tremolo|Violin Section|Violin Solo Pizzicato|Violin Solo Tremolo|Violins Pizzicato'],
+'Winds':['triangle',.06,.25,.3,3000,0,'Flute|Alto Saxophone|Bagpipe|Bassoon|Blown Bottle|Clarinet|Harmonica|Melodica|Oboe|Pan Flute|Suling Flute|Tenor Saxophone|Whistle'],
+'Voices':['sawtooth',.15,.6,.5,0,1.006,'Ahh Synth|Choir Male Ahh|Choir Synth|Female Ooh|Lush Vocals|Male Ooh|Otama|Solo Female Ahh|Space Bot|Virtual Vox|Wailer Synth'],
+'Percussion':['sine',.002,.7,.35,0,2.76,'Bells|Blip Perc|Clap Slap|Electro Splat|FM Gamelan|General MIDI Drums|General MIDI Percussion|Glockenspiel|Kalimba|Log Drum|Marimba|Steel Drum|Tabla|Taiko|Timpani|Tubular Bells|Vibraphone|Xylophone']};
+const KITS={'Drum Kits':'Rock|Afro Cuban Percussion|Ballad|Blues|Bossa Nova|Brooklyn|Brush|Chill Wave|Cinematic Classic|Cinematic Vast|Classic Rock|Clean Break|Compton|Country|Crunchy Acoustic|Drive|Dry|Dumpy|Empire|Flare|Funk|Fusion|Gritty|Groove|Hard Rock|Hip Hop|HOT Pop|Indie Rock|Jazz|Latin|Live|Lofi Hop|Matt|Modern Metal|Motorcity|Natty|Neo Soul|Nifty|Pop Rock|Post Punk|Psychedelic|Punchy|R&B|Raw|Reggae|Soul|Steve Jackson|Thump|Trash|Vintage Ribbon',
+'Drum Pads':'606|8 Bit Chiptune|808|909|Abstract Hip Hop|Atlanta Hip Hop|Bedroom|Boom Bap|Boom Bap Classic|Boom Bap Urban|Breakcore|Classic House|Dark Hip Hop|DNB|Dubstep|EDM|Electro Pop|Fat 90\'s|Freestyle|Future Trap|Glitch|Hardstyle|IDM|Industrial|James Alister|Jersey Club|LCD|Neptunian|New Wave|Nu House|Percussion Plonk|Pillow|Prince|Puppet|SFX|Sinister Trap|Synth|Techno Brute|Techno Throwback|Textures|Trap|Ultraphat 808|Vintage Hip Hop'};
+const SYN=BANK, CATS={'กลอง':Object.keys(DRUM),...Object.fromEntries(Object.keys(BANK).map(k=>[k,[k]]))};
 const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], noteName=m=>NN[m%12]+(Math.floor(m/12)-1);
 let song={bars:1,n:{},v:{}}, songId=null, loopSrc=null, loopRun=0, loopT0=0, loopLen=1, noteLen=2, lock=true, chord=false, curFrame=0, openCats={'กลอง':true};
-const variants=name=>DRUM[name]?Object.keys(KIT):SYN[name].split('|').map(x=>x.split(',')[0]);
+const variants=name=>BANK[name][6].split('|');
 function scale(){
   const m=/^([A-G])([#♯b♭]?)/.exec(ed.key)||['','C',''], root=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(/[#♯]/.test(m[2])?1:m[2]?11:0))%12;
   return (/min/i.test(ed.key)?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).map(x=>(x+root)%12);
 }
 const inKey=m=>scale().includes(m%12);
+const hash=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))%9973,7);
+const pitch=name=>DRUM[name]?0:/808|Bass/.test(name)?36:60;
 function hit(c,name,t,midi,dur){
   const g=c.createGain();g.connect(c.destination);let input=g;
-  const filter=(type,f)=>{const q=c.createBiquadFilter();q.type=type;q.frequency.value=f;q.connect(input);return q};
+  const filter=(type,f,Q=.7)=>{const q=c.createBiquadFilter();q.type=type;q.frequency.value=f;q.Q.value=Q;q.connect(input);return q};
+  const drive=()=>{const w=c.createWaveShaper(), curve=new Float32Array(256);for(let i=0;i<256;i++)curve[i]=Math.tanh((i/127.5-1)*4)*.8;w.curve=curve;w.connect(input);input=w};
   const env=(v,a,d,hold=0)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);if(hold>a)g.gain.setValueAtTime(v,t+hold);g.gain.exponentialRampToValueAtTime(.001,t+Math.max(a,hold)+d)};
-  const osc=(type,f,end,to)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+.12);o.connect(input);o.start(t);o.stop(t+end)};
+  const lfo=(rate,depth,target,end)=>{const o=c.createOscillator(), a=c.createGain();o.frequency.value=rate;a.gain.value=depth;o.connect(a).connect(target);o.start(t);o.stop(t+end)};
+  const osc=(type,f,end,to,glide=.12)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+glide);o.connect(input);o.start(t);o.stop(t+end);return o};
   if(DRUM[name]){
-    const [p,l,lp]=KIT[song.v[name]]||KIT['อะคูสติก'];if(lp)input=filter('lowpass',lp);
+    const kit=song.v.kit||'Rock', is=r=>r.test(kit), h=hash(kit);
+    const p=(is(/808|Trap|Compton|Atlanta|Dubstep/)?.75:is(/606|Chiptune|Glitch|IDM|LCD|Plonk/)?1.4:1)*(.9+h%21/100);
+    const l=is(/808|Cinematic|Empire|Trap|Hardstyle/)?1.9:is(/Dry|Clean|606|Chiptune|Funk|Breakcore|DNB/)?.6:.8+h%5/10;
+    if(is(/Industrial|Gritty|Trash|Crunchy|Hardstyle|Metal|Brute|Raw/))drive();
+    if(is(/Brush|Jazz|Ballad|Pillow|Lofi|Vintage|Dumpy|Bedroom|Boom Bap|Soul|Textures/))input=filter('lowpass',3000+h%3000);
     const noise=(type,f)=>{const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
       const s=c.createBufferSource();s.buffer=b;s.connect(filter(type,f*p));s.start(t);s.stop(t+1)};
     const tone=(type,a,b)=>osc(type,a*p,1.5,b*p);
@@ -3431,10 +3454,39 @@ function hit(c,name,t,midi,dur){
     else{const openHat=name==='Open hat';env(openHat?.25:.3,.001,(openHat?.35:.05)*l);noise('highpass',openHat?7000:7500)}
     return;
   }
-  const list=SYN[name].split('|').map(x=>x.split(',')), p=list.find(x=>x[0]===song.v[name])||list[0];
-  const [a,d,v,cut,h]=p.slice(2).map(Number), f=440*2**((midi-69)/12), hold=Math.max(0,dur-.05);
-  env(v,a,d*.4,hold);if(cut)input=filter('lowpass',cut);
-  const end=Math.max(a,hold)+d+.1;osc(p[1],f,end);if(h)osc(p[1],f*h,end);
+  const bank=BANK[name], list=bank[6].split('|'), n=list.includes(song.v[name])?song.v[name]:list[0], is=r=>r.test(n), h=hash(n);
+  let [wave,a,d,v,cut,ratio]=bank;
+  if(is(/Sine|Flute|Whistle|Bottle|Otama/))wave='sine';
+  if(is(/Square|Chip|Arcade|Clarinet|Morse/))wave='square';
+  if(is(/Saw|Sax|Violin|Accordion|Harmonica|Bagpipe|Oboe|Sitar/))wave='sawtooth';
+  if(is(/Triangle/))wave='triangle';
+  if(is(/Pure/))ratio=0;
+  if(is(/Bell|Glock|Gamelan|Tine|Steel Drum/))ratio=2.76;
+  if(is(/Marimba|Xylo|Kalimba|Mallet|Log Drum/))ratio=3.93;
+  if(is(/Power|5th|Fifth/))ratio=1.498;
+  if(is(/4th/))ratio=1.335;
+  if(is(/Seventh/))ratio=1.782;
+  if(is(/Detune|Super|Unison|Reese|Honky|Chorus|12 String/))ratio=1.013;
+  const short=is(/Stacc|Pizz|Short|Stab|Pluck|Muted|Blip|Click|Tabla/);
+  if(short){a=.003;d=.16}
+  if(is(/Legato|Long|Swell|Ambient|Reverse/))a=Math.max(a,.25);
+  if(is(/Bell|Harp|Koto|Dulcimer|Kantele|Tubular|Vibra/)&&!short){a=.003;d=1.6}
+  if(cut)cut*=(is(/Soft|Mellow|Dark|Felt|Mute|Lofi|Smooth|Warm|Deep|Dub/)?.45:is(/Bright|Hard|Hyper|Slap|Sparkle|Attack/)?2:1)*(.7+h%7/10);
+  if(is(/Dirty|Distort|Saturat|Metal|Overdriven|Djent|Fuzzy|Crunch|Acid|Buzz|Brute|Grime|Growl|Ripped/))drive();
+  const f=440*2**((midi-69)/12), hold=short?0:Math.max(0,dur-.05), end=Math.max(a,hold)+d+.1;
+  env(v,a,short?d:d*.5,hold);
+  if(name==='Voices'){const form=is(/Ooh/)?380:is(/Bot|Vox|Wail/)?1300:800;input=filter('bandpass',form*(is(/Female/)?1.25:is(/\bMale/)?.8:1),2.5)}
+  else if(cut){
+    const q=input=filter('lowpass',Math.min(16000,cut),is(/Acid|Wah|303/)?8:.7);
+    if(is(/Wobble|Wub|Growl|Wah/))lfo(3+h%4,cut*.7,q.frequency,end);
+    if(is(/Acid|303|Pluck/))q.frequency.setTargetAtTime(cut*.3,t,.12);
+  }
+  if(is(/Tremolo|Helicopter|Morse/)){const trem=c.createGain();trem.gain.value=.6;trem.connect(input);input=trem;lfo(8,.4,trem.gain,end)}
+  const from=is(/Divebomb/)?f*4:is(/Porto|Portamento|Siren|Laser|Zoom/)?f/2:f, vib=/Brass|Strings|Winds|Voices/.test(name)&&!short;
+  for(const r of ratio?[1,ratio]:[1]){
+    const o=osc(wave,from*r,end,from===f?0:f*r,is(/Divebomb/)?.5:.12);
+    if(vib)lfo(5+h%20/10,f*r*.006,o.frequency,end);
+  }
 }
 const stepSec=()=>60/ed.bpm/4;
 const hasNotes=()=>Object.values(song.n).some(r=>r.length);
@@ -3507,15 +3559,93 @@ function picker(label,options,value,fn){
 const toggle=(text,on,fn)=>{const b=btn(text,null,()=>{const v=fn();b.setAttribute('aria-pressed',v)});b.setAttribute('aria-pressed',on);return b};
 const loopBtn=()=>{const b=btn('ฟังลูป',null,()=>loopSrc?beatStop():beatLoop());b.className='loopbtn';b.setAttribute('aria-pressed',!!loopSrc);return b};
 const barPick=redraw=>picker('ความยาวแพตเทิร์น',[1,2,4].map(n=>['ยาว '+n+' ห้อง',n]),song.bars,v=>{song.bars=+v;changed();redraw()});
-const soundPick=name=>picker('แบบเสียง '+name,variants(name).map(x=>[x,x]),song.v[name]||variants(name)[0],v=>{song.v[name]=v;changed();preview(name,DRUM[name]?0:60)});
+const soundPick=name=>picker('แบบเสียง '+name,variants(name).map(x=>[x,x]),song.v[name]||variants(name)[0],v=>{song.v[name]=v;changed();preview(name,pitch(name))});
+function kitPick(){
+  const s=picker('ชุดกลอง',[],'',v=>{song.v.kit=v;changed();preview('Kick',0)});
+  for(const [label,names] of Object.entries(KITS)){const g=document.createElement('optgroup');g.label=label;for(const n of names.split('|'))g.append(new Option(n,n));s.append(g)}
+  s.value=song.v.kit||'Rock';return s;
+}
+// ---------- คีย์บอร์ดแบบ BandLab + คีย์ลัดตามแป้นพิมพ์ ----------
+let padView='keys', padName='', octave=3, recOn=false;
+const keysDown=new Map();
+// ลำดับ 12 โน้ตของแต่ละอ็อกเทฟ: แถวล่าง แล้วแถวบน
+const HOT=[['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','KeyN','KeyJ','KeyM'],
+  ['KeyQ','Digit2','KeyW','Digit3','KeyE','KeyR','Digit5','KeyT','Digit6','KeyY','Digit7','KeyU']];
+function press(id,m){
+  if(keysDown.has(id)||!ed)return;
+  audio();const g=ac.createGain();g.connect(bus());
+  const live={destination:g,sampleRate:ac.sampleRate};
+  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer'])live[k]=(...a)=>ac[k](...a);
+  hit(live,padName,ac.currentTime,m,6);
+  const note={g,m,name:padName};
+  if(recOn&&loopSrc){note.at=ac.currentTime;note.s=Math.round((ac.currentTime-loopT0)%loopLen/stepSec())%(song.bars*16)}
+  keysDown.set(id,note);light(m);
+}
+function release(id){
+  const n=keysDown.get(id);if(!n)return;
+  keysDown.delete(id);n.g.gain.setTargetAtTime(0,ac.currentTime,.05);setTimeout(()=>n.g.disconnect(),600);light(n.m);
+  if(n.s===undefined||!ed)return;
+  (song.n[n.name]??=[]).push({s:n.s,l:Math.max(1,Math.round((ac.currentTime-n.at)/stepSec())),m:n.m});
+  changed();if(padView==='roll'&&$('roll').open)drawRoll(padName,true);
+}
+const releaseAll=()=>[...keysDown.keys()].forEach(release);
+function light(m){const on=[...keysDown.values()].some(n=>n.m===m);$('roll').querySelectorAll('[data-m="'+m+'"]').forEach(b=>b.classList.toggle('on',on))}
+function setOctave(d){releaseAll();octave=Math.max(1,Math.min(5,octave+d));drawRoll(padName)}
+async function toggleRecord(){
+  recOn=!recOn;if(recOn&&!loopSrc)await beatLoop();
+  $('roll').querySelector('.recbtn')?.setAttribute('aria-pressed',recOn);
+}
+function padHead(){
+  const bar=el('div','top'), rb=btn('● อัดโน้ต',null,toggleRecord);rb.className='recbtn';rb.setAttribute('aria-pressed',recOn);
+  const oct=el('span','oct');oct.append(btn('‹','ลดอ็อกเทฟ',()=>setOctave(-1)),el('b','','Oct '+octave),btn('›','เพิ่มอ็อกเทฟ',()=>setOctave(1)));
+  bar.append(soundPick(padName),oct,picker('คีย์ของโปรเจกต์',KEYS.map(k=>[k.replace('#','♯'),k]),ed.key,v=>{
+    $('key').value=v;$('key').dispatchEvent(new Event('change'));changed();drawRoll(padName,true)}),loopBtn(),rb,btn('✕','ปิด',()=>$('roll').close()));
+  return bar;
+}
+function padTabs(){
+  const t=el('div','tabs2');
+  for(const [v,text] of [['keys','คีย์บอร์ด'],['roll','Piano Roll']]){const b=btn(text,null,()=>{releaseAll();padView=v;drawRoll(padName)});b.setAttribute('aria-pressed',padView===v);t.append(b)}
+  return t;
+}
+function keyboard(){
+  const box=el('div','kbd'), root=scale()[0];
+  for(const row of [1,0]){
+    const line=el('div','octrow');let white=0;
+    for(let i=0;i<12;i++){
+      const m=(octave+1+row)*12+i, black=NN[i].includes('♯'), hot=HOT[row][i].replace(/Key|Digit/,'');
+      const k=el('button',black?'bk':'wk');k.dataset.m=m;k.setAttribute('aria-label',noteName(m)+' คีย์ลัด '+hot);
+      k.append(el('span','',(m%12===root?noteName(m)+' ':'')+(inKey(m)?'•':'')),el('kbd','',hot));
+      if(black)k.style.left=white*100/7-4.75+'%';else white++;
+      k.onpointerdown=e=>{e.preventDefault();k.releasePointerCapture?.(e.pointerId);press('p'+e.pointerId,m)};
+      line.append(k);
+    }
+    box.append(line);
+  }
+  box.append(el('small','','คีย์ลัด: แถวล่าง Z–M (ดำ S D G H J), แถวบน Q–U (ดำ 2 3 5 6 7), ← → เปลี่ยนอ็อกเทฟ, Space เล่น/หยุดลูป, Enter อัดโน้ต'));
+  return box;
+}
+addEventListener('keydown',e=>{
+  if(!ed||!$('roll').open||e.ctrlKey||e.metaKey||e.altKey)return;
+  const row=HOT.findIndex(r=>r.includes(e.code));
+  if(row>=0){e.preventDefault();if(!e.repeat)press(e.code,(octave+1+row)*12+HOT[row].indexOf(e.code))}
+  else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();setOctave(e.code==='ArrowLeft'?-1:1)}
+  else if(e.code==='Space'){e.preventDefault();if(!e.repeat){if(loopSrc){recOn=false;beatStop();drawRoll(padName,true)}else beatLoop()}}
+  else if(e.code==='Enter'){e.preventDefault();if(!e.repeat)toggleRecord()}
+});
+addEventListener('keyup',e=>release(e.code));
+for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>release('p'+e.pointerId));
+addEventListener('blur',releaseAll);
+
 function drawRoll(name,keep){
+  if(name!==padName||!$('roll').open){releaseAll();padName=name;if(!keep)octave=pitch(name)<48?2:3}
   const d=$('roll'), old=d.querySelector('.grid'), pos=keep&&old?[old.scrollLeft,old.scrollTop]:null;
   const list=song.n[name]??=[], steps=song.bars*16, bar=el('div','top'), grid=el('div','grid'), cur=el('i');cur.id='rollCur';d.textContent='';
   const redraw=()=>drawRoll(name,true);
-  bar.append(el('strong','',name+' | '+ed.key+' | '+ed.bpm+' BPM'),loopBtn(),soundPick(name),barPick(redraw),
+  if(padView==='keys'){d.append(padHead(),keyboard(),padTabs());if(!d.open)d.showModal();return}
+  bar.append(el('strong','',ed.bpm+' BPM'),barPick(redraw),
     picker('ความยาวโน้ต',[['1/16',1],['1/8',2],['1/4',4],['1/2',8],['1 ห้อง',16]],noteLen,v=>noteLen=+v),
     toggle('ล็อกตามคีย์',lock,()=>lock=!lock),toggle('คอร์ด',chord,()=>chord=!chord),
-    btn('ล้าง',null,()=>{list.length=0;changed();redraw()}),btn('ปิด',null,()=>d.close()));
+    btn('ล้าง',null,()=>{list.length=0;changed();redraw()}));
   for(let m=84;m>=24;m--){
     const row=el('div','key'+(inKey(m)?' in':''));row.style.width=48+steps*24+'px';
     row.append(btn(noteName(m),'ฟัง '+noteName(m),e=>{e.stopPropagation();preview(name,m)}));
@@ -3532,8 +3662,8 @@ function drawRoll(name,keep){
     };
     grid.append(row);
   }
-  grid.append(cur);d.append(bar,grid);if(!d.open)d.showModal();
-  if(pos){grid.scrollLeft=pos[0];grid.scrollTop=pos[1]}else grid.scrollTop=(84-(list[0]?.m??(SYN[name].startsWith('Sub')||name==='Synth bass'?36:60)))*24-grid.clientHeight/2;
+  grid.append(cur);d.append(padHead(),bar,grid,padTabs());if(!d.open)d.showModal();
+  if(pos){grid.scrollLeft=pos[0];grid.scrollTop=pos[1]}else grid.scrollTop=(84-(list[0]?.m??(octave+1)*12+6))*24-grid.clientHeight/2;
   cursor();
 }
 function load(){
@@ -3542,6 +3672,8 @@ function load(){
     const s=JSON.parse(localStorage.getItem('zx:roll:'+ed.id));
     if(s)song=s;else for(const [k,r] of Object.entries(JSON.parse(localStorage.getItem('zx:beat:'+ed.id))||{}))song.n[k]=r.flatMap((m,i)=>m==null?[]:[{s:i,l:1,m}]);
   }catch(e){}
+  for(const [from,to] of Object.entries({'808':'808s','Synth bass':'Synth Basses','Piano':'Keyboards','E.Piano':'Keyboards','Organ':'Organs','Lead':'Leads','Pluck':'Synths','Pad':'Pads','Bell':'Percussion'}))
+    if(song.n[from]){song.n[to]=[...(song.n[to]||[]),...song.n[from]];delete song.n[from]}
 }
 function beatPanel(){
   if(songId!==ed.id)load();
@@ -3551,10 +3683,10 @@ function beatPanel(){
     btn('ใส่ลง Track',null,()=>beatInsert(reps)),btn('บันทึก MIDI',null,saveMidi),btn('ล้างทั้งหมด',null,()=>{song.n={};changed();beatPanel()}),btn('✕','ปิดแถบ',beatClose));
   box.append(top);
   for(const [cat,list] of Object.entries(CATS)){
-    const d=el('details');d.open=!!openCats[cat];d.ontoggle=()=>openCats[cat]=d.open;d.append(el('summary','',cat));
+    const d=el('details');d.open=!!openCats[cat];d.ontoggle=()=>openCats[cat]=d.open;d.append(el('summary','',cat));if(cat==='กลอง')d.append(kitPick());
     for(const name of list){
       const wrap=el('div','ins'), head=el('div','nm2');
-      head.append(btn(name,'ฟังเสียง '+name,()=>preview(name,DRUM[name]?0:60)),soundPick(name));wrap.append(head);
+      head.append(btn(name,'ฟังเสียง '+name,()=>preview(name,pitch(name))));if(!DRUM[name])head.append(soundPick(name));wrap.append(head);
       if(DRUM[name]){
         const steps=el('div','steps');
         for(let i=0;i<song.bars*16;i++){
@@ -3563,7 +3695,7 @@ function beatPanel(){
           b.setAttribute('aria-label',name+' step '+(i+1));steps.append(b);
         }
         wrap.append(steps);
-      }else wrap.append(btn('เปิด Piano Roll ('+(song.n[name]?.length||0)+' โน้ต)',null,()=>drawRoll(name)));
+      }else wrap.append(btn('คีย์บอร์ด / Piano Roll ('+(song.n[name]?.length||0)+' โน้ต)',null,()=>drawRoll(name)));
       d.append(wrap);
     }
     box.append(d);
@@ -3573,7 +3705,7 @@ function beatPanel(){
 function beatClose(){beatStop();$('roll').close();$('beat').hidden=true;$('beatBtn').setAttribute('aria-pressed',false)}
 $('beatBtn').onclick=()=>{if(!$('beat').hidden)return beatClose();beatPanel();$('beat').hidden=false;$('beatBtn').setAttribute('aria-pressed',true)};
 $('Edit').append(Object.assign(el('dialog'),{id:'roll'}));
-$('roll').addEventListener('close',()=>{if(ed&&!$('beat').hidden)beatPanel()});
+$('roll').addEventListener('close',()=>{releaseAll();recOn=false;if(ed&&!$('beat').hidden)beatPanel()});
 $('bpm').addEventListener('change',()=>setTimeout(()=>{if(loopSrc)beatLoop()}));
 
 addEventListener('hashchange',render);
