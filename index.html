@@ -391,6 +391,54 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 #vu i{position:absolute;top:0;bottom:0;right:0;width:100%;background:#15191b}
 #vu output{width:62px;font-size:.75rem;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 #vu.over output{color:#ff4d4d;font-weight:700}
+/* ---------- MIX rack / ปลั๊กอิน: ธีมสตูดิโอ ---------- */
+#slots li{border-left:3px solid #0000;background:linear-gradient(#ffffff0a,#0000),var(--panel)}
+#slots li.attune{--at:#38c8f0;border-left-color:var(--at);margin-bottom:8px;min-height:40px;background:#101a20;border-radius:4px}
+#slots li.attune.bl{--at:#ff5a66;background:#221013}
+#slots li.attune .name{display:flex;flex-direction:column;line-height:1.25;color:var(--text)}
+#slots li.attune b{color:var(--at);letter-spacing:.08em}
+#slots li.attune small{color:#9aa4ab;font-size:.65rem}
+#slots li.attune .name:disabled{opacity:.4;cursor:not-allowed}
+#fxDlg{border-radius:10px;background:#16181b;border-color:#3a3f45;box-shadow:0 18px 60px #000c}
+#fxDlg>strong{display:block;letter-spacing:.08em;border-bottom:1px solid #2c3035;padding-bottom:6px}
+#fxDlg button,#fxDlg select{border-radius:5px;background:linear-gradient(#2c3035,#212428);border-color:#3d4248}
+#fxDlg button:disabled{opacity:.35}
+#fxDlg .fxhead{background:#1f2226;border:1px solid #33383e;border-top:3px solid var(--ac);border-radius:6px;padding:8px}
+#fxDlg .fxhead h3{letter-spacing:.04em}
+#fxDlg .card{background:linear-gradient(#202328,#181a1e);border:1px solid #30353b;border-radius:8px}
+#fxDlg .tiles button{border-radius:6px}
+#fxDlg .tiles i{width:100%;height:4px;border-radius:2px;background:var(--ac)}
+.knb b{text-transform:uppercase;letter-spacing:.06em}
+.knb output{min-width:64px;padding:1px 6px;background:#0b0d0f;border:1px solid #30353b;border-radius:4px;color:var(--ac)}
+.kdial{margin:5px}
+.kdial::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:repeating-conic-gradient(from 224.5deg,#7b838b 0 1deg,#0000 1deg 27deg);-webkit-mask:radial-gradient(closest-side,#0000 90%,#000 91%);mask:radial-gradient(closest-side,#0000 90%,#000 91%);clip-path:polygon(50% 50%,0 100%,0 0,100% 0,100% 100%)}
+.kdial i{box-shadow:0 3px 6px #000a,inset 0 1px #ffffff1c;border:1px solid #0b0c0e}
+.atune,.atune.bl{--bg:#101215;--line:#353b42;--text:#e8ecef;background:#000b}
+.atune{--blue:#38c8f0;--sky:#38c8f0}
+.atune.bl{--blue:#ff5a66;--sky:#ff5a66}
+.atune>div,.atune.bl>div{border-radius:10px;background:#181a1e;border:1px solid #3a3f45;border-top:3px solid var(--sky);box-shadow:0 18px 60px #000c}
+.atune h3,.atune.bl h3{font-size:.9rem;letter-spacing:.08em;color:var(--text);text-shadow:none;border-color:#2c3035;padding-bottom:6px}
+.atune select,.atune button{border-radius:5px}
+.atune canvas{box-shadow:none}
+.atune button:hover,.atune button:focus-visible,.atune select:focus-visible,.atune.bl button:hover,.atune.bl button:focus-visible,.atune.bl select:focus-visible{box-shadow:none;border-color:var(--sky)}
+.atune .dial,.atune .dial:active{filter:none}
+.atune .dial{width:68px;height:68px;margin:6px;background:conic-gradient(from 225deg,var(--sky) var(--a),#30353b 0 270deg,#0000 0)}
+.dial::before{background:repeating-conic-gradient(from 224.5deg,#7b838b 0 1deg,#0000 1deg 27deg);clip-path:polygon(50% 50%,0 100%,0 0,100% 0,100% 100%)}
+.dial::after{inset:6px;background:linear-gradient(#fff,#fff) 50% 4px/3px 13px no-repeat,radial-gradient(circle at 50% 30%,#3b3f46,#15171a);box-shadow:0 3px 6px #000a,inset 0 1px #ffffff1c}
+.atune .dials label{text-transform:uppercase;font-size:.65rem;letter-spacing:.05em;color:#aab2b9;gap:2px}
+.atune output{font-size:.85rem;text-transform:none}
+.atune .dials output{min-width:64px;background:#0b0d0f;border:1px solid #30353b;border-radius:4px;padding:1px 4px}
+.atune .notes button[aria-pressed=true],.atune .presets button[aria-pressed=true],.atune.bl .fx button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#0b0d0f;font-weight:700;box-shadow:none}
+.atune .presets,.atune .foot{display:flex;gap:6px}
+.atune .presets button,.atune .foot button{flex:1;min-width:0;padding:8px 4px;font-size:.8rem}
+.atune .foot .pw[aria-pressed=true]{border-color:#6be675;color:#6be675}
+.readout{display:grid;grid-template-columns:70px 1fr 70px;gap:8px;align-items:center;text-align:center;background:#0b0d0f;border:1px solid #30353b;border-radius:6px;padding:8px}
+.readout small{display:block;font-size:.6rem;color:#8b949c}
+.readout b{font-size:1.4rem;color:var(--sky);font-variant-numeric:tabular-nums}
+.readout .cents{display:block}
+.readout .cents>span{display:block;position:relative;height:8px;border-radius:2px;background:linear-gradient(90deg,#ff5a4f,#ffe13b 30%,#2ecc40 45% 55%,#ffe13b 70%,#ff5a4f)}
+.readout i{position:absolute;top:-4px;bottom:-4px;left:50%;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px}
+.readout output{font-size:.7rem}
 </style>
 </head>
 <body>
@@ -1705,6 +1753,23 @@ function routeTune(c,t){
   const hist=c.hist=[];c.tune.port.onmessage=e=>{hist.push(e.data);if(hist.length>240)hist.shift()};
 }
 const closeTune=()=>document.querySelector('.atune')?.remove();
+// จอแสดงโน้ตที่ร้อง → โน้ตเป้าหมาย และความเพี้ยนเป็น cent
+function tuneReadout(k,box){
+  const el=document.createElement('div');el.className='readout';
+  el.innerHTML='<span><small>เสียงเข้า</small><b>--</b></span><span class="cents"><span><i></i></span><output>0 cent</output></span><span><small>เป้าหมาย</small><b>--</b></span>';
+  const [from,to]=el.querySelectorAll('b'), pin=el.querySelector('i'), out=el.querySelector('output');
+  const name=n=>{const r=Math.round(n);return NOTES[(r%12+12)%12]+(Math.floor(r/12)-1)};
+  const tick=()=>{
+    if(!box.isConnected)return;requestAnimationFrame(tick);
+    const v=mixOf(k).tune?.on?chains.get(k)?.hist?.at(-1):null;
+    const c=v?Math.max(-50,Math.min(50,Math.round((v[0]-Math.round(v[0]))*100))):0;
+    from.textContent=v?name(v[0]):'--';to.textContent=v?name(v[1]):'--';
+    pin.style.left=50+c+'%';out.textContent=(c>0?'+':'')+c+' cent';
+  };
+  requestAnimationFrame(tick);return el;
+}
+const TUNE_PRESETS={'ธรรมชาติ':{speed:60,flex:30,human:40,vib:100},'ป๊อป':{speed:20,flex:10,human:10,vib:60},'Hard Tune':{speed:0,flex:0,human:0,vib:0}};
+function tuneFoot(...buttons){const d=document.createElement('div');d.className='foot';d.append(...buttons);return d}
 function openTune(k,style='classic'){
   closeTune();
   if(!mixOf(k).tune){
@@ -1730,8 +1795,14 @@ function openTune(k,style='classic'){
     dial.onpointerdown=e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);commit();y=e.clientY;from=+el.value};
     dial.onpointermove=e=>{if(!dial.hasPointerCapture(e.pointerId))return;el.value=Math.round(from+(y-e.clientY)*(max-min)/150);show();set({[id]:+el.value})};
     el.onkeydown=()=>commit();el.oninput=()=>{show();set({[id]:+el.value})};
-    dial.append(el);l.append(dial,o,name);knobs.append(l);
+    dial.append(el);l.append(name,dial,o);knobs.append(l);
   };
+  const presets=document.createElement('div');presets.className='presets';
+  for(const [name,v] of Object.entries(TUNE_PRESETS)){
+    const b=btn(name,null,()=>{commit();set({...v,on:true});openTune(k)});
+    b.setAttribute('aria-pressed',Object.entries(v).every(([id,n])=>mixOf(k).tune[id]===n));presets.append(b);
+  }
+  body.append(presets,tuneReadout(k,box));
   const graph=document.createElement('canvas');graph.width=600;graph.height=200;body.append(graph);
   const draw=()=>{
     if(!box.isConnected)return;requestAnimationFrame(draw);
@@ -1764,7 +1835,9 @@ function openTune(k,style='classic'){
   });
   body.append('โน้ตที่ให้จูนเข้าหา (แตะเพื่อตัดออก)',notes);
   const power=btn(mixOf(k).tune.on?'เปิดอยู่':'ปิดอยู่ (bypass)',null,()=>{commit();set({on:!mixOf(k).tune.on});power.textContent=mixOf(k).tune?.on?'เปิดอยู่':'ปิดอยู่ (bypass)'});
-  body.append(power,btn('ถอดออก',null,()=>{commit();set({tune:0});setMix(k,{tune:null});save();closeTune()}),btn('ปิดหน้าต่าง',null,closeTune));
+  power.className='pw';power.setAttribute('aria-pressed',!!mixOf(k).tune.on);
+  power.addEventListener('click',()=>power.setAttribute('aria-pressed',!!mixOf(k).tune?.on));
+  body.append(tuneFoot(power,btn('ถอดออก',null,()=>{commit();set({tune:0});setMix(k,{tune:null});save();closeTune()}),btn('ปิดหน้าต่าง',null,closeTune)));
   box.onclick=e=>{if(e.target===box)closeTune()};
   document.body.append(box);
 }
@@ -1780,15 +1853,16 @@ function openTuneBL(k){
   Object.assign(range,{type:'range',min:0,max:100,value:now().level??70});
   const show=()=>out.textContent='Level '+range.value+'%';
   range.onpointerdown=()=>commit();range.onkeydown=()=>commit();range.oninput=()=>{show();set({level:+range.value})};
-  level.append(out,range);show();body.append(fx,level);
+  level.append(out,range);show();body.append(tuneReadout(k,box),fx,level);
   const select=(name,id,list)=>{const l=document.createElement('label'),el=document.createElement('select');list.forEach(([t,v])=>el.add(new Option(t,v)));el.value=now()[id];
     el.onchange=()=>{commit();set({[id]:id==='key'?+el.value:el.value})};l.append(name,el);body.append(l)};
   select('Key','key',NOTES.map((x,i)=>[x,i]));
   select('Scale','scale',['Major','Minor','Chromatic'].map(x=>[x,x]));
   select('ชนิดเสียง','input',Object.keys(RANGES).map(x=>[x,x]));
   const toggle=btn('',null,()=>{commit();set({on:!now().on});power()});
-  const power=()=>toggle.textContent=now()?.on?'เปิดอยู่':'ปิดอยู่ (bypass)';
-  body.append(toggle,btn('ถอดออก',null,()=>{commit();setMix(k,{tune:null});save();closeTune()}),btn('ปิดหน้าต่าง',null,closeTune));
+  const power=()=>{toggle.textContent=now()?.on?'เปิดอยู่':'ปิดอยู่ (bypass)';toggle.setAttribute('aria-pressed',!!now()?.on)};
+  toggle.className='pw';
+  body.append(tuneFoot(toggle,btn('ถอดออก',null,()=>{commit();setMix(k,{tune:null});save();closeTune()}),btn('ปิดหน้าต่าง',null,closeTune)));
   mark();power();
   box.onclick=e=>{if(e.target===box)closeTune()};
   document.body.append(box);
@@ -2071,6 +2145,7 @@ function setSlot(k,i,value){const list=slotsOf(k);list[i]=value;setMix(k,{fx:lis
 function drawSlots(){
   const box=$('slots'), list=ed&&fxTarget!==null?slotsOf(fxTarget):[];
   box.textContent='';
+  box.append(tuneRow());
   for(let i=0;i<SLOTS;i++){
     const li=document.createElement('li'), s=list[i], def=s&&FX[s.id];
     const name=btn(def?def.label:'Slot '+(i+1),null,()=>{
@@ -2087,6 +2162,23 @@ function drawSlots(){
   }
   $('fxTarget').value=fxTarget??'';
   $('masterBtn').hidden=fxTarget!==0;
+}
+function tuneRow(){
+  const li=document.createElement('li'), k=fxTarget, ok=!!ed&&k>0, t=ok?mixOf(k).tune:null;
+  const title=t?(t.style==='bl'?'AUTO PITCH':'AUTO TUNE'):'AUTO TUNE';
+  const open=btn('',null,e=>{
+    if(mixOf(k).tune)return openTune(k,mixOf(k).tune.style||'classic');
+    const r=e.currentTarget.getBoundingClientRect();tuneMenu(k,r.left,r.bottom+2);
+  });
+  open.className='name';open.disabled=!ok;
+  open.append(Object.assign(document.createElement('b'),{textContent:title}),
+    Object.assign(document.createElement('small'),{textContent:!ok?(k===0?'ใช้ได้เฉพาะ Insert':'เลือก Insert ก่อน'):t?(t.on?'เปิดอยู่':'bypass'):'แตะเพื่อใส่'}));
+  li.className='attune'+(t?' used':'')+(t?.style==='bl'?' bl':'');li.append(open);
+  if(t){
+    const on=btn('',(t.on?'ปิด ':'เปิด ')+title,()=>{commit();setMix(k,{tune:{...t,on:!t.on}});save()});
+    on.className='power';on.setAttribute('aria-pressed',!!t.on);li.append(on);
+  }
+  return li;
 }
 function chooseTarget(k){
   fxTarget=k;
@@ -2203,7 +2295,23 @@ function openFx(i){
     btn('รีเซ็ต',null,()=>{if(!alive())return;commit();setSlot(k,i,{...now(),p:{}});save();openFx(i)}),
     btn('เปลี่ยน',null,()=>pickFx(i)),
     btn('ถอดออก',null,()=>{if(!alive())return;commit();setSlot(k,i,null);save();$('fxDlg').close()}));
-  body.append(row);lit();
+  const tools=document.createElement('div');tools.className='fxrow fxpro';
+  const key=k+':'+i+':'+def.id, ab=(me.ab||=new Map()).get(key)||{side:'A'};
+  const compare=btn('A/B · ฟังชุด '+ab.side,'สลับค่าชุด A กับ B',()=>{
+    if(!alive())return;
+    const cur={...now().p};
+    me.ab.set(key,{side:ab.side==='A'?'B':'A',other:cur});
+    commit();setSlot(k,i,{...now(),p:{...(ab.other||cur)}});save();openFx(i);
+  });
+  const move=(label,aria,d)=>{
+    const b=btn(label,aria,()=>{
+      if(!alive())return;
+      const list=slotsOf(k), j=i+d;commit();[list[i],list[j]]=[list[j],list[i]];setMix(k,{fx:list});save();openFx(j);
+    });
+    b.disabled=i+d<0||i+d>=SLOTS;return b;
+  };
+  tools.append(move('▲ ย้ายขึ้น','ย้ายเอฟเฟกต์ขึ้นหนึ่ง slot',-1),compare,move('▼ ย้ายลง','ย้ายเอฟเฟกต์ลงหนึ่ง slot',1));
+  body.append(tools,row);lit();
   if(!$('fxDlg').open)$('fxDlg').showModal();
 }
 function eqView(card,k,slot,get,change,done){
