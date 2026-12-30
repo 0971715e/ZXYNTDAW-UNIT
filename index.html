@@ -340,6 +340,43 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #roll .pr-row>button:first-child small{display:block;font-size:.55rem;line-height:1;white-space:nowrap}
 #roll .drum .pr-row>button:first-child{overflow:hidden}
 #roll .pr-row,#roll .top button{touch-action:manipulation}
+/* ---------- หน้าตาแบบ DAW ระดับโปร (เปลี่ยนเฉพาะรูปลักษณ์) ---------- */
+:root[data-theme=orange]{--bg:#1a1b1e;--panel:#25272b;--line:#383b41;--deep:#121315;--hi:#32353a;--dim:#9aa0a8;--text:#e6e8eb}
+#Edit{font-size:13px;line-height:1.35;background:var(--bg)}
+#Edit button,#Edit select,#Edit .bar input,#pname{border-radius:4px;border:1px solid #0009;background:linear-gradient(var(--hi,#4b555b),var(--panel));box-shadow:inset 0 1px #ffffff12}
+#Edit button:active{filter:brightness(1.25)}
+#Edit button:focus-visible,#Edit select:focus-visible,#Edit input:focus-visible{outline:2px solid var(--sky);outline-offset:1px}
+#Edit button.go,#Edit [aria-pressed=true]:not(.on):not(.led){background:var(--blue);color:#141517}
+#Edit header{padding:4px 8px;gap:6px;background:var(--deep,#22272a);border-bottom:1px solid #000}
+#Edit header button{padding:5px 12px}
+#Edit .bar{gap:4px;padding:5px 8px;border-bottom:1px solid #000}
+#Edit .bar button,#Edit .bar input,#Edit .bar select{height:32px}
+#time,#pos{font:600 1.15rem/30px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--sky);background:#08090a;border:1px solid #000;border-radius:4px;padding:0 10px;min-width:5.5em;text-align:center;box-shadow:inset 0 1px 4px #000}
+#grid .row:not(#ruler){--clip:#4f9d8f}
+#grid .row:nth-of-type(6n+2){--clip:#5b8fd6}
+#grid .row:nth-of-type(6n+3){--clip:#9b7bd1}
+#grid .row:nth-of-type(6n+4){--clip:#c9729a}
+#grid .row:nth-of-type(6n+5){--clip:#c98a4b}
+#grid .row:nth-of-type(6n){--clip:#7fa650}
+#grid .row.colored{--clip:var(--tc)}
+#grid .head{border-bottom:1px solid #000;border-right:2px solid #000;font-size:.8rem}
+#grid .row:not(#ruler) .head{box-shadow:inset 4px 0 var(--clip)}
+#grid .row.sel .head{background:var(--hi,#4b555b)}
+#grid .row:not(#ruler) .lane{border-bottom:1px solid #000;background:repeating-linear-gradient(90deg,#ffffff24 0 1px,transparent 1px calc(var(--beat)*4)),repeating-linear-gradient(90deg,#ffffff0d 0 1px,transparent 1px var(--beat)),var(--bg)}
+#grid .row:nth-of-type(even):not(#ruler) .lane{background-color:#ffffff05}
+#grid .clip:not(.live){top:1px;bottom:1px;border-radius:3px;border:1px solid #000a;background:linear-gradient(color-mix(in srgb,var(--clip) 92%,#fff) 0 14px,color-mix(in srgb,var(--clip) 55%,#101113) 14px)}
+#grid .clip.picked:not(.live){border:2px solid #fff;filter:brightness(1.15)}
+#grid .clip .nm,#grid .clip.midi{font-weight:600;color:#fff}
+#grid .clip .notes{fill:#fff}
+#playhead{background:var(--sky);width:1px;box-shadow:0 0 0 .5px #000}
+#mixer{border-top:2px solid #000}
+.strip{border-radius:2px;border:1px solid #000;background:linear-gradient(var(--panel),var(--deep,#22272a))}
+#roll{border-width:2px 0 0;border-color:#000;box-shadow:0 -6px 18px #0008}
+#roll .grip{background:var(--deep,#22272a);border-bottom:1px solid #000;padding:2px 8px}
+#roll .top,#roll .tabs2{background:var(--panel);border-bottom:1px solid #000;padding:4px 6px}
+#roll .pr-ruler{background:var(--deep,#22272a);border-bottom:2px solid var(--blue)}
+#roll .pr-row .pr-note{background:linear-gradient(var(--sky),var(--blue));border:1px solid #000a;border-radius:2px}
+#roll .pr-row>button:first-child{border-radius:0}
 </style>
 </head>
 <body>
@@ -1396,7 +1433,10 @@ function moveClips(list,delta,rows){
   if(!delta&&!rows)return;
   commit();
   const picked=[];
+  // คลิป MIDI ย้ายทั้ง track: ให้เครื่องดนตรีและโน้ตย้ายตามไปด้วย
+  for(const m of src){const t=track(m.i);if(rows&&t.inst&&!m.stay.length&&m.mv.every(q=>q.aid===t.aid))m.midi={inst:t.inst,name:t.name,aid:t.aid}}
   for(const m of src)setParts(track(m.i),m.stay);
+  for(const m of src)if(m.midi){const t=track(m.i);delete t.inst;delete t.name}
   for(const m of src){
     const n=m.i+rows;let t=track(n);
     if(!t)ed.tracks.push(t={n});
@@ -1404,6 +1444,7 @@ function moveClips(list,delta,rows){
     if(!t.file){t.file=moved[0].file;t.aid=moved[0].aid}
     setParts(t,[...old,...moved]);
     moved.forEach((q,k)=>picked.push(n+':'+(old.length+k)));
+    if(m.midi&&!old.length&&!t.inst){t.inst=m.midi.inst;t.name=m.midi.name;t.aid=m.midi.aid;t.file=m.midi.name;for(const q of t.parts){delete q.aid;delete q.file}}
   }
   ed.picked=new Set(picked);setSel(src[0].i+rows);save();
   restart(()=>{for(const m of src){drawTrack(m.i);drawTrack(m.i+rows)}});layout();
@@ -2987,7 +3028,8 @@ function rollFollow(){
     if(x<g.scrollLeft||x>g.scrollLeft+g.clientWidth-72)g.scrollLeft=x-16}
 }
 const playBoth=()=>playing?stopBack():playFromHere();
-const rollStart=()=>{const t=track(trackRoll.n);return (t.file?t.start:t.inst?.start)||0};
+const instStart=t=>t.file?Math.max(0,t.parts?Math.min(...t.parts.map(q=>q.start-(q.off||0)*ed.bpm/60)):t.start||0):t.inst?.start||0;
+const rollStart=()=>instStart(track(trackRoll.n));
 function movePlayhead(){
   rollFollow();
   const b=position();
@@ -3626,7 +3668,7 @@ const hasNotes=()=>Object.values(song.n).some(r=>r.length);
 async function renderBeat(reps,wrap){
   fit();const data=song;
   await Promise.all(Object.entries(data.n).flatMap(([name,l])=>{const gm=!DRUM[name]&&BANK[name]&&gmOf(name,data.v[name]||variants(name)[0]);return gm?l.map(q=>sample(gm,q.m)):[]}));
-  const step=stepSec(), total=song.bars*16, len=Math.round(total*step*reps*RATE), c=new OfflineAudioContext(2,len+RATE*3,RATE);
+  const step=stepSec(), total=data.bars*16, len=Math.round(total*step*reps*RATE), c=new OfflineAudioContext(2,len+RATE*3,RATE);
   const keep=song;song=data;
   for(let r=0;r<reps;r++)for(const [name,list] of Object.entries(data.n))for(const q of list)if(q.s<total)hit(c,name,(r*total+q.s)*step,q.m,Math.min(q.l,total-q.s)*step);
   song=keep;
@@ -3890,7 +3932,7 @@ function drawRoll(name,keep){
 let trackRoll=null;
 function openTrackRoll(i){
   const t=track(i);if(!t?.inst||rec||trackRoll?.n===i&&$('roll').open)return;
-  closeTrackRoll();more=8;dockH=Math.max(dockH,240);
+  closeTrackRoll();more=8;dockH=Math.max(dockH,240);padView='roll';
   beatStop();trackRoll={n:i,me:ed,backup:song,before:JSON.stringify(t.inst.song)};
   song=JSON.parse(trackRoll.before);drawRoll(t.inst.ch);
 }
@@ -3904,7 +3946,7 @@ async function applyInst(i,data,at){
   const keep=song;song=data;const job=hasNotes()?renderBeat(1,false):null;song=keep;
   const sound=ch==='กลอง'?data.v.kit||'Rock':data.v[ch]||variants(ch)[0], buf=await job, aid=newId();
   if(ed!==me||!track(i)?.inst)return;
-  commit();const t=track(i), start=at??(t.file?t.start||0:t.inst.start);
+  commit();const t=track(i), start=at??instStart(t);
   t.inst={ch,start,song:data};t.name='♪ '+sound;delete t.parts;
   if(buf){me.cache.set(aid,buf);Object.assign(t,{file:t.name,aid,start})}else{delete t.file;delete t.aid;delete t.start}
   swapTrack(i);drawTrack(i);layout();
@@ -3990,7 +4032,10 @@ for(const t of ['gesturestart','gesturechange'])$('roll').addEventListener(t,e=>
 $('roll').addEventListener('wheel',e=>{if(!(e.altKey||e.ctrlKey||e.metaKey))return;e.preventDefault();const f=Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.003);rollZoom(f,f,e.clientX,e.clientY)},{passive:false});
 addEventListener('keydown',e=>{if(ed&&e.code==='KeyE'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!typing(e)&&!$('roll').open&&track(ed.sel)?.inst){e.preventDefault();e.stopImmediatePropagation();openTrackRoll(ed.sel)}});
 $('roll').addEventListener('close',()=>{if($('roll').open)return;$('Edit').style.paddingBottom='';releaseAll();recOn=false;closeTrackRoll();if(ed&&!$('beat').hidden)beatPanel()});
-$('bpm').addEventListener('change',()=>setTimeout(()=>{if(loopSrc)beatLoop()}));
+$('bpm').addEventListener('change',()=>setTimeout(()=>{
+  if(loopSrc)beatLoop();
+  for(const t of ed?.tracks||[])if(t.inst&&t.file&&!t.parts){const n=t.n;applying=applying.then(()=>track(n)?.inst&&applyInst(n,JSON.parse(JSON.stringify(track(n).inst.song)))).catch(()=>say('สร้างเสียงไม่สำเร็จ ลองอีกครั้ง'))}
+}));
 
 addEventListener('hashchange',render);
 mode(false);render();
