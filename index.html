@@ -377,6 +377,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #roll .pr-ruler{background:var(--deep,#22272a);border-bottom:2px solid var(--blue)}
 #roll .pr-row .pr-note{background:linear-gradient(var(--sky),var(--blue));border:1px solid #000a;border-radius:2px}
 #roll .pr-row>button:first-child{border-radius:0}
+:where(#Edit button){touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -3407,6 +3408,8 @@ function burst(x,y,colors){
 }
 function drawFx(now){
   fxFrame=requestAnimationFrame(drawFx);
+  // พักเอฟเฟกต์พื้นหลังในหน้าทำเพลง เพื่อให้เครื่องตอบสนองทันที
+  const busy=!$('Edit').hidden;if(fx.hidden!==busy)fx.hidden=busy;if(busy){fxLast=now;return}
   if(now-fxLast<32)return;
   const dt=Math.min(.05,(now-fxLast)/1000);fxLast=now;
   const W=fx.width, H=fx.height, gold=look.theme==='y2027', colors=gold?GOLD:COLORS_FX;
@@ -3730,7 +3733,7 @@ async function preview(name,m){
 }
 let applying=Promise.resolve();
 let syncTimer=0;
-function syncTrack(){clearTimeout(syncTimer);const tr=trackRoll;syncTimer=setTimeout(()=>{if(tr&&trackRoll===tr)syncNow()},180)}
+function syncTrack(){clearTimeout(syncTimer);const tr=trackRoll;syncTimer=setTimeout(()=>{if(tr&&trackRoll===tr)syncNow()},60)}
 function syncNow(){
   const tr=trackRoll;if(!tr||ed!==tr.me)return;
   const json=JSON.stringify(song);if(json===tr.before)return;tr.before=json;
