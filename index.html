@@ -4324,12 +4324,14 @@ function finishRec(){
   const lives=s.tracks.map(r=>r.live);
   for(const el of lives){if(s.waiting)el.remove();else el.querySelector('.nm').textContent='กำลังบันทึก…'}
   for(const r of s.tracks)r.tap.disconnect();
-  // เสียงที่ร้องก่อนกดหยุดยังเดินทางมาไม่ถึง รอให้ครบตามดีเลย์ก่อนปิดไมค์
-  const end=ac.currentTime+Math.max(0,s.lat), waiting=s.waiting;
+  // ตัดไมค์ทันทีที่กดหยุด (แบบ FL Studio): ส่งเสียงที่ค้างในบัฟเฟอร์ออกมา แล้วปิดไมค์เลยโดยไม่รอดีเลย์
+  const end=ac.currentTime, waiting=s.waiting;
+  const flushed=[...s.inputs.values()].map(x=>new Promise(ok=>{x.ondone=ok;x.node.port.postMessage('stop');setTimeout(ok,500)}));
+  s.inputs.forEach(x=>x.stream.getTracks().forEach(t=>t.stop()));
+  setSession('auto');
   saving=saving.then(async()=>{
-    if(!waiting)await new Promise(ok=>setTimeout(ok,Math.max(0,s.lat)*1000+60));
-    await Promise.all([...s.inputs.values()].map(x=>new Promise(ok=>{x.ondone=ok;x.node.port.postMessage('stop');setTimeout(ok,500)})));
-    s.inputs.forEach(closeInput);if(!rec)setSession('auto');
+    await Promise.all(flushed);
+    s.inputs.forEach(closeInput);
     if(waiting){if(ed===s.me)say('ยกเลิกการอัดแล้ว');return}
     await storeTakes(s,end);
   }).catch(()=>{if(ed===s.me)say('บันทึกเสียงที่อัดไม่สำเร็จ')}).finally(()=>lives.forEach(el=>el.remove()));
