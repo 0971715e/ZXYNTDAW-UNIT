@@ -972,7 +972,7 @@ function build(){
   };
   const ruler=row('ruler','Bar / เวลา');ruler.querySelector('.meter').remove();ruler.querySelector('.on').remove();
   dragHead(ruler.lastChild);
-  for(let i=1;i<=TRACKS;i++){const r=row('t'+i,'Track '+i);bindMenu(r.firstChild,i);bindResize(r.firstChild,i);bindDot(r.querySelector('.on'),i);r.firstChild.onclick=()=>selectTrack(i);r.classList.toggle('sel',ed.sel===i);r.firstChild.tabIndex=0;drawTrack(i)}
+  for(let i=1;i<=TRACKS;i++){const r=row('t'+i,'Track '+i);bindMenu(r.firstChild,i);bindResize(r.firstChild,i);bindDot(r.querySelector('.on'),i);r.firstChild.onclick=e=>{if(e.shiftKey&&!rec){setSel(i);pick([...ed.picked,...keysOf(i)])}else selectTrack(i)};r.classList.toggle('sel',ed.sel===i);r.firstChild.tabIndex=0;drawTrack(i)}
   const h=document.createElement('div'), grab=document.createElement('div');h.id='playhead';grab.id='grab';h.append(grab);g.append(h);dragHead(grab);layout();showGenre();
 }
 function midiSvg(data,from,len){
@@ -1416,7 +1416,7 @@ function clipMenu(x,y){
   m.append(btn('แยกเสียงร้อง / ดนตรี',null,()=>{closeTrackMenu();splitMenu([...ed.picked])}));
   m.append(btn(ed.picked.size>1?'ลบ '+ed.picked.size+' คลิป':'ลบ',null,()=>{closeTrackMenu();removeClips([...ed.picked])}));
   for(const i of new Set([...ed.picked].map(key=>+key.split(':')[0]))){
-    if(parts(track(i)).length>1)m.append(btn('Merge คลิปใน track '+i,null,()=>{closeTrackMenu();mergeClips(i).catch(()=>say('Merge ไม่สำเร็จ ลองอีกครั้ง'))}));
+    if(track(i)?.file)m.append(btn('Merge คลิปใน track '+i,null,()=>{closeTrackMenu();mergeClips(i).catch(()=>say('Merge ไม่สำเร็จ ลองอีกครั้ง'))}));
     if(track(i)?.inst)m.append(btn('🗑 ลบเครื่องดนตรี track '+i,null,()=>{closeTrackMenu();removeInst(i)}));
   }
   document.body.append(m);
@@ -1472,8 +1472,8 @@ let box=null;
 function endBox(){if(!box)return;clearTimeout(box.timer);box.el?.remove();box=null}
 $('grid').addEventListener('pointerdown',e=>{
   if(!ed||rec||e.button||!e.isPrimary||!e.target.matches('.row:not(#ruler) .lane'))return;
-  endBox();pick([]);
-  const b=box={id:e.pointerId,x:e.clientX,y:e.clientY,el:null};
+  endBox();if(!e.shiftKey)pick([]);
+  const b=box={lane:e.target,keep:e.shiftKey?[...ed.picked]:[],id:e.pointerId,x:e.clientX,y:e.clientY,el:null};
   const begin=()=>{b.el=document.createElement('div');b.el.id='marquee';document.body.append(b.el)};
   if(e.pointerType==='mouse'){e.preventDefault();begin()}else b.timer=setTimeout(begin,450);
 });
@@ -1482,7 +1482,7 @@ addEventListener('pointermove',e=>{
   if(!box.el){if(Math.hypot(e.clientX-box.x,e.clientY-box.y)>8)endBox();return}
   const l=Math.min(e.clientX,box.x), r=Math.max(e.clientX,box.x), t=Math.min(e.clientY,box.y), b=Math.max(e.clientY,box.y);
   Object.assign(box.el.style,{left:l+'px',top:t+'px',width:r-l+'px',height:b-t+'px'});
-  pick([...document.querySelectorAll('.clip:not(.live)')].filter(c=>{const q=c.getBoundingClientRect();return q.left<r&&q.right>l&&q.top<b&&q.bottom>t}).map(c=>c.dataset.key));
+  pick([...box.keep,...[...box.lane.querySelectorAll('.clip[data-key]:not(.live)')].filter(c=>{const q=c.getBoundingClientRect();return q.left<r&&q.right>l&&q.top<b&&q.bottom>t}).map(c=>c.dataset.key)]);
 });
 addEventListener('pointerup',endBox);addEventListener('pointercancel',endBox);
 $('scroll').addEventListener('touchmove',e=>{if(box?.el)e.preventDefault()},{passive:false});
@@ -2981,12 +2981,13 @@ function stopPlay(){
 function restart(change){const was=!!playing;stopPlay();change();if(was)startPlay()}
 function rollFollow(){
   const c=$('rollCur');if(!c||!trackRoll||loopSrc||!$('roll').open)return;
-  const x=Math.max(0,(position()-(track(trackRoll.n)?.inst?.start||0))*4*rW), g=c.parentElement;
+  const x=Math.max(0,(position()-rollStart())*4*rW), g=c.parentElement;
   c.style.transform='translateX('+x+'px)';
   if(playing){while(x>(song.bars+more-1)*16*rW&&more<512){more+=8;drawRoll(padName,true);return}
     if(x<g.scrollLeft||x>g.scrollLeft+g.clientWidth-72)g.scrollLeft=x-16}
 }
-const playBoth=()=>playing?stopPlay():startPlay();
+const playBoth=()=>playing?stopBack():playFromHere();
+const rollStart=()=>{const t=track(trackRoll.n);return (t.file?t.start:t.inst?.start)||0};
 function movePlayhead(){
   rollFollow();
   const b=position();
@@ -3061,12 +3062,12 @@ function zoomY(f){if(!ed)return;yAcc*=f;if(Math.abs(yAcc-1)<.04)return;for(const
 function pinchOn(box,fn){
   let p=null,q=null;const read=e=>{const [a,b]=e.touches;return {x:Math.abs(a.clientX-b.clientX),y:Math.abs(a.clientY-b.clientY),cx:(a.clientX+b.clientX)/2,cy:(a.clientY+b.clientY)/2}};
   box.addEventListener('touchstart',e=>{p=e.touches.length===2?read(e):null},{passive:true});
-  box.addEventListener('touchmove',e=>{if(e.touches.length!==2||!p)return;e.preventDefault();const n=read(e), fx=p.x>40&&n.x>40?n.x/p.x:1, fy=p.y>40&&n.y>40?n.y/p.y:1;p=n;
+  box.addEventListener('touchmove',e=>{if(e.touches.length!==2||!p)return;e.preventDefault();const n=read(e), fx=p.x>24&&n.x>24?n.x/p.x:1, fy=p.y>24&&n.y>24?n.y/p.y:1;p=n;
     const run=!q;q={fx:(q?.fx||1)*fx,fy:(q?.fy||1)*fy,cx:n.cx,cy:n.cy};
     if(run)requestAnimationFrame(()=>{const v=q;q=null;fn(v.fx,v.fy,v.cx,v.cy)})},{passive:false});
 }
 $('scroll').addEventListener('wheel',e=>{
-  if(!e.ctrlKey&&!e.metaKey)return;
+  if(!e.altKey&&!e.ctrlKey&&!e.metaKey)return;
   e.preventDefault();
   const f=Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.003);zoom(f,e.clientX);zoomY(f);
 },{passive:false});
@@ -3419,7 +3420,7 @@ $('savebtn').onclick=saveNow;
 
 // คีย์ลัด (ใช้ e.code จึงกดได้แม้แป้นพิมพ์เป็นภาษาไทย)
 // นับว่ากำลังพิมพ์เฉพาะช่องข้อความ
-const typing=e=>e.target.id!=='keys'&&e.target.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox]),textarea')||document.querySelector('dialog[open]');
+const typing=e=>e.target.id!=='keys'&&e.target.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox]),textarea')||document.querySelector('dialog[open]:not(#roll)')||$('roll')?.open&&(!trackRoll||!e.ctrlKey&&!e.metaKey&&(HOT.some(r=>r.includes(e.code))||/^(Arrow|Enter|Backspace|Delete)/.test(e.code)));
 // กดปุ่มหรือพื้นที่อื่นแล้วปล่อยช่องกรอก (Safari/iPad ไม่ย้ายโฟกัสให้เอง) คีย์ลัดจึงไม่ค้าง
 $('Edit').addEventListener('pointerdown',e=>{if(!e.target.closest('input,select,label')&&document.activeElement?.matches('input,select'))document.activeElement.blur()},true);
 $('Edit').addEventListener('click',e=>{e.target.closest('button')?.blur()});
@@ -3486,7 +3487,7 @@ addEventListener('keydown',e=>{
   if(mod&&code==='KeyC'){e.preventDefault();return copyClips(ed.picked.size?[...ed.picked]:ed.sel?keysOf(ed.sel):[])}
   if(mod&&code==='KeyV'){e.preventDefault();if(!e.repeat)pasteClips();return}
   if(mod||e.altKey)return;
-  if(code==='Backspace'||code==='Delete'){e.preventDefault();return removeClips([...ed.picked])}
+  if(code==='Backspace'||code==='Delete'){e.preventDefault();return removeClips(ed.picked.size?[...ed.picked]:ed.sel?keysOf(ed.sel):[])}
   if(code==='Space'){
     e.preventDefault();if(e.repeat||arming)return;
     // Space: หยุดแล้วกลับจุดเริ่ม, Shift+Space: หยุดตรงนี้
@@ -3544,10 +3545,17 @@ const GMV=[['banjo','Banjo'],['acoustic_guitar_nylon','Nylon|Ukulele'],['acousti
 ['glockenspiel','Glocken'],['kalimba','Kalimba'],['marimba','Marimba|Log Drum'],['steel_drums','Steel Drum'],['timpani','Timpani'],['tubular_bells','Tubular|Bells'],['vibraphone','Vibraphone'],['xylophone','Xylophone'],['choir_aahs','Choir|Ahh'],['voice_oohs','Ooh|Vocals']];
 const BUF=new Map(), REQ=new Map(), FLAT=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const gmOf=(cat,sound)=>/808|Synth Bass|Leads|Pads|^Synths/.test(cat)?null:GMV.find(([,r])=>new RegExp(r).test(sound))?.[0];
+// ตัดช่วงเงียบหัวไฟล์แซมเปิล ให้เสียงออกทันทีที่กด
+function trim(b){
+  const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.004)i++;
+  i=Math.max(0,i-32);if(!i||i>=d.length-32)return b;
+  const o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:b.length-i,sampleRate:b.sampleRate});
+  for(let c=0;c<b.numberOfChannels;c++)o.copyToChannel(b.getChannelData(c).subarray(i),c);return o;
+}
 function sample(gm,m){
   m=Math.max(21,Math.min(108,m));const key=gm+':'+m;
   if(!REQ.has(key)){audio();REQ.set(key,fetch('https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/'+gm+'-mp3/'+FLAT[m%12]+(Math.floor(m/12)-1)+'.mp3')
-    .then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>{BUF.set(key,b)}).catch(()=>REQ.delete(key)))}
+    .then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>{BUF.set(key,trim(b))}).catch(()=>REQ.delete(key)))}
   return REQ.get(key);
 }
 const soundOf=name=>song.v[name]||variants(name)[0];
@@ -3653,7 +3661,9 @@ async function preview(name,m){
   hit(live,name,ac.currentTime,m,.35);setTimeout(()=>g.disconnect(),4000);
 }
 let applying=Promise.resolve();
-function syncTrack(){
+let syncTimer=0;
+function syncTrack(){clearTimeout(syncTimer);const tr=trackRoll;syncTimer=setTimeout(()=>{if(tr&&trackRoll===tr)syncNow()},180)}
+function syncNow(){
   const tr=trackRoll;if(!tr||ed!==tr.me)return;
   const json=JSON.stringify(song);if(json===tr.before)return;tr.before=json;
   applying=applying.then(()=>json===tr.before&&applyInst(tr.n,JSON.parse(json))).catch(()=>say('สร้างเสียงไม่สำเร็จ ลองอีกครั้ง'));
@@ -3717,6 +3727,7 @@ function press(id,m){
   hit(live,padName,ac.currentTime,m,6);
   const note={g,m,name:padName};
   if(recOn&&loopSrc){note.at=ac.currentTime;note.s=Math.round((ac.currentTime-loopT0)%loopLen/stepSec())%(song.bars*16)}
+  if(recOn&&trackRoll&&playing){const at=Math.round((position()-rollStart())*4);if(at>=0){note.at=ac.currentTime;note.s=at}}
   keysDown.set(id,note);light(m);
 }
 function release(id){
@@ -3730,14 +3741,14 @@ const releaseAll=()=>[...keysDown.keys()].forEach(release);
 function light(m){const on=[...keysDown.values()].some(n=>n.m===m);$('roll').querySelectorAll('[data-m="'+m+'"]').forEach(b=>b.classList.toggle('on',on))}
 function setOctave(d){releaseAll();octave=Math.max(1,Math.min(5,octave+d));drawRoll(padName)}
 async function toggleRecord(){
-  recOn=!recOn;if(recOn&&!loopSrc)await beatLoop();
+  recOn=!recOn;if(recOn){if(trackRoll){if(!playing)playFromHere()}else if(!loopSrc)await beatLoop()}
   $('roll').querySelector('.recbtn')?.setAttribute('aria-pressed',recOn);
 }
 function padHead(){
   const bar=el('div','top'), rb=btn('● อัดโน้ต',null,toggleRecord);rb.className='recbtn';rb.setAttribute('aria-pressed',recOn);
   const oct=el('span','oct');oct.append(btn('‹','ลดอ็อกเทฟ',()=>setOctave(-1)),el('b','','Oct '+octave),btn('›','เพิ่มอ็อกเทฟ',()=>setOctave(1)));
   const isDrum=padName==='กลอง';bar.append(isDrum?kitPick():soundPick(padName),...(isDrum?[]:[oct]),picker('คีย์ของโปรเจกต์',KEYS.map(k=>[k.replace('#','♯'),k]),ed.key,v=>{
-    $('key').value=v;$('key').dispatchEvent(new Event('change'));changed();drawRoll(padName,true)}),loopBtn(),...(isDrum?[]:[rb]),btn('✕','ปิด',()=>$('roll').close()));
+    $('key').value=v;$('key').dispatchEvent(new Event('change'));changed();drawRoll(padName,true)}),loopBtn(),...(isDrum?[]:[rb]));
   return bar;
 }
 function padTabs(){
@@ -3767,7 +3778,7 @@ addEventListener('keydown',e=>{
   const row=HOT.findIndex(r=>r.includes(e.code));
   if(row>=0){e.preventDefault();if(!e.repeat)press(e.code,(octave+1+row)*12+HOT[row].indexOf(e.code))}
   else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();setOctave(e.code==='ArrowLeft'?-1:1)}
-  else if(e.code==='Space'){e.preventDefault();if(!e.repeat){if(loopSrc){recOn=false;beatStop();drawRoll(padName,true)}else if(trackRoll)playBoth();else beatLoop()}}
+  else if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!trackRoll){if(loopSrc){recOn=false;beatStop();drawRoll(padName,true)}else beatLoop()}}
   else if(e.code==='Enter'){e.preventDefault();if(!e.repeat)toggleRecord()}
 });
 addEventListener('keyup',e=>release(e.code));
@@ -3784,7 +3795,7 @@ const ICON={
 let rW=24, rH=30, more=8, dockH=Math.round(innerHeight*.55);
 function dock(){const d=$('roll');if(!d.open)d.show();d.style.height=dockH+'px';$('Edit').style.paddingBottom=dockH+'px'}
 function grip(){
-  const g=el('div','grip');g.append(el('span'),btn('▁','ย่อ/ขยายแผง',()=>{dockH=dockH>60?44:Math.round(innerHeight*.55);dock()}));
+  const g=el('div','grip');g.append(el('span'),btn('▁','ย่อ/ขยายแผง',()=>{dockH=dockH>60?44:Math.round(innerHeight*.55);dock()}),btn('✕','ปิด',()=>$('roll').close()));
   g.onpointerdown=e=>{if(e.target.closest('button'))return;e.preventDefault();g.setPointerCapture(e.pointerId);
     g.onpointermove=v=>{dockH=Math.max(44,Math.min(innerHeight-60,innerHeight-v.clientY));dock()};
     g.onpointerup=g.onpointercancel=()=>g.onpointermove=null};
@@ -3816,6 +3827,11 @@ function drawRoll(name,keep){
   ruler.style.width=48+steps*W+'px';
   for(let b=0;b<steps/4;b++){const s=el('span','',b%4?(Math.floor(b/4)+1)+'.'+(b%4+1):String(b/4+1));s.style.left=48+b*4*W+'px';ruler.append(s)}
   grid.append(ruler);
+  ruler.onpointerdown=e=>{
+    if(!trackRoll||rec)return;e.preventDefault();
+    const b=rollStart()+Math.max(0,e.clientX-ruler.getBoundingClientRect().left-48)/W/4, was=!!playing;
+    stopPlay();ed.beat=b;if(was)playFromHere();movePlayhead();
+  };
   rows.forEach((r,ri)=>{
     const row=el('div','pr-row'+(!drum&&r.m%12===0?' c':'')+(!drum&&!inKey(r.m)?' out':''));row.style.width=48+steps*W+'px';
     const key=btn(r.label,'ฟัง '+r.label,e=>{e.stopPropagation();preview(r.ch,r.m)});
@@ -3846,6 +3862,11 @@ function drawRoll(name,keep){
       };
       row.append(n);
     }
+    let heard=false;
+    row.onpointerdown=e=>{
+      if(e.pointerType==='touch'||e.target!==row)return;
+      let m=r.m;if(lock&&!drum)while(!inKey(m))m--;preview(r.ch,m);heard=true;
+    };
     row.onclick=e=>{
       const s=Math.floor((e.clientX-row.getBoundingClientRect().left-48)/W);if(s<0||s>=steps)return;
       let root=r.m;if(lock&&!drum)while(!inKey(root))root--;
@@ -3853,7 +3874,7 @@ function drawRoll(name,keep){
       if(chord&&!drum){let x=root,k=0;while(k<4){x++;if(inKey(x)){k++;if(k%2===0)add.push(x)}}}
       const list=listOf(r);
       for(const m of add)if(!list.some(q=>q.m===m&&q.s===s))list.push({s,l:drum?1:noteLen,m});
-      add.forEach(m=>preview(r.ch,m));changed();redraw();
+      add.slice(heard?1:0).forEach(m=>preview(r.ch,m));changed();redraw();
     };
     grid.append(row);
   });
@@ -3965,7 +3986,8 @@ function beatClose(){beatStop();$('roll').close();$('beat').hidden=true;$('beatB
 $('beatBtn').onclick=()=>{if(!$('beat').hidden)return beatClose();beatPanel();$('beat').hidden=false;$('beatBtn').setAttribute('aria-pressed',true)};
 $('Edit').append(Object.assign(el('dialog'),{id:'roll'}));
 pinchOn($('roll'),rollZoom);
-$('roll').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const f=Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.003);rollZoom(f,f,e.clientX,e.clientY)},{passive:false});
+for(const t of ['gesturestart','gesturechange'])$('roll').addEventListener(t,e=>e.preventDefault());
+$('roll').addEventListener('wheel',e=>{if(!(e.altKey||e.ctrlKey||e.metaKey))return;e.preventDefault();const f=Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.003);rollZoom(f,f,e.clientX,e.clientY)},{passive:false});
 addEventListener('keydown',e=>{if(ed&&e.code==='KeyE'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!typing(e)&&!$('roll').open&&track(ed.sel)?.inst){e.preventDefault();e.stopImmediatePropagation();openTrackRoll(ed.sel)}});
 $('roll').addEventListener('close',()=>{if($('roll').open)return;$('Edit').style.paddingBottom='';releaseAll();recOn=false;closeTrackRoll();if(ed&&!$('beat').hidden)beatPanel()});
 $('bpm').addEventListener('change',()=>setTimeout(()=>{if(loopSrc)beatLoop()}));
