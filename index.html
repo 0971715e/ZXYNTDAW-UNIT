@@ -1748,8 +1748,9 @@ async function renderClip(key,opt){
 }
 const runClip=(key,opt)=>renderClip(key,opt).catch(()=>say('ประมวลผลเสียงไม่สำเร็จ'));
 function askNum(text,def,lo,hi,fn){const v=prompt(text,def);if(v===null)return;const n=+v;if(v.trim()&&n>=lo&&n<=hi)fn(n);else say('ใส่ตัวเลข '+lo+' ถึง '+hi)}
-function openTune(key){
-  const {i,p}=partOf(key);if(!p||midiPart(track(i),p))return;
+function openMelody(key){
+  const {i,p}=partOf(key);if(!p)return say('เลือกคลิปเสียงก่อน');
+  if(midiPart(track(i),p))return say('คลิป Piano Roll ให้แก้ที่โน้ตโดยตรง');
   const src=sourceOf(track(i),p);if(!src)return say('ไม่มีไฟล์เสียงในเครื่องนี้');
   if(src.chs[0].length/src.sr>90)return say('คลิปยาวเกิน 90 วินาที ให้ Chop หรือตัดแบ่งก่อนจูน');
   const f=src.o.f||pitchTrack(src.chs[0],src.sr), notes=(src.o.notes||findNotes(f)).map(n=>({...n}));
@@ -1760,12 +1761,17 @@ function openTune(key){
   const low=Math.floor(Math.min(...notes.map(n=>n.c)))-12, top=Math.ceil(Math.max(...notes.map(n=>n.c)))+12, H=16, W=Math.min(16000,Math.max(innerWidth*.9,f.length*2)), x=W/f.length;
   cv.width=W;cv.height=(top-low+1)*H;cv.style.touchAction='pan-x';
   let sel=notes[0], drag=null;const past=[];
+  const env=f.map((_,k)=>{const h=src.sr/100;let v=0;for(let j=Math.floor(k*h),e=Math.min(src.chs[0].length,j+h);j<e;j+=4)v=Math.max(v,Math.abs(src.chs[0][j]));return v}), peak=env.reduce((a,v)=>Math.max(a,v),.01);
   const keep=()=>past.push(notes.map(n=>({...n}))), Y=m=>(top-m)*H+H/2;
   const draw=()=>{
     const g=cv.getContext('2d');g.clearRect(0,0,W,cv.height);g.font='10px sans-serif';
     for(let m=low;m<=top;m++){g.fillStyle=[1,3,6,8,10].includes(m%12)?'#0004':'#fff1';g.fillRect(0,Y(m)-H/2,W,H-1);g.fillStyle='#aaa';if(m%12===0)g.fillText('C'+(m/12-1),2,Y(m)+3)}
     for(const n of notes){
-      g.fillStyle=n===sel?'#ffd166':'#e8833a';g.fillRect(n.a*x,Y(n.t)-6,Math.max(3,(n.b-n.a)*x-1),12);
+      g.fillStyle=n===sel?'#ffd166':'#e8833a';
+      const h=k=>2+11*Math.sqrt((env[k]||0)/peak)*10**(n.g/40);g.beginPath();
+      for(let k=n.a;k<n.b;k++)g.lineTo(k*x,Y(n.t)-h(k));
+      for(let k=n.b-1;k>=n.a;k--)g.lineTo(k*x,Y(n.t)+h(k));
+      g.closePath();g.fill();
       g.strokeStyle='#fff';g.beginPath();for(let k=n.a;k<n.b;k++)g.lineTo(k*x,Y(n.t+(f[k]-n.c)*(1-n.fl)));g.stroke();
     }
     info.textContent=sel?'เลื่อน '+(sel.t-sel.c).toFixed(2)+' semi | gain '+sel.g+' dB | formant '+sel.fm+' | vibrato '+Math.round((1-sel.fl)*100)+'% | ยาว '+Math.round(sel.len*100)+'%':'';
@@ -1798,7 +1804,7 @@ function openTune(key){
 function soundItems(list){
   const key=list[0], sp=v=>()=>runClip(key,{speed:v});
   return [
-    ['🎚 จูนโน้ต (แบบ Melodyne)',()=>openTune(key)],
+    ['🎚 จูนโน้ต (แบบ Melodyne)',()=>openMelody(key)],
     ['Speed (คง pitch)',[...[.5,.75,.9,1,1.1,1.25,1.5,2].map(v=>[v+'x',sp(v)]),['กำหนดเอง',()=>askNum('Speed (0.25 - 4)',1,.25,4,v=>sp(v)())]]],
     ['เปลี่ยน Key ทั้งคลิป',[2,1,0,-1,-2].map(v=>[v?(v>0?'+':'')+v+' semitone':'คีย์เดิม',()=>runClip(key,{semi:v})]).concat([['กำหนดเอง',()=>askNum('semitone (-12 ถึง 12)',0,-12,12,v=>runClip(key,{semi:v}))]])],
     ['Gain',[['+1 dB',1],['−1 dB',-1],['+6 dB',6],['−6 dB',-6]].map(([n,db])=>[n,()=>editClips(list,p=>({gain:(p.gain??1)*10**(db/20)}))]).concat([['กำหนดเอง (dB)',()=>askNum('Gain (dB -60 ถึง 24)',0,-60,24,db=>editClips(list,()=>({gain:10**(db/20)})))]])]
