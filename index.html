@@ -198,8 +198,6 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #fxDlg div{display:flex;gap:8px;justify-content:flex-start;margin:0}
 #fxDlg button,#fxDlg select{background:#232428;color:#f4f4f5;border:1px solid #36373e;border-radius:999px;padding:8px 14px;font:inherit}
 #fxDlg #fxBody{display:block}
-#fxDlg>div:last-child{margin-top:8px}
-#fxDlg #fxClose{width:100%}
 #fxDlg .cats{overflow-x:auto;padding:8px 0}
 #fxDlg .cats button{flex:none;white-space:nowrap;font-size:.8rem}
 #fxDlg .cats [aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#111;font-weight:600}
@@ -439,6 +437,25 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 .readout .cents>span{display:block;position:relative;height:8px;border-radius:2px;background:linear-gradient(90deg,#ff5a4f,#ffe13b 30%,#2ecc40 45% 55%,#ffe13b 70%,#ff5a4f)}
 .readout i{position:absolute;top:-4px;bottom:-4px;left:50%;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px}
 .readout output{font-size:.7rem}
+/* ---------- หน้าต่างลอย ---------- */
+#fxDlg{position:fixed;margin:0;right:auto;bottom:auto;width:min(420px,94vw);max-height:var(--maxh,72vh);padding:0 12px 12px;overflow:auto;overscroll-behavior:contain;z-index:8}
+.atune{position:fixed;inset:auto;display:block;padding:0;background:none;width:min(380px,94vw)}
+.atune.bl{background:none}
+.atune>div{width:100%;max-height:var(--maxh,72vh);padding:0 12px 12px;overscroll-behavior:contain;align-content:start}
+.atune>div>*{min-width:0}
+.winbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;margin:0 -12px;padding:8px 10px 8px 12px;background:linear-gradient(#2b2f35,#1d2024);border-bottom:1px solid #000;box-shadow:0 1px #ffffff14 inset,0 4px 10px #0006;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#fxDlg .winbar{margin-bottom:8px}
+#fxDlg>.winbar>strong,.atune .winbar h3{flex:1;min-width:0;margin:0;padding:0;border:0;font-size:.8rem;letter-spacing:.08em;line-height:1.3;color:#e8ecef;text-align:left}
+#fxDlg>.winbar>strong::before,.atune .winbar h3::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--ac,var(--sky));box-shadow:0 0 8px var(--ac,var(--sky))}
+#fxDlg .winbar button,.atune .winbar button{flex:none;width:32px;height:30px;padding:0;border:1px solid #444a51;border-radius:6px;background:#25292e;color:#e8ecef;font:inherit;cursor:pointer;touch-action:manipulation}
+#fxDlg .winbar .winx:hover,.atune .winbar .winx:hover,#fxDlg .winbar .winx:active,.atune .winbar .winx:active{background:#d83a3a;border-color:#ff7b7b;color:#fff}
+#fxDlg.min>#fxBody,.atune.min>div>:not(.winbar){display:none}
+#fxDlg.min{padding-bottom:0}.atune.min>div{padding-bottom:0}
+#fxDlg.min>.winbar{margin-bottom:0}
+.atune>div>label{grid-template-columns:110px 1fr;align-items:center;gap:8px;font-size:.8rem;color:#aab2b9}
+.atune select{background:linear-gradient(#2c3035,#212428)}
+.atune .dials,.atune .notes,.atune .presets,.atune .foot{background:#121417;border:1px solid #2c3035;border-radius:8px;padding:8px}
+#fxDlg button,.atune button{cursor:pointer;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -501,7 +518,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
   <input id="file" type="file" multiple accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.aif,.aiff,.aifc,.caf,.wma,.amr,.ape,.alac,.ac3,.mka,.mid3,.au,.wv,.webm,.mp4,.mov,.3gp,.m4v,.mkv,.avi" hidden>
 </section>
 
-<dialog id="fxDlg" aria-label="เอฟเฟกต์"><strong id="fxTitle"></strong><div id="fxBody"></div><div><button id="fxClose">ปิด</button></div></dialog>
+<dialog id="fxDlg" aria-label="เอฟเฟกต์"><header class="winbar"><strong id="fxTitle"></strong><button id="fxMin" aria-label="ย่อหน้าต่าง">—</button><button id="fxClose" class="winx" aria-label="ปิดหน้าต่าง">✕</button></header><div id="fxBody"></div></dialog>
 
 <dialog id="presetDlg"><form method="dialog"><label>ชื่อ preset<input id="presetName" maxlength="40" autocomplete="off"></label><div><button type="button" id="presetNo">ยกเลิก</button><button class="go" value="ok">บันทึก</button></div></form></dialog>
 
@@ -1008,7 +1025,7 @@ function historyButtons(){$('undo').disabled=!ed?.past.length;$('redo').disabled
 function travel(from,to){
   if(!ed||rec||!ed[from].length)return;
   const state=JSON.parse(ed[from].pop());ed[to].push(snapshot());
-  restart(()=>{Object.assign(ed,state);$('bpm').value=ed.bpm;$('key').value=ed.key;showKey();showGenre();build();drawMix();applyMix()});
+  restart(()=>{Object.assign(ed,state);$('bpm').value=ed.bpm;$('key').value=ed.key;showKey();showGenre();build();drawMix();applyMix();refreshPanels()});
   historyButtons();save();loadAudio();
 }
 $('undo').onclick=()=>travel('past','future');
@@ -1024,7 +1041,7 @@ function showEditor(p){
   $('scroll').scrollTo(0,0);chooseTarget(null);build();drawMix();applyMix();historyButtons();
   loadAudio();
 }
-function leaveEditor(){if(!ed)return;beatClose();$('sheet').close();stopSplit();$('fxDlg').close();$('presetDlg').close();stopPlay();closeTrackMenu();ed=null}
+function leaveEditor(){if(!ed)return;beatClose();$('sheet').close();stopSplit();$('fxDlg').close();closeTune();$('presetDlg').close();stopPlay();closeTrackMenu();ed=null}
 
 function songBars(){
   let end=0;
@@ -1626,6 +1643,7 @@ function drawVu(now){
   requestAnimationFrame(drawVu);
   const dt=Math.min(.1,(now-vuLast)/1000);vuLast=now;
   if(!ed)return;
+  const pb=document.querySelector('.fxplay');if(pb&&pb.textContent!==(playing?'■ หยุดฟัง':'▶ ฟัง'))pb.textContent=playing?'■ หยุดฟัง':'▶ ฟัง';
   let peak=0;
   if(out&&ac.state==='running'){out.getFloatTimeDomainData(vuData);for(const v of vuData)peak=Math.max(peak,Math.abs(v))}
   const db=20*Math.log10(peak||1e-9);
@@ -1769,6 +1787,14 @@ function tuneReadout(k,box){
   requestAnimationFrame(tick);return el;
 }
 const TUNE_PRESETS={'ธรรมชาติ':{speed:60,flex:30,human:40,vib:100},'ป๊อป':{speed:20,flex:10,human:10,vib:60},'Hard Tune':{speed:0,flex:0,human:0,vib:0}};
+function dressTune(box,k){
+  const body=box.firstChild, title=body.querySelector('h3'), bar=document.createElement('header');
+  bar.className='winbar';
+  const x=btn('✕','ปิดหน้าต่าง',closeTune);x.className='winx';
+  bar.append(title,btn('—','ย่อหน้าต่าง',()=>box.classList.toggle('min')),x);body.prepend(bar);
+  box.dataset.k=k;document.body.append(box);
+  dragWin(box,bar,'tune');winFocus(box);showWin(box,'tune',24);document.activeElement?.blur();if(ed)grabKeys();
+}
 function tuneFoot(...buttons){const d=document.createElement('div');d.className='foot';d.append(...buttons);return d}
 function openTune(k,style='classic'){
   closeTune();
@@ -1837,9 +1863,8 @@ function openTune(k,style='classic'){
   const power=btn(mixOf(k).tune.on?'เปิดอยู่':'ปิดอยู่ (bypass)',null,()=>{commit();set({on:!mixOf(k).tune.on});power.textContent=mixOf(k).tune?.on?'เปิดอยู่':'ปิดอยู่ (bypass)'});
   power.className='pw';power.setAttribute('aria-pressed',!!mixOf(k).tune.on);
   power.addEventListener('click',()=>power.setAttribute('aria-pressed',!!mixOf(k).tune?.on));
-  body.append(tuneFoot(power,btn('ถอดออก',null,()=>{commit();set({tune:0});setMix(k,{tune:null});save();closeTune()}),btn('ปิดหน้าต่าง',null,closeTune)));
-  box.onclick=e=>{if(e.target===box)closeTune()};
-  document.body.append(box);
+  body.append(tuneFoot(power,btn('ถอดออก',null,()=>{commit();set({tune:0});setMix(k,{tune:null});save();closeTune()})));
+  dressTune(box,k);
 }
 function openTuneBL(k){
   const box=document.createElement('div'),me=ed;box.className='atune bl';
@@ -1862,10 +1887,9 @@ function openTuneBL(k){
   const toggle=btn('',null,()=>{commit();set({on:!now().on});power()});
   const power=()=>{toggle.textContent=now()?.on?'เปิดอยู่':'ปิดอยู่ (bypass)';toggle.setAttribute('aria-pressed',!!now()?.on)};
   toggle.className='pw';
-  body.append(tuneFoot(toggle,btn('ถอดออก',null,()=>{commit();setMix(k,{tune:null});save();closeTune()}),btn('ปิดหน้าต่าง',null,closeTune)));
+  body.append(tuneFoot(toggle,btn('ถอดออก',null,()=>{commit();setMix(k,{tune:null});save();closeTune()})));
   mark();power();
-  box.onclick=e=>{if(e.target===box)closeTune()};
-  document.body.append(box);
+  dressTune(box,k);
 }
 function tuneMenu(k,x,y){
   if(!ed)return;
@@ -2155,7 +2179,7 @@ function drawSlots(){
     name.className='name';li.append(name);
     if(def){
       li.className=s.on?'used':'used bypass';li.style.borderLeftColor=CAT_COLORS[def.cat];
-      const on=btn('',(s.on?'ปิด ':'เปิด ')+def.label,()=>{commit();setSlot(fxTarget,i,{...s,on:!s.on});save()});
+      const on=btn('',(s.on?'ปิด ':'เปิด ')+def.label,()=>{commit();setSlot(fxTarget,i,{...s,on:!s.on});save();refreshPanels()});
       on.className='power';on.setAttribute('aria-pressed',s.on);li.append(on);
     }
     box.append(li);
@@ -2175,7 +2199,7 @@ function tuneRow(){
     Object.assign(document.createElement('small'),{textContent:!ok?(k===0?'ใช้ได้เฉพาะ Insert':'เลือก Insert ก่อน'):t?(t.on?'เปิดอยู่':'bypass'):'แตะเพื่อใส่'}));
   li.className='attune'+(t?' used':'')+(t?.style==='bl'?' bl':'');li.append(open);
   if(t){
-    const on=btn('',(t.on?'ปิด ':'เปิด ')+title,()=>{commit();setMix(k,{tune:{...t,on:!t.on}});save()});
+    const on=btn('',(t.on?'ปิด ':'เปิด ')+title,()=>{commit();setMix(k,{tune:{...t,on:!t.on}});save();refreshPanels()});
     on.className='power';on.setAttribute('aria-pressed',!!t.on);li.append(on);
   }
   return li;
@@ -2195,6 +2219,53 @@ function fillTargets(){
 $('fxTarget').onchange=()=>{chooseTarget($('fxTarget').value===''?null:+$('fxTarget').value);$('fxTarget').blur()};
 $('fxTarget').onfocus=$('fxTarget').onpointerdown=()=>{const v=$('fxTarget').value;fillTargets();$('fxTarget').value=v};
 $('fxClose').onclick=()=>$('fxDlg').close();
+$('fxMin').onclick=()=>$('fxDlg').classList.toggle('min');
+// ---------- หน้าต่างลอย: ลากหัวหน้าต่างย้ายได้ ไม่บังการใช้งานส่วนอื่น ----------
+const winPos={};
+let winZ=8;
+function placeWin(win,key,x,y){
+  x=Math.max(0,Math.min(x,innerWidth-win.offsetWidth));y=Math.max(0,Math.min(y,innerHeight-60));
+  winPos[key]={x,y};
+  win.style.left=x+'px';win.style.top=y+'px';
+  win.style.setProperty('--maxh',Math.max(200,Math.min(innerHeight*.72,innerHeight-y-8))+'px');
+}
+function showWin(win,key,offset=0){
+  const at=winPos[key]||{x:innerWidth>700?innerWidth-win.offsetWidth-16-offset:(innerWidth-win.offsetWidth)/2,y:56+offset};
+  placeWin(win,key,at.x,at.y);win.style.zIndex=winZ=Math.min(winZ+1,8);
+}
+function dragWin(win,bar,key){
+  let d=null;
+  bar.addEventListener('pointerdown',e=>{
+    if(e.button||d||e.target.closest('button'))return;
+    e.preventDefault();bar.setPointerCapture(e.pointerId);
+    d={id:e.pointerId,x:e.clientX-win.offsetLeft,y:e.clientY-win.offsetTop};
+  });
+  bar.addEventListener('pointermove',e=>{if(d&&e.pointerId===d.id)placeWin(win,key,e.clientX-d.x,e.clientY-d.y)});
+  for(const n of ['pointerup','pointercancel','lostpointercapture'])bar.addEventListener(n,e=>{if(d&&e.pointerId===d.id)d=null});
+}
+// หน้าต่างที่กดล่าสุดอยู่บนสุด และปล่อยโฟกัสให้คีย์ลัดใช้ต่อได้
+function winFocus(win){
+  win.addEventListener('pointerdown',()=>{for(const w of document.querySelectorAll('#fxDlg,.atune'))w.style.zIndex=w===win?8:7},true);
+  win.addEventListener('click',e=>{if(e.target.closest('button'))e.target.closest('button').blur()});
+  win.addEventListener('change',e=>e.target.blur?.());
+}
+dragWin($('fxDlg'),$('fxDlg').querySelector('.winbar'),'fx');winFocus($('fxDlg'));
+let fxOpen=null;
+function showFxWin(){
+  const d=$('fxDlg');if(d.open)return;
+  d.classList.remove('min');d.show();showWin(d,'fx');document.activeElement?.blur();if(ed)grabKeys();
+}
+// ค่าเปลี่ยนจากที่อื่น (ย้อนกลับ, preset, ปุ่มเปิดปิดใน slot) ให้หน้าต่างที่เปิดอยู่แสดงตาม
+function refreshPanels(){
+  if($('fxDlg').open&&fxOpen){const {k,i}=fxOpen;slotsOf(k)[i]?openFx(i,k):$('fxDlg').close()}
+  const box=document.querySelector('.atune');
+  if(box){const k=+box.dataset.k, t=mixOf(k).tune;t?openTune(k,t.style||'classic'):closeTune()}
+}
+addEventListener('keydown',e=>{
+  if(!ed||e.key!=='Escape'||document.querySelector('dialog:modal,.tmenu'))return;
+  if(document.querySelector('.atune'))closeTune();else if($('fxDlg').open)$('fxDlg').close();
+});
+addEventListener('resize',()=>{for(const [w,key] of [[$('fxDlg').open&&$('fxDlg'),'fx'],[document.querySelector('.atune'),'tune']])if(w&&winPos[key])placeWin(w,key,winPos[key].x,winPos[key].y)});
 $('fxDlg').addEventListener('close',()=>setTimeout(regrabKeys));
 fillTargets();drawSlots();
 // ---------- Visual EQ 7 ย่าน ----------
@@ -2242,8 +2313,9 @@ function knob(p,value,change,done){
   wrap.append(Object.assign(document.createElement('b'),{textContent:p.name}),dial,out);
   return wrap;
 }
-function pickFx(i){
-  const k=fxTarget, me=ed, body=$('fxBody');
+function pickFx(i,k=fxTarget){
+  fxOpen=null;
+  const me=ed, body=$('fxBody');
   $('fxTitle').textContent=stripName(k)+' · Slot '+(i+1);body.textContent='';
   $('fxDlg').style.setProperty('--ac','#ff5a4f');
   const tabs=document.createElement('div'), grid=document.createElement('div'), note=document.createElement('small');
@@ -2254,7 +2326,7 @@ function pickFx(i){
     for(const id of FX_CATS.find(c=>c[0]===name)[1]){
       const b=btn('',null,()=>{
         if(ed!==me)return $('fxDlg').close();
-        commit();setSlot(k,i,{id,on:true,p:{}});save();openFx(i);
+        commit();setSlot(k,i,{id,on:true,p:{}});save();openFx(i,k);
       });
       b.style.setProperty('--ac',CAT_COLORS[name]);
       b.append(document.createElement('i'),FX[id].label);grid.append(b);
@@ -2263,10 +2335,11 @@ function pickFx(i){
   };
   for(const [name,ids] of FX_CATS){const b=btn(name,null,()=>show(name));b.dataset.cat=name;b.style.setProperty('--ac',CAT_COLORS[name]);tabs.append(b)}
   body.append(tabs,grid,note);show(pickerCat);
-  if(!$('fxDlg').open)$('fxDlg').showModal();
+  showFxWin();
 }
-function openFx(i){
-  const k=fxTarget, me=ed, body=$('fxBody'), now=()=>slotsOf(k)[i];
+function openFx(i,k=fxTarget){
+  fxOpen={k,i};
+  const me=ed, body=$('fxBody'), now=()=>slotsOf(k)[i];
   const def=FX[now().id];
   $('fxTitle').textContent=stripName(k)+' · Slot '+(i+1);body.textContent='';
   $('fxDlg').style.setProperty('--ac',CAT_COLORS[def.cat]);
@@ -2291,9 +2364,10 @@ function openFx(i){
   if(def.cat==='Car test')card.append(Object.assign(document.createElement('small'),{textContent:'ใช้ฟังจำลองเท่านั้น ไม่ติดไปกับไฟล์ที่ดาวน์โหลด เสียงถนนจะดังเฉพาะตอนกดเล่น'}));
   const row=document.createElement('div');row.className='fxrow';
   const play=btn(playing?'■ หยุดฟัง':'▶ ฟัง',null,()=>{playing?stopBack():playFromHere();play.textContent=playing?'■ หยุดฟัง':'▶ ฟัง'});
+  play.className='fxplay';
   row.append(play,
-    btn('รีเซ็ต',null,()=>{if(!alive())return;commit();setSlot(k,i,{...now(),p:{}});save();openFx(i)}),
-    btn('เปลี่ยน',null,()=>pickFx(i)),
+    btn('รีเซ็ต',null,()=>{if(!alive())return;commit();setSlot(k,i,{...now(),p:{}});save();openFx(i,k)}),
+    btn('เปลี่ยน',null,()=>pickFx(i,k)),
     btn('ถอดออก',null,()=>{if(!alive())return;commit();setSlot(k,i,null);save();$('fxDlg').close()}));
   const tools=document.createElement('div');tools.className='fxrow fxpro';
   const key=k+':'+i+':'+def.id, ab=(me.ab||=new Map()).get(key)||{side:'A'};
@@ -2301,18 +2375,18 @@ function openFx(i){
     if(!alive())return;
     const cur={...now().p};
     me.ab.set(key,{side:ab.side==='A'?'B':'A',other:cur});
-    commit();setSlot(k,i,{...now(),p:{...(ab.other||cur)}});save();openFx(i);
+    commit();setSlot(k,i,{...now(),p:{...(ab.other||cur)}});save();openFx(i,k);
   });
   const move=(label,aria,d)=>{
     const b=btn(label,aria,()=>{
       if(!alive())return;
-      const list=slotsOf(k), j=i+d;commit();[list[i],list[j]]=[list[j],list[i]];setMix(k,{fx:list});save();openFx(j);
+      const list=slotsOf(k), j=i+d;commit();[list[i],list[j]]=[list[j],list[i]];setMix(k,{fx:list});save();openFx(j,k);
     });
     b.disabled=i+d<0||i+d>=SLOTS;return b;
   };
   tools.append(move('▲ ย้ายขึ้น','ย้ายเอฟเฟกต์ขึ้นหนึ่ง slot',-1),compare,move('▼ ย้ายลง','ย้ายเอฟเฟกต์ลงหนึ่ง slot',1));
   body.append(tools,row);lit();
-  if(!$('fxDlg').open)$('fxDlg').showModal();
+  showFxWin();
 }
 function eqView(card,k,slot,get,change,done){
   const cv=document.createElement('canvas'), bar=document.createElement('div'), ctl=document.createElement('div');
@@ -3348,7 +3422,7 @@ keyBox.oninput=()=>{const v=keyBox.value;keyBox.value='';if(rec&&/[ rพ]/i.test
 $('Edit').append(keyBox);
 if(isPad)$('Edit').addEventListener('click',e=>{if(!e.target.closest('input,select,label,dialog'))keyBox.focus({preventScroll:true})});
 function grabKeys(){if(isPad){window.focus();if(document.activeElement!==keyBox)keyBox.focus({preventScroll:true});return}const s=$('scroll');window.focus();s.tabIndex=-1;s.style.outline='none';s.focus({preventScroll:true})}
-function regrabKeys(){const go=()=>{if(ed&&!document.querySelector('dialog[open]'))grabKeys()};go();setTimeout(go,300)}
+function regrabKeys(){const go=()=>{if(ed&&!document.querySelector('dialog[open]:not(#fxDlg)'))grabKeys()};go();setTimeout(go,300)}
 async function record(){
   if(!ed||arming||rec)return;
   const me=ed;
@@ -3638,7 +3712,7 @@ $('savebtn').onclick=saveNow;
 
 // คีย์ลัด (ใช้ e.code จึงกดได้แม้แป้นพิมพ์เป็นภาษาไทย)
 // นับว่ากำลังพิมพ์เฉพาะช่องข้อความ
-const typing=e=>e.target.id!=='keys'&&e.target.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox]),textarea')||document.querySelector('dialog[open]:not(#roll)')||$('roll')?.open&&(!trackRoll||!e.ctrlKey&&!e.metaKey&&(HOT.some(r=>r.includes(e.code))||/^(Arrow|Enter|Backspace|Delete)/.test(e.code)));
+const typing=e=>e.target.id!=='keys'&&e.target.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox]),textarea')||document.querySelector('dialog[open]:not(#roll):not(#fxDlg)')||$('roll')?.open&&(!trackRoll||!e.ctrlKey&&!e.metaKey&&(HOT.some(r=>r.includes(e.code))||/^(Arrow|Enter|Backspace|Delete)/.test(e.code)));
 // กดปุ่มหรือพื้นที่อื่นแล้วปล่อยช่องกรอก (Safari/iPad ไม่ย้ายโฟกัสให้เอง) คีย์ลัดจึงไม่ค้าง
 $('Edit').addEventListener('pointerdown',e=>{if(!e.target.closest('input,select,label')&&document.activeElement?.matches('input,select'))document.activeElement.blur()},true);
 $('Edit').addEventListener('click',e=>{e.target.closest('button')?.blur()});
