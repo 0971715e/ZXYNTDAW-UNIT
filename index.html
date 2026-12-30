@@ -3108,11 +3108,32 @@ function pinchOn(box,fn){
     const run=!q;q={fx:(q?.fx||1)*fx,fy:(q?.fy||1)*fy,cx:n.cx,cy:n.cy};
     if(run)requestAnimationFrame(()=>{const v=q;q=null;fn(v.fx,v.fy,v.cx,v.cy)})},{passive:false});
 }
-$('scroll').addEventListener('wheel',e=>{
+let wz=null;
+function zoomBy(roll,fx,fy,cx,cy){
+  const run=!wz||wz.roll!==roll;
+  wz=run?{roll,fx,fy,cx,cy}:{roll,fx:wz.fx*fx,fy:wz.fy*fy,cx,cy};
+  if(run)requestAnimationFrame(()=>{const v=wz;wz=null;if(!v||!ed)return;
+    if(v.roll)return rollZoom(v.fx,v.fy,v.cx,v.cy);
+    if(v.fx!==1)zoom(v.fx,v.cx);if(v.fy!==1)zoomY(v.fy)});
+}
+// Alt/Ctrl + ลูกกลิ้ง = ซูมแนวนอน, กด Shift เพิ่ม = ซูมความสูง
+$('Edit').addEventListener('wheel',e=>{
   if(!e.altKey&&!e.ctrlKey&&!e.metaKey)return;
   e.preventDefault();
-  const f=Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.003);zoom(f,e.clientX);zoomY(f);
+  const d=(e.deltaY||e.deltaX)*(e.deltaMode===1?33:1), f=Math.exp(-Math.max(-100,Math.min(100,d))*.003);
+  zoomBy(!!e.target.closest?.('#roll'),e.shiftKey?1:f,e.shiftKey?f:1,e.clientX,e.clientY);
 },{passive:false});
+// Alt/Ctrl + ปุ่ม + - : ซูมส่วนที่เมาส์ชี้อยู่
+let mouse={x:innerWidth/2,y:innerHeight/2,roll:false};
+addEventListener('pointermove',e=>{mouse={x:e.clientX,y:e.clientY,roll:!!e.target.closest?.('#roll')}},{passive:true});
+addEventListener('keydown',e=>{
+  if(!ed||!(e.altKey||e.ctrlKey||e.metaKey))return;
+  const dir=/^(Equal|NumpadAdd)$/.test(e.code)?1:/^(Minus|NumpadSubtract)$/.test(e.code)?-1:0;if(!dir)return;
+  e.preventDefault();const f=dir>0?1.25:.8;
+  zoomBy(mouse.roll&&$('roll').open,e.shiftKey?1:f,e.shiftKey?f:1,mouse.x,mouse.y);
+},true);
+// กันเมนูของเบราว์เซอร์เด้งตอนปล่อยปุ่ม Alt
+addEventListener('keyup',e=>{if(ed&&e.key==='Alt')e.preventDefault()});
 pinchOn($('scroll'),(fx,fy,cx)=>{zoom(fx,cx);zoomY(fy)});
 for(const t of ['gesturestart','gesturechange'])$('scroll').addEventListener(t,e=>e.preventDefault());
 
@@ -3602,6 +3623,12 @@ function sample(gm,m){
 }
 const soundOf=name=>song.v[name]||variants(name)[0];
 function fit(){let e=0;for(const l of Object.values(song.n))for(const q of l)e=Math.max(e,q.s+q.l);song.bars=Math.max(recOn?8:1,Math.ceil(e/16))}
+const NOISE=new Map();
+function noiseBuf(rate){
+  let b=NOISE.get(rate);
+  if(!b){b=new AudioBuffer({numberOfChannels:1,length:rate,sampleRate:rate});const d=b.getChannelData(0);for(let i=0;i<rate;i++)d[i]=Math.random()*2-1;NOISE.set(rate,b)}
+  return b;
+}
 function hit(c,name,t,midi,dur){
   const g=c.createGain();g.connect(c.destination);let input=g;
   const filter=(type,f,Q=.7)=>{const q=c.createBiquadFilter();q.type=type;q.frequency.value=f;q.Q.value=Q;q.connect(input);return q};
@@ -3619,8 +3646,7 @@ function hit(c,name,t,midi,dur){
     const l=is(/808|Cinematic|Empire|Trap|Hardstyle/)?1.9:is(/Dry|Clean|606|Chiptune|Funk|Breakcore|DNB/)?.6:.8+h%5/10;
     if(is(/Industrial|Gritty|Trash|Crunchy|Hardstyle|Metal|Brute|Raw/))drive();
     if(is(/Brush|Jazz|Ballad|Pillow|Lofi|Vintage|Dumpy|Bedroom|Boom Bap|Soul|Textures/))input=filter('lowpass',3000+h%3000);
-    const noise=(type,f)=>{const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-      const s=c.createBufferSource();s.buffer=b;s.connect(filter(type,f*p));s.start(t);s.stop(t+1)};
+    const noise=(type,f)=>{const s=c.createBufferSource();s.buffer=noiseBuf(c.sampleRate);s.connect(filter(type,f*p));s.start(t);s.stop(t+1)};
     const tone=(type,a,b)=>osc(type,a*p,1.5,b*p);
     if(name==='Kick'){env(.95,.002,.35*l);tone('sine',150,45)}
     else if(name==='Tom'){env(.7,.002,.3*l);tone('sine',220,90)}
@@ -4029,7 +4055,6 @@ $('beatBtn').onclick=()=>{if(!$('beat').hidden)return beatClose();beatPanel();$(
 $('Edit').append(Object.assign(el('dialog'),{id:'roll'}));
 pinchOn($('roll'),rollZoom);
 for(const t of ['gesturestart','gesturechange'])$('roll').addEventListener(t,e=>e.preventDefault());
-$('roll').addEventListener('wheel',e=>{if(!(e.altKey||e.ctrlKey||e.metaKey))return;e.preventDefault();const f=Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.003);rollZoom(f,f,e.clientX,e.clientY)},{passive:false});
 addEventListener('keydown',e=>{if(ed&&e.code==='KeyE'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!typing(e)&&!$('roll').open&&track(ed.sel)?.inst){e.preventDefault();e.stopImmediatePropagation();openTrackRoll(ed.sel)}});
 $('roll').addEventListener('close',()=>{if($('roll').open)return;$('Edit').style.paddingBottom='';releaseAll();recOn=false;closeTrackRoll();if(ed&&!$('beat').hidden)beatPanel()});
 $('bpm').addEventListener('change',()=>setTimeout(()=>{
