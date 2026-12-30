@@ -318,6 +318,15 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .rk-set{position:sticky;left:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:var(--panel)}
 .rk-vel{width:26px;height:56px;flex:none;display:flex;align-items:flex-end;background:var(--panel);touch-action:none}
 .rk-vel i{display:block;width:100%;background:var(--sky)}
+#rack .pl-cell{width:34px;height:32px;flex:none;padding:0;border-radius:3px;touch-action:manipulation}
+#rack .pl-cell[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#1c1f21}
+#rack .pl-cell.head{border-left:3px solid #fff}
+#rack .pl-cell.body{margin-left:-3px;border-left-color:var(--sky)}
+#rack .pl-cell.now,.pl-num.now{outline:2px solid #fff}
+.pl-num{width:34px;flex:none;text-align:center;font-size:.7rem}
+.pl-cell.q4,.pl-num.q4{margin-left:8px}
+#rack .pl-cell.body.q4{margin-left:5px}
+.pl-help{position:sticky;left:0;margin:8px;font-size:.8rem;opacity:.75;max-width:90vw}
 #beat button,#beat select{font:inherit;font-size:.8rem;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px}
 #beat .top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:5px;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
 #beat summary{padding:9px 8px;font-weight:700;cursor:pointer;border-bottom:1px solid var(--line)}
@@ -5585,7 +5594,7 @@ function beatStop(){loopRun++;try{loopSrc?.stop()}catch(e){}loopSrc=null;loopBut
 async function beatLoop(){
   const phase=loopSrc?(ac.currentTime-loopT0)%loopLen:0;
   stopPlay();const run=++loopRun;audio();
-  const buf=await renderBeat(1,true);if(run!==loopRun||!ed)return;
+  const buf=await(songPlaying()?renderData(songData(),1,true):renderBeat(1,true));if(run!==loopRun||!ed)return;
   try{loopSrc?.stop()}catch(e){}
   loopSrc=ac.createBufferSource();loopSrc.buffer=buf;loopSrc.loop=true;loopSrc.connect(bus());
   loopLen=buf.duration;loopT0=ac.currentTime-phase%loopLen;loopSrc.start(0,phase%loopLen);loopButtons();cursor();
@@ -5611,14 +5620,14 @@ function syncNow(){
   applying=applying.then(()=>json===tr.before&&applyInst(tr.n,JSON.parse(json))).catch(()=>say('สร้างเสียงไม่สำเร็จ ลองอีกครั้ง'));
 }
 function changed(){fit();syncTrack();if(!trackRoll)try{localStorage.setItem('zx:roll:'+ed.id,JSON.stringify(song))}catch(e){}if(loopSrc)beatLoop()}
-async function beatInsert(reps){
+async function beatInsert(reps,data){
   const me=ed;
   if(rec)return say('หยุดอัดก่อนจึงจะใส่บีทได้');
-  if(!hasNotes())return say('ยังไม่มีโน้ต');
+  if(!(data?Object.values(data.n).some(r=>r.length):hasNotes()))return say('ยังไม่มีโน้ต');
   let i=me.sel;if(!i)for(i=1;i<TRACKS&&track(i)?.file;i++);
   const start=Math.floor(position()*4)/4;
   try{
-    const beats=song.bars*reps*4, buf=await renderBeat(reps,false), aid=newId(), name='Beat '+beats/4+' ห้อง';
+    const beats=(data||song).bars*reps*4, buf=await(data?renderData(data,reps,false):renderBeat(reps,false)), aid=newId(), name=(data?'Song ':'Beat ')+beats/4+' ห้อง';
     await audioDb('put',akey(me.id,aid),await toWav(buf).arrayBuffer());
     if(ed!==me)return;
     beatStop();stopPlay();commit();me.cache.set(aid,buf);
@@ -6512,15 +6521,20 @@ function drawRack(){
   const steps=song.bars*16, list=pats(), top=el('div','rk-top');
   const patSel=picker('แพตเทิร์น',list.map((p,i)=>[p.name,i]),song.cur,v=>patGo(+v));
   const undo=btn('↶','ย้อนกลับ Channel Rack',rackBack);undo.disabled=!rackUndo.length;
-  top.append(el('strong','','Channel Rack'),patSel,btn('＋','แพตเทิร์นใหม่',()=>patAdd()),btn('⧉','คัดลอกแพตเทิร์น',()=>patAdd(true)),btn('✎','เปลี่ยนชื่อแพตเทิร์น',patRename),btn('🗑','ลบแพตเทิร์น',patDelete),undo,
+  const tab=(text,view)=>{const b=btn(text,null,()=>{rackView=view;delete rackBox.dataset.at;drawRack()});b.setAttribute('aria-pressed',rackView===view);return b};
+  const mode=btn(songMode?'โหมด: SONG':'โหมด: PAT','สลับเล่นแพตเทิร์นหรือทั้งเพลง',()=>{
+    songMode=!songMode;if(songMode&&!songEnd())say('ยังไม่มีคลิปใน Playlist จึงเล่นแพตเทิร์นปัจจุบัน');
+    delete rackBox.dataset.at;if(loopSrc)beatLoop();drawRack()});
+  top.append(el('strong','','Channel Rack'),tab('▦ สเต็ป','steps'),tab('☰ Playlist','list'),mode,patSel,btn('＋','แพตเทิร์นใหม่',()=>patAdd()),btn('⧉','คัดลอกแพตเทิร์น',()=>patAdd(true)),btn('✎','เปลี่ยนชื่อแพตเทิร์น',patRename),btn('🗑','ลบแพตเทิร์น',patDelete),undo,
     picker('ความยาว',[1,2,4,8].map(n=>[n*16+' สเต็ป',n]).concat([1,2,4,8].includes(song.bars)?[]:[[steps+' สเต็ป',song.bars]]),song.bars,v=>setLen(+v)),
     slider('Swing',0,1,.05,song.v.swing||0,v=>song.v.swing=v),
-    loopBtn(),btn('ใส่ลง Track',null,()=>beatInsert(1)),kitPick(),
+    loopBtn(),btn('ใส่ลง Track',null,()=>beatInsert(1,songPlaying()?songData():undefined)),kitPick(),
     picker('เพิ่มช่องเครื่องดนตรี',[['＋ เครื่องดนตรี',''],...Object.keys(BANK).filter(k=>!rackNames().includes(k)).map(k=>[k,k])],'',k=>{if(k)rackEdit(()=>(song.v.chans??=[]).push(k))}),
     libPick(null,'＋ แซมเปิลจากคลัง'),btn('＋ ไฟล์ของฉัน',null,()=>pickSmpFile(null)),
     btn('✕','ปิด Channel Rack',closeRack));
   const body=el('div','rk-body');
-  for(const name of rackNames()){
+  if(rackView==='list')drawPlaylist(body);
+  else for(const name of rackNames()){
     const m=mixVal(name), row=el('div','rk-row'), head=el('div','rk-head');
     const flag=(text,key,label)=>{const b=btn(text,label+' '+name,()=>rackEdit(()=>setChMix(name,{[key]:!m[key]})));b.setAttribute('aria-pressed',!!m[key]);return b};
     const nm=btn(name,'ฟังเสียง '+name,()=>preview(name,pitch(name)));nm.className='rk-name';
@@ -6557,11 +6571,60 @@ function drawRack(){
   }
   rackBox.append(top,body);body.scrollLeft=pos[0];body.scrollTop=pos[1];rackTick();
 }
-// ไฮไลต์สเต็ปที่กำลังเล่น
+// ---------- Playlist: เอาแพตเทิร์นมาวางเรียงเป็นเพลง (โหมด SONG) ----------
+const PL_MAX=64;
+let rackView='steps', songMode=false;
+const patNotes=i=>(i===song.cur?song.n:song.pats[i].n)||{};
+function patBars(i){
+  let end=0;for(const l of Object.values(patNotes(i)))for(const q of l)end=Math.max(end,q.s+q.l);
+  return Math.max(1,(i===song.cur?song.len:song.pats[i].len)||1,Math.ceil(end/16));
+}
+const songEnd=()=>Math.max(0,...pats().flatMap((p,i)=>(p.at||[]).map(b=>b+patBars(i))));
+const songPlaying=()=>songMode&&!rackBox.hidden&&!trackRoll&&songEnd()>0;
+// รวมทุกคลิปใน Playlist เป็นโน้ตชุดเดียว ใช้เสียง/ค่าช่องชุดเดียวกันทั้งเพลง
+function songData(){
+  const n={}, end=songEnd();
+  pats().forEach((p,i)=>{for(const bar of p.at||[])for(const [name,list] of Object.entries(patNotes(i)))(n[name]??=[]).push(...list.map(q=>({...q,s:q.s+bar*16})))});
+  return {bars:end,len:end,n,v:song.v};
+}
+// renderBeat อ่านตัวแปร song ก่อน await ตัวแรก จึงสลับคืนได้ทันที
+function renderData(data,reps,wrap){const keep=song;song=data;const job=renderBeat(reps,wrap);song=keep;return job}
+function plToggle(i,bar){
+  const n=patBars(i), at=pats()[i].at||[], hit=at.find(b=>bar>=b&&bar<b+n);
+  if(hit===undefined&&bar+n>PL_MAX)return say('Playlist ยาวได้ไม่เกิน '+PL_MAX+' ห้อง');
+  rackEdit(()=>{song.pats[i].at=hit!==undefined?at.filter(b=>b!==hit):[...at.filter(b=>b+n<=bar||b>=bar+n),bar].sort((x,y)=>x-y)});
+}
+function drawPlaylist(body){
+  const cols=Math.min(PL_MAX,Math.max(16,songEnd()+8)), ruler=el('div','rk-row rk-ruler');
+  ruler.append(el('div','rk-head','ห้อง'));
+  for(let b=0;b<cols;b++){const c=el('div','pl-num'+(b&&b%4===0?' q4':''),String(b+1));c.dataset.b=b;ruler.append(c)}
+  body.append(ruler);
+  pats().forEach((p,i)=>{
+    const row=el('div','rk-row'), head=el('div','rk-head'), n=patBars(i), at=p.at||[];
+    const nm=btn(p.name,'เลือก '+p.name,()=>{if(i!==song.cur)patGo(i)});nm.className='rk-name';nm.setAttribute('aria-pressed',i===song.cur);
+    head.append(nm);row.append(head);
+    for(let b=0;b<cols;b++){
+      const start=at.find(x=>b>=x&&b<x+n), on=start!==undefined;
+      const c=btn(start===b?'▶':'',p.name+' ห้อง '+(b+1),()=>plToggle(i,b));
+      c.className='pl-cell'+(b&&b%4===0?' q4':'')+(on?(start===b?' head':' body'):'');c.dataset.b=b;c.setAttribute('aria-pressed',on);row.append(c);
+    }
+    body.append(row);
+  });
+  body.append(el('p','pl-help','แตะช่องเพื่อวางแพตเทิร์น แตะคลิปอีกครั้งเพื่อลบ • แตะชื่อเพื่อเลือกแพตเทิร์นไปแก้ในหน้าสเต็ป • เลือกโหมด SONG แล้วกดฟังลูปเพื่อฟังทั้งเพลง'));
+}
+// ไฮไลต์สเต็ป/ห้องที่กำลังเล่น
 function rackTick(){
   cancelAnimationFrame(rackFrame);if(rackBox.hidden)return;
-  const i=loopSrc?Math.floor((ac.currentTime-loopT0)%loopLen/loopLen*song.bars*16):-1;
-  if(rackBox.dataset.at!==String(i)){rackBox.querySelectorAll('.rk-step.now').forEach(b=>b.classList.remove('now'));rackBox.querySelectorAll('.rk-step[data-i="'+i+'"]').forEach(b=>b.classList.add('now'));rackBox.dataset.at=i}
+  let i=-1, bar=-1;
+  if(loopSrc){
+    const part=(ac.currentTime-loopT0)%loopLen/loopLen;
+    if(songPlaying()){
+      const pos=part*songEnd(), start=(pats()[song.cur].at||[]).find(b=>pos>=b&&pos<b+patBars(song.cur));
+      bar=Math.floor(pos);if(start!==undefined)i=Math.floor((pos-start)*16);
+    }else i=Math.floor(part*song.bars*16);
+  }
+  const key=i+':'+bar;
+  if(rackBox.dataset.at!==key){rackBox.querySelectorAll('.now').forEach(b=>b.classList.remove('now'));rackBox.querySelectorAll('.rk-step[data-i="'+i+'"],[data-b="'+bar+'"]').forEach(b=>b.classList.add('now'));rackBox.dataset.at=key}
   rackFrame=requestAnimationFrame(rackTick);
 }
 function openRack(){
