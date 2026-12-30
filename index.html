@@ -482,6 +482,19 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 #roll .pr-menu{position:fixed;z-index:60;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px #000a;padding:4px;min-width:130px}
 #roll .pr-menu button{text-align:left;border:0;padding:8px 12px}
 #roll .susbtn[aria-pressed=true]{background:var(--blue);color:#1c1f21}
+/* ---------- เส้นจังหวะแบบ FL Studio ---------- */
+#grid{background:var(--bg)}
+#gridcv{position:absolute;top:44px;height:calc(100% - 44px);z-index:0;pointer-events:none;image-rendering:pixelated}
+#grid .row .lane{background-image:none}
+#grid .row:not(#ruler) .lane{background-color:transparent}
+#grid .row:nth-of-type(even):not(#ruler) .lane{background-color:#ffffff05}
+#rulercv{position:absolute;top:0;height:100%;pointer-events:none}
+#roll .pr-row{background-image:none}
+#roll .pr-lines{position:absolute;top:24px;z-index:1;pointer-events:none;image-rendering:pixelated}
+#roll .pr-row>button:first-child{z-index:3}
+#roll .pr-ruler{z-index:4}
+#roll #rollCur{z-index:2}
+#roll .pr-row .pr-note{z-index:2;height:calc(var(--h) - 3px)}
 </style>
 </head>
 <body>
@@ -987,7 +1000,7 @@ function paintWaves(){
     if(row.offsetTop+row.offsetHeight<top||row.offsetTop>bottom)continue;
     const x0=p.start*px, dur=partDur(p,buf), w=dur/spb*px;
     const a=Math.max(0,Math.floor(s.scrollLeft-x0-200)), b=Math.min(w,Math.ceil(s.scrollLeft+s.clientWidth-x0+200));
-    cv.style.left=a+'px';cv.style.width=Math.max(0,b-a)+'px';
+    cv.style.left=a/w*100+'%';cv.style.width=Math.max(0,b-a)/w*100+'%';
     const W=Math.round((b-a)*dpr), H=Math.round((c.clientHeight||36)*dpr);
     if(W<1)continue;
     cv.width=W;cv.height=H;
@@ -1099,13 +1112,13 @@ function drawRuler(n){
     label('em',b,clock(b*60/ed.bpm));
   }
 }
-function layout(){
+function layout(light){
   const g=$('grid'), n=bars(), lane=$('ruler').lastChild;
   g.style.setProperty('--beat',px+'px');g.style.setProperty('--beats',n*BEATS);g.style.setProperty('--sub',gridStep());
   drawRuler(n);
   $('marker')?.remove();
   const m=document.createElement('i');m.id='marker';lane.append(m);
-  movePlayhead();paintSoon();
+  movePlayhead();if(!light){drawGrid();paintSoon()}
 }
 function build(){
   const g=$('grid');g.textContent='';
@@ -1636,7 +1649,7 @@ addEventListener('pointerup',endBox);addEventListener('pointercancel',endBox);
 $('scroll').addEventListener('touchmove',e=>{if(box?.el)e.preventDefault()},{passive:false});
 $('scroll').addEventListener('contextmenu',e=>{if(e.target.matches('.lane'))e.preventDefault()});
 // แตะพื้นที่ timeline แล้วปล่อยช่องกรอก ให้คีย์ลัดกลับมาใช้ได้
-$('scroll').addEventListener('pointerdown',()=>{if(document.activeElement?.matches('input,select'))document.activeElement.blur()},true);
+$('scroll').addEventListener('pointerdown',()=>{if(document.activeElement?.matches('input:not(#keys),select'))document.activeElement.blur()},true);
 
 // เล่น, metronome, แถบระดับเสียง
 const position=()=>playing?playing.from+Math.max(0,ac.currentTime-playing.t0)*ed.bpm/60:ed.beat;
@@ -3533,27 +3546,98 @@ $('bpm').onchange=()=>{
   commit();restart(()=>{ed.bpm=v});build();save();
 };
 $('key').onchange=()=>{if(ed){commit();ed.key=$('key').value;showKey();syncTuneKeys();refreshPanels();save()}};
-$('scroll').addEventListener('scroll',()=>{paintSoon();growGrid()},{passive:true});
+$('scroll').addEventListener('scroll',()=>{if(!zx)paintSoon();growGrid()},{passive:true});
 function growGrid(){
   if(!ed)return;
   const s=$('scroll'), n=bars();
   const short=n*BEATS>+$('grid').style.getPropertyValue('--beats');
   if(short)$('grid').style.setProperty('--beats',n*BEATS);
   if(short||Math.abs(s.scrollLeft-drawn.left)>s.clientWidth/2||s.clientWidth!==drawn.width)drawRuler(n);
+  if(!zx&&(short||Math.abs(s.scrollLeft-gridAt)>s.clientWidth/2||gridCv.width<2||s.clientWidth!==drawn.width))drawGrid();
 }
 new ResizeObserver(()=>{paintSoon();growGrid()}).observe($('scroll'));
-// ซูมโดยให้ตำแหน่งใต้เมาส์/นิ้วอยู่ที่เดิม
-function zoom(f,clientX){
+// ---------- เส้นจังหวะแบบ FL Studio ----------
+// วาดลง canvas สูง 1 พิกเซลแล้วยืดเต็มความสูง เส้นจึงคมและเบาเครื่องทุกระดับซูม
+const fade=(space,from,len)=>Math.max(0,Math.min(1,(space-from)/len));
+function gridLines(width,beatPx,x0,draw){
+  const barPx=beatPx*BEATS, bars=barPx<10?4:1;
+  // ระดับเส้น [ระยะ (จังหวะ), ชนิด, ความชัด] เส้นย่อยค่อยๆ ปรากฏตอนซูมเข้า
+  for(const [step,kind,a] of [[.0625,'sub',fade(beatPx/16,8,8)],[.125,'sub',fade(beatPx/8,8,8)],[.25,'step',fade(beatPx/4,5,7)],[1,'beat',fade(beatPx,7,9)],[BEATS*bars,'bar',1]]){
+    if(!a)continue;
+    for(let k=Math.floor(x0/beatPx/step), end=(x0+width)/beatPx/step;k<=end;k++)draw(k*step*beatPx-x0,kind,a);
+  }
+}
+const LINE={sub:.045,step:.075,beat:.17,bar:.42};
+function paintGrid(cv,x0,width,beatPx){
+  const dpr=Math.min(3,devicePixelRatio||1), W=Math.max(1,Math.round(width*dpr));
+  cv.width=W;cv.height=1;cv.style.width=width+'px';
+  const g=cv.getContext('2d'), barPx=beatPx*BEATS, group=barPx>=48?1:4, size=barPx*group;
+  // สลับสีพื้นทีละห้อง (ซูมออกมาก = ทีละ 4 ห้อง)
+  g.fillStyle='#ffffff0b';
+  for(let k=Math.floor(x0/size);k*size<x0+width;k++)if(k%2)g.fillRect(Math.round((k*size-x0)*dpr),0,Math.round(size*dpr),1);
+  const thin=Math.max(1,Math.floor(dpr));
+  gridLines(width,beatPx,x0,(x,kind,a)=>{
+    const at=Math.round(x*dpr);
+    if(kind==='bar'){g.fillStyle='#000b';g.fillRect(at-thin,0,thin,1)}
+    g.fillStyle='rgba(255,255,255,'+LINE[kind]*a+')';g.fillRect(at,0,thin,1);
+  });
+}
+const gridCv=Object.assign(document.createElement('canvas'),{id:'gridcv'}), rulerCv=Object.assign(document.createElement('canvas'),{id:'rulercv'});
+let gridAt=0;
+function drawGrid(){
+  if(!ed)return;
+  const s=$('scroll'), view=s.clientWidth||innerWidth, total=(+$('grid').style.getPropertyValue('--beats')||0)*px;
+  const x0=Math.max(0,Math.floor(s.scrollLeft-view)), width=Math.max(0,Math.min(view*3,total-x0));
+  gridAt=s.scrollLeft;
+  if(gridCv.parentElement!==$('grid'))$('grid').prepend(gridCv);
+  gridCv.style.left=112+x0+'px';paintGrid(gridCv,x0,width,px);
+  const lane=$('ruler').lastChild;if(rulerCv.parentElement!==lane)lane.prepend(rulerCv);
+  const dpr=Math.min(3,devicePixelRatio||1), H=Math.round(44*dpr);
+  rulerCv.style.left=x0+'px';rulerCv.style.width=width+'px';rulerCv.width=Math.max(1,Math.round(width*dpr));rulerCv.height=H;
+  const g=rulerCv.getContext('2d'), tall={sub:.1,step:.16,beat:.3,bar:1};
+  gridLines(width,px,x0,(x,kind,a)=>{g.fillStyle='rgba(255,255,255,'+(kind==='bar'?.6:.45*a)+')';g.fillRect(Math.round(x*dpr),Math.round(H*(1-tall[kind])),Math.max(1,Math.floor(dpr)),H)});
+}
+
+// ---------- ซูมลื่นแบบ FL Studio (ตำแหน่งใต้เมาส์/นิ้วอยู่ที่เดิม) ----------
+let zx=null, zy=null, zoomFrame=0, zoomTime=0, waveTime=0;
+function zoom(f,clientX,instant){
   if(!ed)return;
   const s=$('scroll'), x=clientX===undefined?0:Math.max(0,clientX-s.getBoundingClientRect().left-112);
-  const beat=(s.scrollLeft+x)/px;
-  px=Math.max(6,Math.min(1920,px*f));layout();
-  s.scrollLeft=beat*px-x;
+  if(!zx||zx.x!==x||Math.abs(s.scrollLeft-Math.max(0,zx.beat*px-x))>2)zx={to:zx?.to??px,x,beat:(s.scrollLeft+x)/px};
+  zx.to=Math.max(6,Math.min(1920,zx.to*f));zx.instant=instant;zoomRun();
+}
+function zoomRun(){if(!zoomFrame){zoomTime=performance.now()-16;zoomFrame=requestAnimationFrame(zoomStep)}}
+function zoomStep(now){
+  zoomFrame=0;if(!ed){zx=zy=null;return}
+  const k=1-Math.exp(-Math.max(8,Math.min(50,now-zoomTime))/55);zoomTime=now;
+  const ease=(a,b,instant)=>instant||Math.abs(Math.log(b/a))<.006?b:a*Math.pow(b/a,k);
+  const s=$('scroll');
+  if(zy){
+    zy.k=ease(zy.k,zy.to,zy.instant);
+    zy.base.forEach((h,i)=>$('t'+(i+1)).style.height=Math.round(Math.max(ROW_MIN,Math.min(ROW_MAX,h*zy.k)))+'px');
+    if(zy.row)s.scrollTop=zy.row.offsetTop+zy.frac*zy.row.offsetHeight-zy.y;
+    if(zy.k===zy.to){zy.base.forEach((h,i)=>setHeight([i+1],h*zy.to));zy=null}
+  }
+  if(zx){
+    px=ease(px,zx.to,zx.instant);layout(true);
+    s.scrollLeft=zx.beat*px-zx.x;drawGrid();
+    if(px===zx.to)zx=null;
+  }
+  // รูปคลื่นยืดตามทันที แล้ววาดให้คมเป็นระยะ
+  if(!zx&&!zy||now-waveTime>90){waveTime=now;paintSoon()}
+  if(zx||zy)zoomRun();
 }
 $('zin').onclick=()=>zoom(2);
 $('zout').onclick=()=>zoom(.5);
-let yAcc=1;
-function zoomY(f){if(!ed)return;yAcc*=f;if(Math.abs(yAcc-1)<.04)return;for(const i of ALL_TRACKS())setHeight([i],rowH(i)*yAcc);yAcc=1}
+function zoomY(f,clientY,instant){
+  if(!ed||f===1)return;
+  if(!zy){
+    const s=$('scroll'), y=clientY===undefined?44:clientY-s.getBoundingClientRect().top, at=s.scrollTop+y;
+    const row=[...$('grid').querySelectorAll('.row:not(#ruler)')].find(r=>r.offsetTop+r.offsetHeight>at);
+    zy={base:ALL_TRACKS().map(rowH),k:1,to:1,row,y,frac:row?(at-row.offsetTop)/row.offsetHeight:0};
+  }
+  zy.to=Math.max(ROW_MIN/Math.max(...zy.base),Math.min(ROW_MAX/Math.min(...zy.base),zy.to*f));zy.instant=instant;zoomRun();
+}
 function pinchOn(box,fn){
   let p=null,q=null;const read=e=>{const [a,b]=e.touches;return {x:Math.abs(a.clientX-b.clientX),y:Math.abs(a.clientY-b.clientY),cx:(a.clientX+b.clientX)/2,cy:(a.clientY+b.clientY)/2}};
   box.addEventListener('touchstart',e=>{p=e.touches.length===2?read(e):null},{passive:true});
@@ -3567,7 +3651,7 @@ function zoomBy(roll,fx,fy,cx,cy){
   wz=run?{roll,fx,fy,cx,cy}:{roll,fx:wz.fx*fx,fy:wz.fy*fy,cx,cy};
   if(run)requestAnimationFrame(()=>{const v=wz;wz=null;if(!v||!ed)return;
     if(v.roll)return rollZoom(v.fx,v.fy,v.cx,v.cy);
-    if(v.fx!==1)zoom(v.fx,v.cx);if(v.fy!==1)zoomY(v.fy)});
+    if(v.fx!==1)zoom(v.fx,v.cx);if(v.fy!==1)zoomY(v.fy,v.cy)});
 }
 // Alt/Ctrl + ลูกกลิ้ง = ซูมแนวนอน, กด Shift เพิ่ม = ซูมความสูง
 $('Edit').addEventListener('wheel',e=>{
@@ -3587,7 +3671,7 @@ addEventListener('keydown',e=>{
 },true);
 // กันเมนูของเบราว์เซอร์เด้งตอนปล่อยปุ่ม Alt
 addEventListener('keyup',e=>{if(ed&&e.key==='Alt')e.preventDefault()});
-pinchOn($('scroll'),(fx,fy,cx)=>{zoom(fx,cx);zoomY(fy)});
+pinchOn($('scroll'),(fx,fy,cx,cy)=>{zoom(fx,cx,true);zoomY(fy,cy,true)});
 // Safari บน Mac: จีบนิ้วบนแทร็กแพดส่งเป็น gesture (จอสัมผัสใช้ pinchOn ด้านบน)
 let gScale=1,fingers=0;
 for(const t of ['touchstart','touchend','touchcancel'])$('Edit').addEventListener(t,e=>{
@@ -3951,13 +4035,19 @@ $('savebtn').onclick=saveNow;
 
 // คีย์ลัด (ใช้ e.code จึงกดได้แม้แป้นพิมพ์เป็นภาษาไทย)
 // นับว่ากำลังพิมพ์เฉพาะช่องข้อความ
-const typing=e=>e.target.id!=='keys'&&e.target.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox]),textarea')||document.querySelector('dialog[open]:not(#roll):not(#fxDlg)')||$('roll')?.open&&(!trackRoll||rollFocus&&e.code!=='Space'||!e.ctrlKey&&!e.metaKey&&(HOT.some(r=>r.includes(e.code))||/^(Arrow|Enter|Backspace|Delete)/.test(e.code)));
+const textField=t=>t.id!=='keys'&&t.matches?.('input:not([type=file],[type=number],[type=range],[type=checkbox],[type=radio]),textarea');
+const otherDialog=()=>document.querySelector('dialog[open]:not(#roll):not(#fxDlg)');
+// ปุ่มพิมพ์เป็นดนตรี (ใช้ได้เสมอเมื่อหน้าคีย์บอร์ดเปิดอยู่)
+const noteKey=e=>$('roll').open&&padView==='keys'&&padName!=='กลอง'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(HOT.some(r=>r.includes(keyName(e)))||/^Key[ZXCV]$/.test(keyName(e)));
+const typing=e=>textField(e.target)||otherDialog()||$('roll')?.open&&(rollFocus&&!(trackRoll&&keyName(e)==='Space')||noteKey(e));
 // กดปุ่มหรือพื้นที่อื่นแล้วปล่อยช่องกรอก (Safari/iPad ไม่ย้ายโฟกัสให้เอง) คีย์ลัดจึงไม่ค้าง
-$('Edit').addEventListener('pointerdown',e=>{if(!e.target.closest('input,select,label')&&document.activeElement?.matches('input,select'))document.activeElement.blur()},true);
+$('Edit').addEventListener('pointerdown',e=>{if(!e.target.closest('input,select,label')&&document.activeElement?.matches('input:not(#keys),select'))document.activeElement.blur()},true);
 $('Edit').addEventListener('click',e=>{e.target.closest('button')?.blur()});
 // คีย์บอร์ดบางรุ่น (เช่นบน iPad) ไม่ส่ง e.code จึงดูจากตัวอักษรแทน ทั้งอังกฤษและไทย
-const BY_KEY={' ':'Space',r:'KeyR','พ':'KeyR',z:'KeyZ','ผ':'KeyZ',y:'KeyY','ั':'KeyY',s:'KeyS','ห':'KeyS',c:'KeyC','แ':'KeyC',v:'KeyV','อ':'KeyV',backspace:'Backspace',delete:'Delete'};
-const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key.toLowerCase()]||'';
+// ตัวอักษรอังกฤษ และไทย (เกษมณี) ตามตำแหน่งปุ่มเดียวกัน
+const BY_KEY={' ':'Space',';':'Semicolon',"'":'Quote','ว':'Semicolon','ง':'Quote',backspace:'Backspace',delete:'Delete',enter:'Enter',escape:'Escape',shift:'ShiftLeft',arrowleft:'ArrowLeft',arrowright:'ArrowRight',arrowup:'ArrowUp',arrowdown:'ArrowDown'};
+[...'qwertyuiopasdfghjklzxcvbnm'].forEach((c,i)=>BY_KEY[c]=BY_KEY['ๆไำพะัีรนยฟหกดเ้่าสผปแอิืท'[i]]='Key'+c.toUpperCase());
+const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key?.toLowerCase()]||'';
 // ขณะอัด: Space หรือ R = หยุดอัด
 const held=new Set();
 const stopKey=(e,code)=>rec&&(code==='Space'||code==='KeyR')&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
@@ -4011,6 +4101,8 @@ addEventListener('keydown',e=>{
   held.add(code);
   if(stopKey(e,code)){e.preventDefault();if(!e.repeat)stopBack();return}
   if(mod&&code==='KeyS'){e.preventDefault();return saveNow()}
+  // โฟกัสค้างที่ช่องเลือก: ปล่อยออก ปุ่มจะได้เป็นคีย์ลัด ไม่ไปเปลี่ยนค่าในช่อง
+  if(e.target.matches?.('select')&&!/^(Arrow|Enter|Tab|Escape)/.test(code)){e.preventDefault();e.target.blur()}
   if(typing(e))return;
   // ช่องตัวเลข (BPM): ปุ่มลบและย้อนกลับเป็นของช่องกรอก ไม่ใช่ลบคลิป
   if(e.target.matches?.('input[type=number]')&&(code==='Backspace'||code==='Delete'||(mod&&(code==='KeyZ'||code==='KeyY'))))return;
@@ -4369,7 +4461,8 @@ function noteMenu(x,y,onNote,at){
   m.style.left=clamp(x,4,innerWidth-m.offsetWidth-4)+'px';m.style.top=clamp(y,4,innerHeight-m.offsetHeight-4)+'px';
 }
 addEventListener('pointerdown',e=>{
-  rollFocus=!!e.target.closest?.('#roll');
+  // โฟกัสออกจาก Piano Roll เฉพาะเมื่อไปทำงานบน timeline หรือ mixer
+  if(e.target.closest?.('#roll'))rollFocus=true;else if(e.target.closest?.('#scroll,#mixer'))rollFocus=false;
   if(!e.target.closest?.('.pr-menu'))closeNoteMenu();
 },true);
 
@@ -4472,11 +4565,11 @@ function keyboard(){
 }
 function setVel(d){typeVel=clamp(typeVel+d,1,127);const b=$('roll').querySelector('.velnow');if(b)b.textContent='Vel '+typeVel}
 addEventListener('keydown',e=>{
-  if(!ed||!$('roll').open||trackRoll&&!rollFocus)return;
-  if(e.target.matches?.('input[type=text],input[type=number],textarea'))return;
+  if(!ed||!$('roll').open||!rollFocus&&!noteKey(e))return;
+  if(textField(e.target)||e.target.matches?.('input[type=number]')||otherDialog())return;
   if(e.key==='Shift'){shiftHeld=true;if(padView==='keys')setSustain();return}
   if(e.altKey)return;
-  const c=e.code, mod=e.ctrlKey||e.metaKey, done=()=>{e.preventDefault();e.stopImmediatePropagation()};
+  const c=keyName(e), mod=e.ctrlKey||e.metaKey, done=()=>{e.preventDefault();e.stopImmediatePropagation()};
   if(mod){
     const act={KeyZ:()=>e.shiftKey?rollTravel('future','past'):rollTravel('past','future'),KeyY:()=>rollTravel('future','past'),KeyA:selectAll,KeyC:copyNotes,KeyX:cutNotes,KeyV:()=>pasteNotes(),KeyD:duplicateNotes}[c];
     if(act){done();act()}return;
@@ -4494,9 +4587,22 @@ addEventListener('keydown',e=>{
     ArrowLeft:()=>nudge(-1),ArrowRight:()=>nudge(1),ArrowUp:()=>transpose(e.shiftKey?12:1),ArrowDown:()=>transpose(e.shiftKey?-12:-1),Escape:()=>{sel.clear();closeNoteMenu();drawRoll(padName,true)}}[c];
   if(act){done();act()}
 },true);
-addEventListener('keyup',e=>{if(e.key==='Shift'){shiftHeld=false;setSustain()}release(e.code)});
+addEventListener('keyup',e=>{if(e.key==='Shift'){shiftHeld=false;setSustain()}release(keyName(e))});
 for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>release('p'+e.pointerId));
 addEventListener('blur',()=>{shiftHeld=pedal=false;releaseAll()});
+// ส่งโฟกัสกลับให้คีย์ลัดหลังแตะ/ลาก/ปิดหน้าต่าง (iPad ต้องมีช่องรับคีย์ตลอด)
+function rearm(e){
+  if(!ed||e?.target?.closest?.('input,select,label,textarea')||document.querySelector('dialog:modal'))return;
+  const f=document.activeElement;
+  if(f&&f!==keyBox&&(textField(f)||f.matches('select,input[type=number]')))return;
+  if(isPad)keyBox.focus({preventScroll:true});
+}
+for(const t of ['pointerup','touchend'])document.addEventListener(t,rearm,true);
+addEventListener('focus',()=>rearm());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)rearm()});
+document.addEventListener('close',()=>setTimeout(rearm),true);
+// เลือกค่าเสร็จแล้วปล่อยโฟกัส
+$('Edit').addEventListener('change',e=>{const t=e.target;if(t.matches('select,input[type=range],input[type=checkbox]'))setTimeout(()=>{t.blur();rearm()})});
 
 const ICON={
   Kick:'<circle cx="16" cy="11" r="10"/><circle cx="16" cy="11" r="3" fill="currentColor"/><path d="M9 19l-3 4M23 19l3 4"/>',
@@ -4514,11 +4620,31 @@ function grip(){
     g.onpointerup=g.onpointercancel=()=>g.onpointermove=null};
   return g;
 }
-function rollZoom(fx,fy,cx,cy){
+let rz=null, rzFrame=0, rzTimer=0, rzTouch=0;
+for(const t of ['touchstart','touchend','touchcancel'])addEventListener(t,e=>rzTouch=e.touches.length,{capture:true,passive:true});
+function rollGrid(g){
+  const cv=g.querySelector('.pr-lines');if(!cv)return;
+  const view=g.clientWidth||innerWidth, total=+g.dataset.steps*rW, x0=Math.max(0,Math.floor(g.scrollLeft-view)), width=Math.max(0,Math.min(view*3,total-x0));
+  cv.dataset.at=g.scrollLeft;cv.style.left=48+x0+'px';paintGrid(cv,x0,width,rW*4);
+}
+function rollZoom(fx,fy,cx,cy,instant){
   const g=$('roll').querySelector('.pr-grid');if(!g)return;
-  const r=g.getBoundingClientRect(), x=cx-r.left, y=cy-r.top, col=(g.scrollLeft+x-48)/rW, row=(g.scrollTop+y-24)/rH;
-  rW=Math.max(8,Math.min(96,rW*fx));rH=Math.max(14,Math.min(60,rH*fy));drawRoll(padName,true);
-  const n=$('roll').querySelector('.pr-grid');n.scrollLeft=col*rW+48-x;n.scrollTop=row*rH+24-y;
+  const r=g.getBoundingClientRect(), x=cx-r.left, y=cy-r.top;
+  if(!rz||rz.g!==g||rz.x!==x||rz.y!==y)rz={g,x,y,w:rz?.w??rW,h:rz?.h??rH,col:(g.scrollLeft+x-48)/rW,row:(g.scrollTop+y-24)/+g.dataset.h};
+  rz.w=Math.max(8,Math.min(96,rz.w*fx));rz.h=Math.max(14,Math.min(60,rz.h*fy));rz.instant=instant;
+  clearTimeout(rzTimer);if(!rzFrame)rzFrame=requestAnimationFrame(rollStep);
+}
+function rollStep(){
+  rzFrame=0;const z=rz;if(!z||!z.g.isConnected){rz=null;return}
+  const ease=(a,b)=>z.instant||Math.abs(b-a)<.15?b:a+(b-a)*.28;
+  rW=ease(rW,z.w);rH=ease(rH,z.h);
+  const H=padName==='กลอง'?Math.max(rH,44):rH, g=z.g;
+  g.style.setProperty('--w',rW+'px');g.style.setProperty('--h',H+'px');g.dataset.h=H;
+  g.scrollLeft=z.col*rW+48-z.x;g.scrollTop=z.row*H+24-z.y;rollGrid(g);cursor();rollFollow();
+  if(rW!==z.w||rH!==z.h){rzFrame=requestAnimationFrame(rollStep);return}
+  // ซูมเสร็จแล้วค่อยวาดใหม่ (รอให้ยกนิ้วก่อน)
+  const done=()=>{if(rzTouch>1){rzTimer=setTimeout(done,120);return}rz=null;if($('roll').open&&g.isConnected)drawRoll(padName,true)};
+  rzTimer=setTimeout(done,160);
 }
 function preload(name){
   const gm=BANK[name]&&gmOf(name,soundOf(name));if(!gm)return;
@@ -4575,8 +4701,9 @@ function drawRoll(name,keep){
   if(foldView&&rows.some(used))rows=rows.filter(used);
   else if(smartView&&!drum)rows=rows.filter(r=>inKey(r.m)||used(r));
   
-  ruler.style.width=48+steps*W+'px';
-  for(let b=0;b<steps/4;b++){const s=el('span','',b%4?(Math.floor(b/4)+1)+'.'+(b%4+1):String(b/4+1));s.style.left=48+b*4*W+'px';ruler.append(s)}
+  const at=k=>'calc(48px + var(--w) * '+k+')';
+  ruler.style.width=at(steps);grid.dataset.steps=steps;grid.dataset.h=H;
+  for(let b=0;b<steps/4;b++){const s=el('span','',b%4?(Math.floor(b/4)+1)+'.'+(b%4+1):String(b/4+1));s.style.left=at(b*4);ruler.append(s)}
   grid.append(ruler);
   ruler.onpointerdown=e=>{
     if(!trackRoll||rec)return;e.preventDefault();
@@ -4584,7 +4711,7 @@ function drawRoll(name,keep){
     stopPlay();ed.beat=b;if(was)playFromHere();movePlayhead();
   };
   const notes=[];// {r,ri,q,n}
-  const place=(n,s,l)=>{n.style.left=48+s*W+'px';n.style.width=Math.max(4,Math.min(l,steps-s)*W-2)+'px'};
+  const place=(n,s,l)=>{n.style.left=at(s);n.style.width='max(4px, calc(var(--w) * '+Math.min(l,steps-s)+' - 2px))'};
   const mark=()=>notes.forEach(o=>o.n.classList.toggle('sel',sel.has(o.q)));
   const addNote=(r,s,l)=>{const q={s,l,m:r.m};listOf(r).push(q);sel=new Set([q]);return q};
   const stepAt=(e,row)=>(e.clientX-row.getBoundingClientRect().left-48)/W;
@@ -4675,7 +4802,7 @@ function drawRoll(name,keep){
   }
   rows.forEach((r,ri)=>{
     const black=!drum&&NN[r.m%12].includes('♯');
-    const row=el('div','pr-row'+(!drum&&r.m%12===0?' c':'')+(!drum&&!inKey(r.m)?' out':''));row.style.width=48+steps*W+'px';
+    const row=el('div','pr-row'+(!drum&&r.m%12===0?' c':'')+(!drum&&!inKey(r.m)?' out':''));row.style.width=at(steps);
     const key=btn(drum?r.label:r.m%12===0||H>=26&&!black?r.label:'','ฟัง '+r.label,e=>{e.stopPropagation();preview(r.ch,r.m)});if(black)key.className='bk';
     if(drum)key.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true">'+ICON[r.ch]+'</svg><small>'+r.label+'</small>';
     row.append(key);
@@ -4701,14 +4828,14 @@ function drawRoll(name,keep){
     };
     grid.append(row);
   });
-  cur.style.height=24+rows.length*H+'px';grid.append(cur);
+  cur.style.height='calc(24px + var(--h) * '+rows.length+')';const lines=el('canvas','pr-lines');lines.style.height=cur.style.height;grid.append(lines,cur);
   grid.style.setProperty('--w',W+'px');grid.style.setProperty('--h',H+'px');
-  grid.onscroll=()=>{if(grid.scrollLeft+grid.clientWidth>48+steps*W-4*W&&!grid.querySelector('.pr-note:active,.pr-box')){more+=8;drawRoll(name,true)}};
+  grid.onscroll=()=>{if(rz)return;if(Math.abs(grid.scrollLeft-+lines.dataset.at)>grid.clientWidth/2)rollGrid(grid);if(grid.scrollLeft+grid.clientWidth>48+steps*W-4*W&&!grid.querySelector('.pr-note:active,.pr-box')){more+=8;drawRoll(name,true)}};
   const bar=toolBar();
   d.append(grip(),padHead(),bar);if(velMode)d.append(velBar());d.append(grid);if(!drum)d.append(padTabs());
   dock();bar.scrollLeft=barX;
   if(pos){grid.scrollLeft=pos[0];grid.scrollTop=pos[1]}else if(!drum){const top=(song.n[name]?.length?Math.max(...song.n[name].map(q=>q.m))+2:octave*12+35), i=rows.findIndex(r=>r.m<=top);grid.scrollTop=Math.max(0,i)*H}
-  cursor();rollFollow();
+  rollGrid(grid);cursor();rollFollow();
 }
 // ---------- track เครื่องดนตรี (MIDI) ----------
 let trackRoll=null;
@@ -4809,7 +4936,7 @@ function beatPanel(){
 function beatClose(){beatStop();$('roll').close();$('beat').hidden=true;$('beatBtn').setAttribute('aria-pressed',false)}
 $('beatBtn').onclick=()=>{if(!$('beat').hidden)return beatClose();beatPanel();$('beat').hidden=false;$('beatBtn').setAttribute('aria-pressed',true)};
 $('Edit').append(Object.assign(el('dialog'),{id:'roll'}));
-pinchOn($('roll'),rollZoom);
+pinchOn($('roll'),(fx,fy,cx,cy)=>rollZoom(fx,fy,cx,cy,true));
 // กันการลากแถบด้านบนแล้วหน้าจอเลื่อนตาม (iPad)
 $('Edit').addEventListener('touchmove',e=>{if(e.target.closest('header,.bar')&&!e.target.matches('input[type=range]'))e.preventDefault()},{passive:false});
 for(const t of ['gesturestart','gesturechange'])$('roll').addEventListener(t,e=>e.preventDefault());
