@@ -384,6 +384,13 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 #Edit{box-sizing:border-box}
 #Edit:not([hidden]){height:100%;overflow:hidden}
 #Edit>header,#Edit .bar{flex:none;touch-action:none;overscroll-behavior:none}
+#ruler .lane b,#ruler .lane em,#marker{pointer-events:none}
+#outbox{display:flex;align-items:center;gap:6px;max-width:100%}
+#vu{display:flex;align-items:center;gap:6px;flex:none}
+#vu .vubar{position:relative;width:96px;height:14px;border-radius:3px;overflow:hidden;background:linear-gradient(90deg,#2ecc40,#8fe36b 45%,#ffe13b 70%,#ff9f33 85%,#ff2d2d)}
+#vu i{position:absolute;top:0;bottom:0;right:0;width:100%;background:#15191b}
+#vu output{width:62px;font-size:.75rem;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+#vu.over output{color:#ff4d4d;font-weight:700}
 </style>
 </head>
 <body>
@@ -433,7 +440,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
     <button id="genreBtn" aria-haspopup="dialog">แนวเพลง: —</button>
     <span style="display:flex;gap:6px"><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></span>
     <button id="mix" aria-pressed="false">Mixer</button>
-    <canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas>
+    <span id="outbox"><canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas><span id="vu" role="meter" aria-label="ระดับเสียงรวม" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span class="vubar"><i></i></span><output>-∞ dB</output></span></span>
   </div>
   <p class="msg" id="edmsg" role="status" style="padding:0 8px;min-height:0"></p>
   <div id="work"><aside id="beat" aria-label="เครื่องดนตรีและทำบีท" hidden></aside><div id="scroll"><div id="grid"></div></div></div>
@@ -1564,6 +1571,25 @@ function drawScope(){
   const db=20*Math.log10(peak||1e-9);
   $('strips').querySelector('.master .meter i').style.height=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
 }
+// แถบระดับเสียงรวม (peak, dBFS) ทำงานตลอด รวมตอนเล่นเครื่องดนตรีที่ไม่ได้กดเล่นเพลง
+const vuData=new Float32Array(2048);
+let vuDb=-60, vuLast=0, vuText=0;
+function drawVu(now){
+  requestAnimationFrame(drawVu);
+  const dt=Math.min(.1,(now-vuLast)/1000);vuLast=now;
+  if(!ed)return;
+  let peak=0;
+  if(out&&ac.state==='running'){out.getFloatTimeDomainData(vuData);for(const v of vuData)peak=Math.max(peak,Math.abs(v))}
+  const db=20*Math.log10(peak||1e-9);
+  vuDb=Math.max(-60,db,vuDb-30*dt); // ขึ้นทันที ลงช้า ๆ
+  const box=$('vu');
+  box.querySelector('i').style.width=Math.max(0,Math.min(100,-vuDb/60*100))+'%';
+  if(now-vuText<100)return;
+  vuText=now;
+  box.querySelector('output').textContent=vuDb<=-60?'-∞ dB':(Math.round(vuDb*10)/10+0).toFixed(1)+' dB';
+  box.setAttribute('aria-valuenow',Math.round(vuDb));box.classList.toggle('over',vuDb>=-.1);
+}
+requestAnimationFrame(drawVu);
 // Mixer: track 1–150 ออกที่ Insert 1–150 แล้วรวมที่ Master
 const INSERTS=TRACKS, VMAX=100*10**(5/20); // เพดาน fader +5 dB (ค่าที่เก็บ 100 = 0 dB โปรเจกต์เดิมดังเท่าเดิม)
 const mixOf=k=>({v:100,p:0,off:false,...ed?.mix[k]});
@@ -3142,7 +3168,19 @@ addEventListener('keydown',e=>{
 // กันเมนูของเบราว์เซอร์เด้งตอนปล่อยปุ่ม Alt
 addEventListener('keyup',e=>{if(ed&&e.key==='Alt')e.preventDefault()});
 pinchOn($('scroll'),(fx,fy,cx)=>{zoom(fx,cx);zoomY(fy)});
-for(const t of ['gesturestart','gesturechange'])$('scroll').addEventListener(t,e=>e.preventDefault());
+// Safari บน Mac: จีบนิ้วบนแทร็กแพดส่งเป็น gesture (จอสัมผัสใช้ pinchOn ด้านบน)
+let gScale=1,fingers=0;
+for(const t of ['touchstart','touchend','touchcancel'])$('Edit').addEventListener(t,e=>{
+  fingers=e.touches.length;
+  // นิ้วที่สองแตะ = จะซูม: ยกเลิกการลากคลิป กดค้าง และกรอบเลือก
+  if(t==='touchstart'&&fingers>1){endBox();document.querySelectorAll('#grid .clip').forEach(c=>c.onpointercancel?.())}
+},{capture:true,passive:true});
+for(const t of ['gesturestart','gesturechange'])$('Edit').addEventListener(t,e=>{
+  e.preventDefault();
+  if(t==='gesturestart'){gScale=1;return}
+  const f=e.scale/gScale;gScale=e.scale;
+  if(!fingers&&f>0)zoomBy(!!e.target.closest?.('#roll'),f,1,e.clientX,e.clientY);
+});
 
 $('Edit').addEventListener('selectstart',e=>{if(!e.target.closest?.('input'))e.preventDefault()});
 $('grid').addEventListener('touchstart',e=>{if(e.target.closest('#grab,#ruler .lane'))e.preventDefault()},{passive:false});
