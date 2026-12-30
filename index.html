@@ -1268,6 +1268,8 @@ const paintSoon=()=>{painting||=requestAnimationFrame(paintWaves)};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 // แต่ละชิ้นมีไฟล์ของตัวเองได้ (อัดซ้ำใน track เดิม) ถ้าไม่มีใช้ไฟล์หลักของ track
 const srcOf=(t,q)=>q.aid??t.aid??t.n;
+// คลิป Piano Roll (MIDI) = คลิปที่เล่นจากโน้ตของ track เครื่องดนตรีนั้นเอง
+const midiPart=(t,q)=>!!t?.inst&&(q.aid??t.aid)===t.aid&&(!q.file||q.file===t.file);
 const revCache=new WeakMap();
 function reversed(buf){
   let r=revCache.get(buf);
@@ -1401,7 +1403,7 @@ function drawTrack(i){
     if(ed.picked.has(key))c.classList.add('picked');
     if(buf){const cv=document.createElement('canvas');cv.className='wf';c.append(cv);addHandles(c,key)}
     placeClip(c,q,buf);
-    if(buf&&t.inst&&!q.aid&&!q.file){c.classList.add('midi');c.insertAdjacentHTML('beforeend',midiSvg(t.inst.song,(q.off||0)*ed.bpm/15,partDur(q,buf)*ed.bpm/15))}
+    if(buf&&midiPart(t,q)){c.classList.add('midi');c.insertAdjacentHTML('beforeend',midiSvg(t.inst.song,(q.off||0)*ed.bpm/15,partDur(q,buf)*ed.bpm/15))}
     bindClip(c,key);
     lane.append(c);
   });
@@ -1657,7 +1659,7 @@ $('file').onchange=async()=>{
       const {data,buf}=await decodeFile(f);
       if(ed!==me)break;
       // ไฟล์แรกลง track ที่เลือก ไฟล์ถัดไปลง track ว่าง
-      if(added.length)while(i<=TRACKS&&track(i)?.file)i++;
+      while(i<=TRACKS&&(track(i)?.inst||added.length&&track(i)?.file))i++;
       if(i>TRACKS){failed.push(f.name+' (track เต็ม)');continue}
       const aid=newId();
       await audioDb('put',akey(me.id,aid),data);
@@ -1781,21 +1783,16 @@ function moveClips(list,delta,rows){
     const t=track(i), sel=(q,k)=>list.includes(i+':'+k);
     return {i,mv:parts(t).filter(sel).map(q=>({...q,aid:srcOf(t,q),file:q.file||t.file})),stay:parts(t).filter((q,k)=>!sel(q,k))};
   });
-  const free=src.every(m=>{
-    const n=m.i+rows, d=track(n);
-    if(!rows)return true;
-    if(n<1||n>TRACKS)return false;
-    if(!d?.file)return true;
-    return m.mv.every(q=>parts(d).some(x=>srcOf(d,x)===q.aid))||keysOf(n).every(key=>list.includes(key));
-  });
-  if(!free){rows=0;say('ย้ายได้เฉพาะไป track ที่ว่าง')}
+  // แบบ FL: คลิปเสียงย้ายไป track ไหนก็ได้ (ซ้อนกันได้) ส่วน Piano Roll อยู่เฉพาะ track ของตัวเอง
+  if(rows){
+    const midi=list.some(key=>midiPart(track(partOf(key).i),partOf(key).p));
+    const free=!midi&&src.every(m=>{const n=m.i+rows;return n>=1&&n<=TRACKS&&!track(n)?.inst});
+    if(!free){rows=0;say('Piano Roll กับ track เสียง แยกกัน ย้ายข้ามกันไม่ได้')}
+  }
   if(!delta&&!rows)return;
   commit();
   const picked=[];
-  // คลิป MIDI ย้ายทั้ง track: ให้เครื่องดนตรีและโน้ตย้ายตามไปด้วย
-  for(const m of src){const t=track(m.i);if(rows&&t.inst&&!m.stay.length&&m.mv.every(q=>q.aid===t.aid))m.midi={inst:t.inst,name:t.name,aid:t.aid}}
   for(const m of src)setParts(track(m.i),m.stay);
-  for(const m of src)if(m.midi){const t=track(m.i);delete t.inst;delete t.name}
   for(const m of src){
     const n=m.i+rows;let t=track(n);
     if(!t)ed.tracks.push(t={n});
@@ -1803,7 +1800,6 @@ function moveClips(list,delta,rows){
     if(!t.file){t.file=moved[0].file;t.aid=moved[0].aid}
     setParts(t,[...old,...moved]);
     moved.forEach((q,k)=>picked.push(n+':'+(old.length+k)));
-    if(m.midi&&!old.length&&!t.inst){t.inst=m.midi.inst;t.name=m.midi.name;t.aid=m.midi.aid;t.file=m.midi.name;for(const q of t.parts){delete q.aid;delete q.file}}
   }
   ed.picked=new Set(picked);setSel(src[0].i+rows);save();
   restart(()=>{for(const m of src){drawTrack(m.i);drawTrack(m.i+rows)}});layout();
@@ -1848,7 +1844,7 @@ function bindClip(c,key){
     let to2=own;
     while(to2<TRACKS&&mid>$('t'+to2).offsetTop+$('t'+to2).offsetHeight)to2++;
     while(to2>1&&mid<$('t'+to2).offsetTop)to2--;
-    drag.rows=to2-own;
+    drag.rows=drag.list.some(n=>midiPart(track(partOf(n).i),partOf(n).p))?0:to2-own;
     for(const n of drag.list){
       const el=clipEl(n), i=partOf(n).i, j=Math.max(1,Math.min(TRACKS,i+drag.rows));
       el.classList.add('dragging');el.style.transform='translate('+drag.delta*px+'px,'+($('t'+j).offsetTop-$('t'+i).offsetTop)+'px)';
@@ -1869,21 +1865,31 @@ function bindClip(c,key){
 }
 // คลุมเลือกหลายคลิป: เมาส์ลากบนที่ว่าง, นิ้วกดค้างแล้วลาก
 let box=null;
-function endBox(){if(!box)return;clearTimeout(box.timer);box.el?.remove();box=null}
+function endBox(){if(!box)return;clearTimeout(box.timer);clearInterval(box.auto);box.el?.remove();box=null}
 $('grid').addEventListener('pointerdown',e=>{
   if(!ed||rec||e.button||!e.isPrimary||!e.target.matches('.row:not(#ruler) .lane'))return;
   endBox();if(!e.shiftKey)pick([]);
-  const b=box={lane:e.target,keep:e.shiftKey?[...ed.picked]:[],id:e.pointerId,x:e.clientX,y:e.clientY,el:null};
-  const begin=()=>{b.el=document.createElement('div');b.el.id='marquee';document.body.append(b.el)};
+  const b=box={sx:$('scroll').scrollLeft,sy:$('scroll').scrollTop,cx:e.clientX,cy:e.clientY,keep:e.shiftKey?[...ed.picked]:[],id:e.pointerId,x:e.clientX,y:e.clientY,el:null};
+  const begin=()=>{b.el=document.createElement('div');b.el.id='marquee';document.body.append(b.el);
+    b.auto=setInterval(()=>{const s=$('scroll'), r=s.getBoundingClientRect(), step=(v,lo,hi)=>v<lo?-14:v>hi?14:0;
+      const dx=step(b.cx,r.left+128,r.right-24), dy=step(b.cy,r.top+48,r.bottom-24);
+      if(dx||dy){s.scrollLeft+=dx;s.scrollTop+=dy;dragBox()}},30)};
   if(e.pointerType==='mouse'){e.preventDefault();begin()}else b.timer=setTimeout(begin,450);
 });
 addEventListener('pointermove',e=>{
   if(!box||e.pointerId!==box.id)return;
   if(!box.el){if(Math.hypot(e.clientX-box.x,e.clientY-box.y)>8)endBox();return}
-  const l=Math.min(e.clientX,box.x), r=Math.max(e.clientX,box.x), t=Math.min(e.clientY,box.y), b=Math.max(e.clientY,box.y);
-  Object.assign(box.el.style,{left:l+'px',top:t+'px',width:r-l+'px',height:b-t+'px'});
-  pick([...box.keep,...[...box.lane.querySelectorAll('.clip[data-key]:not(.live)')].filter(c=>{const q=c.getBoundingClientRect();return q.left<r&&q.right>l&&q.top<b&&q.bottom>t}).map(c=>c.dataset.key)]);
+  box.cx=e.clientX;box.cy=e.clientY;dragBox();
 });
+function dragBox(){
+  if(!box?.el)return;
+  const s=$('scroll'), v=s.getBoundingClientRect(), ax=box.x-(s.scrollLeft-box.sx), ay=box.y-(s.scrollTop-box.sy);
+  const l=Math.min(box.cx,ax), r=Math.max(box.cx,ax), t=Math.min(box.cy,ay), b=Math.max(box.cy,ay);
+  const L=Math.max(l,v.left), T=Math.max(t,v.top);
+  Object.assign(box.el.style,{left:L+'px',top:T+'px',width:Math.max(0,Math.min(r,v.right)-L)+'px',height:Math.max(0,Math.min(b,v.bottom)-T)+'px'});
+  pick([...box.keep,...[...$('grid').querySelectorAll('.clip[data-key]:not(.live)')].filter(c=>{const q=c.getBoundingClientRect();return q.left<r&&q.right>l&&q.top<b&&q.bottom>t}).map(c=>c.dataset.key)]);
+}
+$('scroll').addEventListener('scroll',dragBox,{passive:true});
 addEventListener('pointerup',endBox);addEventListener('pointercancel',endBox);
 $('scroll').addEventListener('touchmove',e=>{if(box?.el)e.preventDefault()},{passive:false});
 $('scroll').addEventListener('contextmenu',e=>{if(e.target.matches('.lane'))e.preventDefault()});
@@ -3823,7 +3829,9 @@ function rollFollow(){
   const x=Math.max(0,(position()-rollStart())*4*rW), g=c.parentElement;
   c.style.transform='translateX('+x+'px)';
   if(playing){while(x>(song.bars+more-1)*16*rW&&more<512){more+=8;drawRoll(padName,true);return}
-    if(x<g.scrollLeft||x>g.scrollLeft+g.clientWidth-72)g.scrollLeft=x-16}
+    const last=playing.rollSeen===undefined?undefined:playing.rollSeen*rW;
+    if((last===undefined||last>=g.scrollLeft-2&&last<=g.scrollLeft+g.clientWidth)&&(x<g.scrollLeft||x>g.scrollLeft+g.clientWidth-72))g.scrollLeft=x-16;
+    playing.rollSeen=x/rW}
 }
 const playBoth=()=>playing?stopBack():playFromHere();
 const instStart=t=>t.file?Math.max(0,t.parts?Math.min(...t.parts.map(q=>q.start-(q.off||0)*ed.bpm/60)):t.start||0):t.inst?.start||0;
@@ -3855,7 +3863,10 @@ function frame(){
   drawScope();
   if(rec)drawLive();
   const s=$('scroll'), x=position()*px, view=s.clientWidth-112;
-  if(x>s.scrollLeft+view-8||x<s.scrollLeft)s.scrollLeft=x-16;
+  // ตามเส้นเล่นเฉพาะตอนที่เส้นยังอยู่ในจอ: เลื่อนไปดูที่อื่นได้อิสระแบบ FL
+  const last=playing.seen===undefined?undefined:playing.seen*px;
+  if(last===undefined||last>=s.scrollLeft-2&&last<=s.scrollLeft+view){if(x>s.scrollLeft+view-8||x<s.scrollLeft)s.scrollLeft=x-16}
+  playing.seen=x/px;
   if(!rec&&position()>=songBars()*BEATS){stopPlay();ed.beat=0;movePlayhead();return}
   playing.frame=requestAnimationFrame(frame);
 }
@@ -4044,7 +4055,7 @@ function dragHead(el){
 }
 
 // ---------- อัดเสียง ----------
-let rec=null, arming=false, armRec=false;
+let rec=null, arming=false, armRec=false, recCancel=false;
 function recUi(){const b=$('rec');b.setAttribute('aria-pressed',armRec||!!rec);b.classList.toggle('live',!!rec)}
 let micOk=false;
 // แบบ FL Studio: ปุ่มอัด = Arm, กดเล่นจึงเริ่มอัด, กดหยุดแล้วปุ่มอัดยังค้างไว้
@@ -4138,6 +4149,7 @@ function closeInput(x){x.stream.getTracks().forEach(t=>t.stop());x.source.discon
 const capSample=(x,c,i)=>x.data[c][i>>10]?.[i&1023]||0;
 function toggleArm(i){
   if(!ed||rec)return;
+  if(track(i)?.inst)return say('track Piano Roll อัดเสียงไม่ได้');
   ed.arm??=new Map();
   ed.arm.has(i)?ed.arm.delete(i):ed.arm.set(i,{dev:'',ch:'auto'});
   drawTrack(i);
@@ -4154,14 +4166,14 @@ async function record(){
   if(!ed||arming||rec)return;
   const me=ed;
   // ใช้ track ที่ Arm ไว้ ถ้าไม่มีใช้ track ที่เลือก หรือ track ว่างแรก
-  let armed=[...(me.arm||[])].map(([n,o])=>({n,...o}));
+  let armed=[...(me.arm||[])].map(([n,o])=>({n,...o})).filter(r=>!track(r.n)?.inst);
   if(!armed.length){
     let n=me.sel;
-    if(!n){n=1;while(n<=TRACKS&&track(n)?.file)n++}
+    if(!n||track(n)?.inst){n=1;while(n<=TRACKS&&(track(n)?.file||track(n)?.inst))n++}
     if(n>TRACKS)return say('ไม่มี track ว่าง');
     armed=[{n,dev:'',ch:'auto'}];
   }
-  arming=true;audio();
+  arming=true;recCancel=false;audio();
   const inputs=new Map();
   try{
     setSession('play-and-record');
@@ -4173,7 +4185,7 @@ async function record(){
     micOk=true;
     await Promise.all([...inputs.values()].map(x=>x.ready));
     // ระหว่างรอไมค์ ผู้ใช้กดหยุดไปแล้ว หรือออกจากโปรเจกต์
-    if(ed!==me||!armRec||(punchIn&&!playing)){inputs.forEach(closeInput);return}
+    if(ed!==me||!armRec||recCancel||(punchIn&&!playing)){inputs.forEach(closeInput);return}
     if(!punchIn)stopPlay();
     selectTrack(armed[0].n);
     for(const r of armed){
@@ -4686,7 +4698,7 @@ $('Edit').addEventListener('click',e=>{e.target.closest('button')?.blur()});
 // ตัวอักษรอังกฤษ และไทย (เกษมณี) ตามตำแหน่งปุ่มเดียวกัน
 const BY_KEY={' ':'Space',';':'Semicolon',"'":'Quote','ว':'Semicolon','ง':'Quote',backspace:'Backspace',delete:'Delete',enter:'Enter',escape:'Escape',shift:'ShiftLeft',arrowleft:'ArrowLeft',arrowright:'ArrowRight',arrowup:'ArrowUp',arrowdown:'ArrowDown'};
 [...'qwertyuiopasdfghjklzxcvbnm'].forEach((c,i)=>BY_KEY[c]=BY_KEY['ๆไำพะัีรนยฟหกดเ้่าสผปแอิืท'[i]]='Key'+c.toUpperCase());
-const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key?.toLowerCase()]||'';
+const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key?.toLowerCase()]||{32:'Space',82:'KeyR'}[e.keyCode]||'';
 // ขณะอัด: Space หรือ R = หยุดอัด
 const held=new Set();
 const stopKey=(e,code)=>rec&&(code==='Space'||code==='KeyR'&&!textField(e.target))&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
@@ -4698,8 +4710,8 @@ function copyClips(list){
   const rows=new Map();
   for(const key of list){
     const {i,p}=partOf(key), t=track(i);
-    if(!rows.has(i))rows.set(i,{name:t.name,color:t.color,mute:t.mute,parts:[]});
-    rows.get(i).parts.push({...p,aid:srcOf(t,p),file:p.file||t.file,buf:bufOf(t,p)});
+    if(!rows.has(i))rows.set(i,{from:i,ch:t.inst?.ch,name:t.name,color:t.color,mute:t.mute,parts:[]});
+    rows.get(i).parts.push({...p,midi:midiPart(t,p),aid:srcOf(t,p),file:p.file||t.file,buf:bufOf(t,p)});
   }
   const all=[...rows.values()];
   clipboard={pid:ed.id,start:Math.min(...all.flatMap(r=>r.parts.map(q=>q.start))),rows:[...rows.keys()].sort((a,b)=>a-b).map(i=>rows.get(i))};
@@ -4710,14 +4722,24 @@ function pasteClips(){
   if(!clipboard)return say('ยังไม่ได้คัดลอก');
   if(clipboard.pid!==ed.id)return say('วางได้เฉพาะในโปรเจกต์เดียวกับที่คัดลอก');
   const at=position(), spb=60/ed.bpm, end=(q,buf)=>q.start+(buf?partDur(q,buf)/spb:0);
-  // วางลง track ที่เลือกถ้าช่วงนั้นว่าง ไม่ว่างเลื่อนลงไป track ถัดไปที่ว่าง
-  const free=(i,list)=>parts(track(i)).every(o=>list.every(q=>q.start>=end(o,bufOf(track(i),o))-1e-6||end(q,q.buf)<=o.start+1e-6));
+  // คลิปเสียงวางลง track ที่เลือกได้เลย (ซ้อนได้) ส่วนคลิป Piano Roll วางได้เฉพาะ track เครื่องดนตรีเดิม
   const plan=[];let i=ed.sel||1;
   for(const row of clipboard.rows){
-    const list=row.parts.map(q=>({...q,start:at+q.start-clipboard.start}));
-    let n=i;while(n<=TRACKS&&!free(n,list))n++;
-    if(n>TRACKS){n=1;while(n<i&&(!free(n,list)||plan.some(x=>x.n===n)))n++;if(n>=i)return say('ไม่มี track ว่างสำหรับวาง')}
-    plan.push({n,row,list});i=n+1;
+    for(const midi of [true,false]){
+      const src=row.parts.filter(q=>q.midi===midi);if(!src.length)continue;
+      let list=src.map(({midi:m,...q})=>({...q,start:at+q.start-clipboard.start})), n;
+      if(midi){
+        n=row.from;const t=track(n);
+        if(t?.inst?.ch!==row.ch||!t.file||clipboard.rows.length===1&&ed.sel&&ed.sel!==n)return say('คลิป Piano Roll วางได้เฉพาะ track '+row.from+' (เครื่องดนตรีเดิม)');
+        list=list.map(q=>({...q,aid:t.aid,file:t.file,buf:bufOf(t,t)}));
+      }else{
+        if(clipboard.rows.length===1&&track(i)?.inst)return say('วางคลิปเสียงลง track Piano Roll ไม่ได้');
+        while(i<=TRACKS&&track(i)?.inst)i++;
+        if(i>TRACKS)return say('ไม่มี track สำหรับวาง');
+        n=i++;
+      }
+      plan.push({n,row,list});
+    }
   }
   stopAndKeep(()=>{
     commit();const picked=[];
@@ -4738,7 +4760,10 @@ addEventListener('keydown',e=>{
   if(!ed)return;
   const mod=e.ctrlKey||e.metaKey, code=keyName(e);
   held.add(code);
-  if(stopKey(e,code)){e.preventDefault();if(!e.repeat)stopBack();return}
+  // stopImmediatePropagation: ไม่ให้ Piano Roll รับปุ่มเดียวกันต่อ (เช่น Space ไปเล่นบีทซ้อน)
+  if(stopKey(e,code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)stopBack();return}
+  // ระหว่างรอไมค์เปิด กด R / Space = ยกเลิกการอัดรอบนี้
+  if(arming&&(code==='Space'||code==='KeyR')&&!mod&&!typing(e)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){recCancel=true;say('ยกเลิกการอัดแล้ว')}return}
   if(mod&&code==='KeyS'){e.preventDefault();return saveNow()}
   // โฟกัสค้างที่ช่องเลือก: ปล่อยออก ปุ่มจะได้เป็นคีย์ลัด ไม่ไปเปลี่ยนค่าในช่อง
   if(e.target.matches?.('select')&&!/^(Arrow|Enter|Tab|Escape)/.test(code)){e.preventDefault();e.target.blur()}
@@ -5528,8 +5553,10 @@ async function applyInst(i,data,at){
   const sound=ch==='กลอง'?data.v.kit||'Rock':data.v[ch]||variants(ch)[0], buf=await job, aid=newId();
   if(ed!==me||!track(i)?.inst)return;
   commit();const t=track(i), start=at??instStart(t);
+  const copies=at===undefined?parts(t).filter(q=>midiPart(t,q)&&!q.off):[];
   t.inst={ch,start,song:data};t.name='♪ '+sound;delete t.parts;
   if(buf){me.cache.set(aid,buf);Object.assign(t,{file:t.name,aid,start})}else{delete t.file;delete t.aid;delete t.start}
+  if(buf&&copies.length>1){t.parts=copies.map(q=>({start:q.start,off:0}));t.start=Math.min(...t.parts.map(q=>q.start))}
   swapTrack(i);drawTrack(i);layout();
   // เก็บไฟล์ลงเครื่องเบื้องหลัง ไม่ให้เสียงต้องรอ
   if(buf)await audioDb('put',akey(me.id,aid),await toWav(buf).arrayBuffer());
