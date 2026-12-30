@@ -281,6 +281,38 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #work{flex:1;display:flex;min-height:0}#work #scroll{min-width:0}
 #beat{width:min(300px,80vw);flex:none;overflow:auto;background:var(--panel);border-right:2px solid var(--blue)}
 #beat[hidden]{display:none}
+#beat .rk-openbtn{display:block;width:calc(100% - 12px);margin:6px;background:var(--blue);color:#1c1f21;font-weight:700}
+#rack{position:fixed;left:0;right:0;bottom:0;height:60vh;z-index:6;display:flex;flex-direction:column;background:var(--bg);border-top:2px solid var(--blue);padding-bottom:env(safe-area-inset-bottom,0px)}
+#rack[hidden]{display:none}
+#rack button,#rack select{font:inherit;font-size:.8rem;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 8px}
+#rack [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#1c1f21}
+#rack label{display:flex;align-items:center;gap:4px;font-size:.8rem}#rack input[type=range]{width:90px}
+.mr-info{padding:6px 10px;font-size:.85rem}
+.mr-group{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 10px;border:1px solid var(--line);border-radius:8px}
+#mrack{position:fixed;left:0;right:0;bottom:0;height:55vh;z-index:6;display:flex;flex-direction:column;background:var(--bg);border-top:2px solid var(--blue);padding-bottom:env(safe-area-inset-bottom,0px)}
+#mrack[hidden]{display:none}
+#mrack button,#mrack select{font:inherit;font-size:.8rem;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 8px}
+#mrack [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#1c1f21}
+#mrack label{display:flex;align-items:center;gap:6px;font-size:.8rem}#mrack input[type=range]{width:130px}#mrack label b{min-width:3em}
+#exp{max-height:92dvh;overflow:auto}#exp label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}#exp label[hidden]{display:none}#exp label.check{justify-content:flex-start}#exp label.check input{width:auto;flex:none;margin:0}
+#auto{position:fixed;left:0;right:0;bottom:0;z-index:6;max-height:65vh;overflow:auto;background:var(--bg);border-top:2px solid var(--blue);padding-bottom:env(safe-area-inset-bottom,0px)}
+#auto[hidden]{display:none}
+#auto button,#auto select{font:inherit;font-size:.8rem;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 8px}
+.au-body{overflow-x:auto;padding:0 10px 10px}.au-body svg{display:block;background:var(--panel);touch-action:none;user-select:none}
+.au-grid{stroke:var(--line)}.au-num{fill:var(--dim);font-size:10px}.au-line{fill:none;stroke:var(--sky);stroke-width:2}.au-dot{fill:var(--blue);stroke:#fff}.au-dot.on{stroke-width:4}
+.rk-top{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px;border-bottom:1px solid var(--line)}
+.rk-body{flex:1;overflow:auto;min-height:0}
+.rk-row{display:flex;gap:3px;align-items:center;width:max-content;padding:2px 6px 2px 0}
+.rk-head{position:sticky;left:0;z-index:1;display:flex;gap:3px;width:200px;flex:none;padding-left:6px;background:var(--bg);font-size:.8rem}
+#rack .rk-name{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-align:left}
+#rack .rk-step{width:26px;height:32px;flex:none;padding:0;touch-action:manipulation}
+#rack .rk-step.alt{background:var(--line)}
+#rack .rk-step[aria-pressed=true]{background:var(--sky)}
+#rack .rk-step.now{outline:2px solid #fff}
+.rk-step.bar,.rk-vel.bar{margin-left:8px}
+.rk-set{position:sticky;left:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:var(--panel)}
+.rk-vel{width:26px;height:56px;flex:none;display:flex;align-items:flex-end;background:var(--panel);touch-action:none}
+.rk-vel i{display:block;width:100%;background:var(--sky)}
 #beat button,#beat select{font:inherit;font-size:.8rem;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px}
 #beat .top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:5px;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
 #beat summary{padding:9px 8px;font-weight:700;cursor:pointer;border-bottom:1px solid var(--line)}
@@ -664,7 +696,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 
 <dialog id="micAsk"><p id="askText"></p><div><button id="askNo">ยกเลิก</button><button class="go" id="askYes">อนุญาต</button></div></dialog>
 
-<dialog id="exp"><p>ดาวน์โหลดเป็นไฟล์เสียง</p><p><small id="expMsg" role="status"></small></p><div><button id="expNo">ปิด</button><button class="go" id="wav">WAV</button><button class="go" id="mp3">MP3</button></div></dialog>
+<dialog id="exp"><p>ส่งออกไฟล์เสียง</p><label>ส่งออก<select id="expWhat"><option value="song">ทั้งเพลง</option><option value="stems">แยกทุก Track (ZIP)</option><option value="pattern">แพตเทิร์นปัจจุบัน</option></select></label><label>ชนิดไฟล์<select id="expFmt"><option value="wav">WAV</option><option value="mp3">MP3</option><option value="flac">FLAC</option><option value="mid">MIDI</option></select></label><label id="expDepthRow">ความละเอียด<select id="expDepth"><option value="16">16-bit</option><option value="24" selected>24-bit</option><option value="32">32-bit float</option></select></label><label id="expMp3Row">บิตเรต<select id="expKbps"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option></select></label><label id="expRateRow">Sample rate<select id="expRate"><option value="44100">44.1 kHz</option><option value="48000">48 kHz</option><option value="22050">22.05 kHz</option></select></label><label>หางเสียง<select id="expTail"><option value="keep">เก็บหางเสียง</option><option value="cut">ตัดตรงจบเพลง</option><option value="wrap">วนหางไปต้นเพลง (ลูป)</option></select></label><label class="check"><input id="expNorm" type="checkbox">Normalize (ดันยอดเสียงให้สุด)</label><label class="check"><input id="expDither" type="checkbox">Dithering (16-bit)</label><p><small id="expMsg" role="status"></small></p><div><button id="expNo">ปิด</button><button class="go" id="expGo">ส่งออก</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
@@ -675,6 +707,8 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 const firebaseConfig={apiKey:'AIzaSyCEMpVkZxdhY2hi8Q9P4Ba_93J6JNKKs8Q',authDomain:'zxynt-daw-unit.firebaseapp.com',projectId:'zxynt-daw-unit',storageBucket:'zxynt-daw-unit.firebasestorage.app',messagingSenderId:'1096368641419',appId:'1:1096368641419:web:bac31bbf3b5bf3204e8b8e'};
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(), db=firebase.firestore();
+// เก็บฐานข้อมูลในเครื่องด้วย: เปิดเร็ว บันทึกได้แม้เน็ตหลุด แล้วซิงก์ตามหลัง
+try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 let signup=false, user=null, current=location.hash==='#Edit'?sessionStorage.getItem('zx:current'):null, cache=[], loaded=false, ready=false, stop=null;
 const projects=()=>cache, col=()=>db.collection('users').doc(user).collection('projects');
@@ -881,7 +915,7 @@ function detectKey(buf){
   return best;
 }
 const RATE=44100;
-async function renderProject(p,raw){
+async function renderProject(p,raw,minLen=0){
   const dec=new OfflineAudioContext(2,1,RATE);
   const clips=[], spb=60/(p.bpm||120);
   for(const t of p.tracks||[]){
@@ -900,17 +934,17 @@ async function renderProject(p,raw){
   }
   // ไม่มีเสียง: ได้ไฟล์เงียบ 2 วินาที
   const tail=Object.values(p.mix||{}).some(m=>m.fx?.some(s=>s?.on&&['Reverb','Delay / Echo','Vocal Preset'].includes(FX[s.id]?.cat)))?5:0;
-  const len=clips.length?Math.max(...clips.map(c=>c.start+c.dur))+tail:2;
+  const end=clips.length?Math.max(...clips.map(c=>c.start+c.dur)):0, len=Math.max(minLen,clips.length?end+tail:2);
   const ctx=new OfflineAudioContext(2,Math.ceil(len*RATE),RATE);
   const main=makeStrip(ctx,raw?ctx.destination:ceiling(ctx,ctx.destination)), inserts=new Map();
-  if(p.mix?.[0]?.master)await loadLimiter(ctx);
+  if(p.mix?.[0]?.master||p.mix?.[0]?.fm)await loadLimiter(ctx);
   if(Object.values(p.mix||{}).some(m=>m.tune?.on))await loadTune(ctx);
-  setStrip(main,p.mix?.[0]);
+  setStrip(main,p.mix?.[0]);autoSchedule(main,p.mix?.[0]?.auto,0,0,spb,Infinity);
   for(const c of clips){
     let to=main;
     if(c.n<=INSERTS){
       to=inserts.get(c.n);
-      if(!to){inserts.set(c.n,to=makeStrip(ctx,main.input));setStrip(to,p.mix?.[c.n])}
+      if(!to){inserts.set(c.n,to=makeStrip(ctx,main.input));setStrip(to,p.mix?.[c.n]);autoSchedule(to,p.mix?.[c.n]?.auto,0,0,spb,Infinity)}
     }
     const src=ctx.createBufferSource();
     src.buffer=c.buf;
@@ -919,7 +953,7 @@ async function renderProject(p,raw){
     fadeInto(ctx,src,to.input,c.q,c.dur,Math.max(0,c.start-late),cut);
     src.start(Math.max(0,c.start-late),c.off+cut,Math.max(0,c.dur-cut));
   }
-  return {audio:await ctx.startRendering(),silent:!clips.length};
+  return {audio:await ctx.startRendering(),silent:!clips.length,end};
 }
 const pcm16=data=>Int16Array.from(data,v=>Math.max(-1,Math.min(1,v))*32767);
 function toWav(audio){
@@ -940,24 +974,157 @@ function toMp3(audio){
   out.push(enc.flush());
   return new Blob(out,{type:'audio/mpeg'});
 }
+// ---------- ส่งออกเสียงแบบ FL Studio: WAV / FLAC / MP3 / MIDI, แยก Track ----------
 let exporting;
-function download(p){exporting=p;$('expMsg').textContent='';$('exp').showModal()}
-async function exportAs(ext){
-  const p=exporting, say=t=>$('expMsg').textContent=t;
-  $('wav').disabled=$('mp3').disabled=true;say('กำลังสร้างไฟล์…');
-  try{
-    const {audio,silent}=await renderProject(p);
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(ext==='wav'?toWav(audio):toMp3(audio));
-    a.download=(p.name.replace(/[\\/:*?"<>|]/g,'_')||'project')+'.'+ext;
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    say(silent?'ดาวน์โหลดแล้ว (โปรเจกต์ยังไม่มีเสียง จึงเป็นไฟล์เงียบ)':'ดาวน์โหลดแล้ว');
-  }catch(e){say('สร้างไฟล์ไม่สำเร็จ: '+e.message)}
-  $('wav').disabled=$('mp3').disabled=false;
+const inEditor=()=>ed&&exporting&&ed.id===exporting.id;
+function download(p){
+  exporting=p;$('expMsg').textContent='';
+  for(const o of $('expWhat').options)if(o.value==='pattern')o.disabled=!inEditor();
+  for(const o of $('expFmt').options)if(o.value==='mid')o.disabled=!inEditor();
+  if(!inEditor()){if($('expWhat').value==='pattern')$('expWhat').value='song';if($('expFmt').value==='mid')$('expFmt').value='wav'}
+  expUi();$('exp').showModal();
 }
-$('wav').onclick=()=>exportAs('wav');
-$('mp3').onclick=()=>exportAs('mp3');
+function expUi(){
+  const f=$('expFmt').value;
+  $('expDepthRow').hidden=f==='mp3'||f==='mid';$('expRateRow').hidden=f==='mid';$('expMp3Row').hidden=f!=='mp3';
+  $('expDepth').options[2].disabled=f==='flac';if(f==='flac'&&$('expDepth').value==='32')$('expDepth').value='24';
+}
+$('expFmt').onchange=expUi;
+const safeName=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)||'project';
+function saveBlob(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+function wavBlob(audio,bits,dither){
+  const ch=[audio.getChannelData(0),audio.getChannelData(Math.min(1,audio.numberOfChannels-1))], n=audio.length, bytes=bits/8, size=n*2*bytes;
+  const v=new DataView(new ArrayBuffer(44+size)), text=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  text(0,'RIFF');v.setUint32(4,36+size,true);text(8,'WAVE');text(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,bits===32?3:1,true);v.setUint16(22,2,true);
+  v.setUint32(24,audio.sampleRate,true);v.setUint32(28,audio.sampleRate*2*bytes,true);v.setUint16(32,2*bytes,true);v.setUint16(34,bits,true);
+  text(36,'data');v.setUint32(40,size,true);
+  let o=44;
+  for(let i=0;i<n;i++)for(const d of ch){
+    if(bits===32)v.setFloat32(o,d[i],true);
+    else{const x=toInt(d[i],bits,dither);if(bits===16)v.setInt16(o,x,true);else{v.setUint16(o,x&65535,true);v.setInt8(o+2,x>>16)}}
+    o+=bytes;
+  }
+  return new Blob([v],{type:'audio/wav'});
+}
+function toInt(x,bits,dither){
+  const max=(1<<(bits-1))-1;
+  return Math.max(-max-1,Math.min(max,Math.round(x*max+(dither&&bits===16&&x?Math.random()-Math.random():0))));
+}
+// FLAC (ไม่เสียคุณภาพ): fixed predictor + Rice coding
+function flacBlob(audio,bits,dither){
+  const rate=audio.sampleRate, n=audio.length, BS=4096, frames=[];
+  const pcm=[0,1].map(c=>{const d=audio.getChannelData(Math.min(c,audio.numberOfChannels-1));return Int32Array.from(d,x=>toInt(x,bits,dither))});
+  let buf=new Uint8Array(BS*16), len=0, acc=0, have=0;
+  const put=(val,count)=>{for(let i=count-1;i>=0;i--){acc=acc<<1|(Math.floor(val/2**i)&1);if(++have===8){buf[len++]=acc;acc=have=0}}};
+  const crc=(poly,width)=>{let c=0;const top=1<<(width-1), mask=(1<<width)-1;for(let i=0;i<len;i++){c^=buf[i]<<(width-8);for(let k=0;k<8;k++)c=(c&top?(c<<1)^poly:c<<1)&mask}return c};
+  for(let f=0,at=0;at<n;f++,at+=BS){
+    const size=Math.min(BS,n-at);len=acc=have=0;
+    put(0xFFF8,16);put(7,4);put(0,4);put(1,4);put(bits===16?4:6,3);put(0,1);
+    if(f<128)put(f,8);else{let extra=1;while(f>=2**(6*extra+6-extra))extra++;put((0xFF<<(7-extra)&0xFF)|Math.floor(f/64**extra),8);for(let i=extra-1;i>=0;i--)put(128|(Math.floor(f/64**i)&63),8)}
+    put(size-1,16);put(crc(0x07,8),8);
+    for(const ch of pcm){
+      const x=ch.subarray(at,at+size);let best=null, r=Int32Array.from(x);
+      for(let order=0;order<=Math.min(4,size-1);order++){
+        if(order)for(let i=size-1;i>=order;i--)r[i]-=r[i-1];
+        let sum=0;for(let i=order;i<size;i++)sum+=Math.abs(r[i]);
+        if(!best||sum<best.sum)best={sum,order,r:r.slice()};
+      }
+      const {order}=best, k=Math.max(0,Math.min(30,Math.floor(Math.log2(best.sum/Math.max(1,size-order)+1))));
+      put(0,1);put(8|order,6);put(0,1);
+      for(let i=0;i<order;i++)put(x[i]&((1<<bits)-1),bits);
+      put(1,2);put(0,4);put(k,5);
+      for(let i=order;i<size;i++){
+        const v=best.r[i], u=v<0?-2*v-1:2*v;
+        for(let q=Math.floor(u/2**k);q>0;q--)put(0,1);
+        put(1,1);put(u%2**k,k);
+      }
+    }
+    if(have)put(0,8-have);
+    put(crc(0x8005,16),16);frames.push(buf.slice(0,len));
+  }
+  buf=new Uint8Array(42);len=acc=have=0;
+  put(0x664C6143,32);put(0x80,8);put(34,24);put(BS,16);put(BS,16);put(0,24);put(0,24);put(rate,20);put(1,3);put(bits-1,5);put(n,36);
+  for(let i=0;i<16;i++)put(0,8);
+  return new Blob([buf,...frames],{type:'audio/flac'});
+}
+async function mp3Blob(audio,kbps){
+  if(!window.lamejs)throw new Error('โหลดตัวเข้ารหัส MP3 ไม่ได้ ตรวจอินเทอร์เน็ต หรือเลือก WAV / FLAC');
+  const L=pcm16(audio.getChannelData(0)), R=pcm16(audio.getChannelData(1)), enc=new lamejs.Mp3Encoder(2,audio.sampleRate,kbps), out=[];
+  for(let i=0;i<L.length;i+=1152){out.push(enc.encodeBuffer(L.subarray(i,i+1152),R.subarray(i,i+1152)));if(!(i%(1152*400)))await new Promise(ok=>setTimeout(ok))}
+  out.push(enc.flush());return new Blob(out,{type:'audio/mpeg'});
+}
+// รวมหลายไฟล์เป็น ZIP (ไม่บีบอัด)
+async function zipBlob(files){
+  const table=Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=i&1?0xEDB88320^(i>>>1):i>>>1;return i>>>0});
+  const parts=[], dir=[];let at=0, dirLen=0;
+  const head=(len,fields)=>{const v=new DataView(new ArrayBuffer(len));for(const [o,x,s] of fields)s===2?v.setUint16(o,x,true):v.setUint32(o,x,true);return new Uint8Array(v.buffer)};
+  for(const f of files){
+    const data=new Uint8Array(await f.blob.arrayBuffer()), name=new TextEncoder().encode(f.name);
+    let c=~0;for(const b of data)c=table[(c^b)&255]^(c>>>8);c=~c>>>0;
+    const local=head(30,[[0,0x04034b50],[4,20,2],[6,0x800,2],[14,c],[18,data.length],[22,data.length],[26,name.length,2]]);
+    const cen=head(46,[[0,0x02014b50],[4,20,2],[6,20,2],[8,0x800,2],[16,c],[20,data.length],[24,data.length],[28,name.length,2],[42,at]]);
+    parts.push(local,name,data);dir.push(cen,name);at+=30+name.length+data.length;dirLen+=46+name.length;
+  }
+  const end=head(22,[[0,0x06054b50],[8,files.length,2],[10,files.length,2],[12,dirLen],[16,at]]);
+  return new Blob([...parts,...dir,end],{type:'application/zip'});
+}
+async function resample(audio,rate){
+  if(audio.sampleRate===rate)return audio;
+  const c=new OfflineAudioContext(2,Math.ceil(audio.duration*rate),rate), s=c.createBufferSource();s.buffer=audio;s.connect(c.destination);s.start();
+  return c.startRendering();
+}
+// หางเสียง: keep = เก็บไว้, cut = ตัดตรงจบเพลง, wrap = วนหางกลับไปต้นเพลง (ทำลูป)
+function applyTail(audio,end,mode){
+  if(mode==='keep'||!end)return audio;
+  const len=Math.min(audio.length,Math.round(end*audio.sampleRate)), o=new AudioBuffer({numberOfChannels:2,length:len,sampleRate:audio.sampleRate});
+  for(let c=0;c<2;c++){const s=audio.getChannelData(c), d=o.getChannelData(c);d.set(s.subarray(0,len));
+    if(mode==='wrap')for(let i=len;i<s.length;i++)d[(i-len)%len]+=s[i];}
+  return o;
+}
+const peakOf=a=>{let p=0;for(let c=0;c<a.numberOfChannels;c++)for(const v of a.getChannelData(c))p=Math.max(p,Math.abs(v));return p};
+function scaleBy(a,g){for(let c=0;c<a.numberOfChannels;c++){const d=a.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}}
+async function exportNow(){
+  const p=exporting, say=t=>$('expMsg').textContent=t;
+  const fmt=$('expFmt').value, bits=+$('expDepth').value, rate=+$('expRate').value, what=$('expWhat').value, tail=$('expTail').value;
+  const norm=$('expNorm').checked, dither=$('expDither').checked, name=safeName(p.name);
+  if(fmt==='mid'){if(songId!==ed.id)load();saveMidi();say(hasNotes()?'ดาวน์โหลด MIDI ของแพตเทิร์นแล้ว':'แพตเทิร์นนี้ยังไม่มีโน้ต');return}
+  const encode=async a=>{
+    a=await resample(a,rate);
+    return fmt==='mp3'?mp3Blob(a,+$('expKbps').value):fmt==='flac'?flacBlob(a,bits,dither):wavBlob(a,bits,dither);
+  };
+  const finish=a=>{const peak=peakOf(a);if(norm&&peak>0)scaleBy(a,.989/peak);return a};
+  $('expGo').disabled=true;say('กำลังเรนเดอร์…');
+  try{
+    if(what==='pattern'){
+      if(songId!==ed.id)load();
+      if(!hasNotes())return say('แพตเทิร์นนี้ยังไม่มีโน้ต');
+      saveBlob(await encode(finish(await renderBeat(1,tail==='wrap'))),name+' pattern.'+fmt);
+    }else if(what==='stems'){
+      const full=await renderProject(p), files=[], mix={...p.mix,0:{}};
+      const used=(p.tracks||[]).filter(t=>t.file&&!t.mute);
+      if(!used.length)return say('ยังไม่มี track ที่มีเสียง');
+      for(const [i,t] of used.entries()){
+        say('กำลังเรนเดอร์ track '+(i+1)+'/'+used.length+'…');
+        let {audio}=await renderProject({...p,mix,tracks:[t]},false,full.audio.duration);
+        audio=finish(applyTail(audio,full.end,tail));
+        files.push({name:String(t.n).padStart(2,'0')+' '+safeName(t.name||t.file)+'.'+fmt,blob:await encode(audio)});
+      }
+      saveBlob(await zipBlob(files),name+' tracks.zip');
+    }else{
+      const {audio,silent,end}=await renderProject(p);
+      say('กำลังเข้ารหัส…');
+      saveBlob(await encode(finish(applyTail(audio,end,tail))),name+'.'+fmt);
+      if(silent)return say('ดาวน์โหลดแล้ว (โปรเจกต์ยังไม่มีเสียง จึงเป็นไฟล์เงียบ)');
+    }
+    say('ดาวน์โหลดแล้ว');
+  }catch(e){say('สร้างไฟล์ไม่สำเร็จ: '+e.message)}
+  finally{$('expGo').disabled=false}
+}
+$('expGo').onclick=exportNow;
 $('expNo').onclick=()=>$('exp').close();
 let doomed;
 function askDelete(p){doomed=p.id;$('delText').textContent='ลบ “'+p.name+'” ใช่ไหม ลบแล้วกู้คืนไม่ได้';$('del').showModal()}
@@ -1153,7 +1320,7 @@ function showEditor(p){
   $('scroll').scrollTo(0,0);chooseTarget(null);build();drawMix();applyMix();historyButtons();
   loadAudio();
 }
-function leaveEditor(){if(!ed)return;beatClose();$('sheet').close();stopSplit();$('fxDlg').close();closeTune();$('presetDlg').close();stopPlay();closeTrackMenu();armRec=false;recUi();ed=null}
+function leaveEditor(){if(!ed)return;autoBox.hidden=true;mrBox.hidden=true;mrInfo='';beatClose();$('sheet').close();stopSplit();$('fxDlg').close();closeTune();$('presetDlg').close();stopPlay();closeTrackMenu();armRec=false;recUi();ed=null}
 
 function songBars(){
   let end=0;
@@ -3068,8 +3235,11 @@ function makeStrip(ctx,dest){
   input.channelCount=2;input.channelCountMode='explicit';
   const fxIn=ctx.createGain(), fxOut=ctx.createGain(), vol=ctx.createGain();
   fxIn.channelCount=2;fxIn.channelCountMode='explicit';
-  input.connect(fxIn);fxIn.connect(fxOut);fxOut.connect(pan);pan.connect(vol);vol.connect(dest);
-  return {input,pan,vol,fxIn,fxOut,dest};
+  const post=ctx.createGain();post.connect(dest);
+  input.connect(fxIn);fxIn.connect(fxOut);
+  const aLp=ctx.createBiquadFilter(), aGain=ctx.createGain(), aPan=ctx.createStereoPanner();
+  aLp.type='lowpass';aLp.Q.value=0;aLp.frequency.value=ctx.sampleRate/2;fxOut.connect(aLp).connect(aGain).connect(aPan).connect(pan);pan.connect(vol);vol.connect(post);
+  return {input,pan,vol,fxIn,fxOut,dest:post,post,real:dest,auto:{vol:aGain.gain,pan:aPan.pan,cut:aLp.frequency}};
 }
 function setStrip(c,m){
   c.vol.gain.value=m?.off?0:(m?.v??100)/100;
@@ -3077,6 +3247,7 @@ function setStrip(c,m){
   routeFx(c,m?.fx);
   routeTune(c,m?.tune);
   routeMaster(c,m?.master);
+  routeFm(c,m?.fm);
 }
 // เพดาน 0 dB ของ Master ใช้ร่วมกันทั้งตอนเล่นและตอน export เสียงที่ดังเกินจึงถูกตัดเหมือนกัน (ต่ำกว่าเพดานไม่เปลี่ยน)
 function ceiling(ctx,dest){const w=ctx.createWaveShaper();w.curve=new Float32Array([-1,0,1]);w.connect(dest);return w}
@@ -3192,7 +3363,8 @@ $('genreBtn').onclick=()=>{
 function masterMenu(){
   const now=mixOf(0).master;
   openSheet('มาสเตอร์ลงสตรีมมิ่ง','แตะแนวเพลง ระบบจะวัดความดังทั้งเพลงแล้วตั้ง EQ, คอมเพรสเซอร์, gain และลิมิตเตอร์ (เพดานยอด -1 dB แนวที่ดังกว่า -14 ใช้ -2 dB) หมายเหตุ: Spotify ปรับความดังตอนเปิดฟังเป็น -14 LUFS เพลงที่ดังกว่านั้นจะถูกลดลง',
-    [{label:'ปิดมาสเตอร์ (เสียงเดิม)',on:!now,fn:()=>{commit();setMix(0,{master:null});save();say('ปิดมาสเตอร์แล้ว')}},
+    [{label:'🎚 Master Rack (ปรับเอง)',sub:'EQ · Multiband · Stereo · Soft Clip · Limiter',on:!!mixOf(0).fm,fn:openMr},
+     {label:'ปิดมาสเตอร์ (เสียงเดิม)',on:!now,fn:()=>{commit();setMix(0,{master:null});save();say('ปิดมาสเตอร์แล้ว')}},
      ...GENRES.map(g=>({label:g.name,sub:'เป้า '+g.lufs+' LUFS'+(now?.id===g.id?' · gain '+(now.gain>0?'+':'')+now.gain+' dB · วัดได้ '+now.lufs+' LUFS (แตะเพื่อวัดใหม่)':''),on:now?.id===g.id,fn:()=>applyMaster(g)}))]);
 }
 $('masterBtn').onclick=()=>ed&&masterMenu();
@@ -3293,7 +3465,7 @@ async function applyMaster(g){
   if(!ed||rec||mastering)return say(mastering?'กำลังวัดความดังอยู่ รอสักครู่':'หยุดอัดก่อน');
   const me=ed;mastering=true;say('กำลังวัดความดังทั้งเพลง…');
   try{
-    const mix={...me.mix,0:{...mixOf(0),master:null}};
+    const mix={...me.mix,0:{...mixOf(0),master:null,fm:null}};
     const {audio:pre,silent}=await renderProject({id:me.id,bpm:me.bpm,tracks:me.tracks,mix},true);
     if(silent)return say('ยังไม่มีเสียงให้มาสเตอร์');
     const start=lufsOf(pre);if(!Number.isFinite(start))return say('เสียงเบาเกินไป วัดความดังไม่ได้');
@@ -3609,6 +3781,7 @@ function startPlay(opt={}){
   }
   // ตั้งคิวเสียง 1 รอบ (ตอนอัดวนลูปจะเรียกซ้ำทุกรอบ)
   const queue=base=>{
+    autoPass(from,base,spb,loop?loop.b:Infinity);
     for(const {t,gain,list,late} of rows)for(const q of parts(t)){
       const buf=bufOf(t,q);if(!buf)continue;
       const offset=(from-q.start)*spb, dur=partDur(q,buf), skipped=Math.max(0,offset), wait=Math.max(0,-offset);
@@ -3636,7 +3809,7 @@ function startPlay(opt={}){
 }
 function stopPlay(){
   if(!playing){finishRec();return}
-  finishRec();noiseRun(false);
+  finishRec();noiseRun(false);autoReset();
   ed.beat=position();
   clearInterval(playing.timer);cancelAnimationFrame(playing.frame);
   playing.clicks.forEach(o=>o.stop());
@@ -3908,9 +4081,14 @@ const isPad=/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints
 const keyBox=Object.assign(document.createElement('input'),{id:'keys',inputMode:'none',autocomplete:'off',tabIndex:-1});
 keyBox.setAttribute('aria-hidden','true');
 keyBox.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;pointer-events:none';
-keyBox.oninput=()=>{const v=keyBox.value;keyBox.value='';if(rec&&v.includes(' '))stopBack();else if(rec&&/[rพ]/i.test(v))toggleRec()};
+keyBox.oninput=()=>{const v=keyBox.value;keyBox.value='';if(rec&&v.includes(' '))stopBack();else if(rec&&/[rพ]/i.test(v))stopBack()};
 $('Edit').append(keyBox);
 if(isPad)$('Edit').addEventListener('click',e=>{if(!e.target.closest('input,select,label,dialog'))keyBox.focus({preventScroll:true})});
+// คลิกขวา/กดค้าง: ปล่อยช่องรับคีย์ก่อน ไม่อย่างนั้น iPad จะเด้งเมนู วาง/ป้อนอัตโนมัติ ของช่องนั้นทับเมนูของเรา
+addEventListener('pointerdown',e=>{if(e.button===2||e.button===0&&e.ctrlKey&&e.pointerType==='mouse')keyBox.blur()},true);
+addEventListener('contextmenu',e=>{if(textField(e.target))return;e.preventDefault();keyBox.blur()},true);
+// เลือกเมนูเสร็จแล้วค่อยดึงคีย์ลัดกลับ
+if(isPad)addEventListener('click',e=>{if(e.target.closest?.('.tmenu'))setTimeout(rearm)},true);
 function grabKeys(){if(isPad){window.focus();if(document.activeElement!==keyBox)keyBox.focus({preventScroll:true});return}const s=$('scroll');window.focus();s.tabIndex=-1;s.style.outline='none';s.focus({preventScroll:true})}
 function regrabKeys(){const go=()=>{if(ed&&!document.querySelector('dialog[open]:not(#fxDlg)'))grabKeys()};go();setTimeout(go,300)}
 // เก็บเสียงเป็นตัวอย่างจริง (PCM) พร้อมเวลาของทุกตัวอย่าง จึงวาดคลื่นสดและตัดเทคได้ตรงจังหวะ
@@ -4248,10 +4426,10 @@ addEventListener('keydown',e=>{
 },true);
 $('rec').onclick=toggleRec;
 const MENUS={
-  file:()=>[['บันทึก (Ctrl+S)',()=>$('savebtn').click()],['นำเข้าไฟล์เสียง / วิดีโอ',()=>{fileTrack=ed.sel||1;$('file').click()}],['ดาวน์โหลด WAV / MP3',()=>{const p=projects().find(x=>x.id===ed.id);if(p)download({...p,tracks:ed.tracks,bpm:ed.bpm,key:ed.key,mix:ed.mix})}],['กลับหน้าโปรเจกต์',()=>$('back').click()]],
+  file:()=>[['บันทึก (Ctrl+S)',()=>$('savebtn').click()],['บันทึกเป็นสำเนา',saveCopy],['ประวัติเวอร์ชัน',showVersions],['นำเข้าไฟล์เสียง / วิดีโอ',()=>{fileTrack=ed.sel||1;$('file').click()}],['ส่งออกไฟล์เสียง',()=>{const p=projects().find(x=>x.id===ed.id);if(p)download({...p,tracks:ed.tracks,bpm:ed.bpm,key:ed.key,mix:ed.mix})}],['กลับหน้าโปรเจกต์',()=>$('back').click()]],
   edit:()=>[['ย้อนกลับ (Ctrl+Z)',()=>travel('past','future')],['ทำซ้ำ (Ctrl+Y)',()=>travel('future','past')],['คัดลอก (Ctrl+C)',()=>copyClips(ed.picked.size?[...ed.picked]:ed.sel?keysOf(ed.sel):[])],['วาง (Ctrl+V)',pasteClips],['ตัดแบ่ง',()=>splitClips([...ed.picked])],['ลบคลิปที่เลือก',()=>removeClips([...ed.picked])]],
   add:()=>[['เครื่องดนตรี / บีท',()=>$('beatBtn').click()],['ไฟล์เสียงลง track ที่เลือก',()=>{fileTrack=ed.sel||1;$('file').click()}],['Arm อัด track '+(ed.sel||1),()=>toggleArm(ed.sel||1)]],
-  view:()=>[['Mixer',()=>$('mix').click()],['เครื่องดนตรี',()=>$('beatBtn').click()],['ซูมเข้า',()=>zoom(2)],['ซูมออก',()=>zoom(.5)]],
+  view:()=>[['Channel Rack (F6)',openRack],['Master Rack',openMr],['Automation Clip',openAuto],['Mixer',()=>$('mix').click()],['เครื่องดนตรี',()=>$('beatBtn').click()],['ซูมเข้า',()=>zoom(2)],['ซูมออก',()=>zoom(.5)]],
   opt:()=>[['ตั้งค่า Audio / ธีม',()=>document.querySelector('#Edit .opensettings').click()],['ตัวเลือกการอัด',()=>$('recOpt').click()],['ฟังเสียงตัวเองตอนอัด: '+(prefs.monitor?'เปิด':'ปิด'),()=>$('mon').click()],['Metronome: '+(metroOn?'เปิด':'ปิด'),()=>$('metro').click()]],
   tool:()=>{const k=Math.min(ed.sel||1,INSERTS);return [['Pitcher / Auto Tune (Insert '+k+')',()=>openTune(k,'pitcher')],['Auto Tune Mix (Insert '+k+')',()=>openTune(k,'classic')],['Auto Pitch (Insert '+k+')',()=>openTune(k,'bl')]]}
 };
@@ -4448,14 +4626,49 @@ $('tabBtnTheme').onclick=()=>settingsTab(true);
 addEventListener('resize',()=>{if(!fx.hidden)sizeFx()});
 applyTheme();
 
-// บันทึกโปรเจกต์
-async function saveNow(){
-  if(!ed)return;
-  const me=ed;say('กำลังบันทึก…');
+// ---------- บันทึกแบบ BandLab: ขึ้นว่าบันทึกทันที, ประวัติเวอร์ชัน, บันทึกเป็นสำเนา ----------
+const rollKey=id=>'zx:roll:'+id;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+async function keepVersion(me){
+  const data=JSON.stringify({name:$('pname').value,bpm:me.bpm,key:me.key,tracks:me.tracks,mix:me.mix,roll:lsGet(rollKey(me.id))});
+  const pre=akey(me.id,'ver/'), keys=(await audioDb('getAllKeys')).filter(k=>k.startsWith(pre)).sort();
+  if(keys.length&&await audioDb('get',keys.at(-1))===data)return;
+  await audioDb('put',pre+Date.now(),data);
+  for(const k of keys.slice(0,-29))await audioDb('delete',k);
+}
+async function showVersions(){
+  if(!ed||rec)return;
+  const me=ed, pre=akey(me.id,'ver/'), keys=(await audioDb('getAllKeys')).filter(k=>k.startsWith(pre)).sort().reverse();
+  if(!keys.length)return say('ยังไม่มีเวอร์ชัน กดปุ่มบันทึกเพื่อเก็บเวอร์ชันแรก');
+  openSheet('ประวัติเวอร์ชัน','เก็บ 30 เวอร์ชันล่าสุดไว้ในเครื่องนี้ แตะเพื่อกู้คืน (กด ↶ เพื่อยกเลิกการกู้ได้)',
+    keys.map(k=>({label:new Date(+k.slice(pre.length)).toLocaleString('th-TH'),fn:async()=>{
+      const v=JSON.parse(await audioDb('get',k));if(ed!==me||rec)return;
+      commit();beatClose();
+      restart(()=>{Object.assign(ed,{tracks:v.tracks,bpm:v.bpm,key:v.key,mix:v.mix});$('bpm').value=ed.bpm;$('key').value=ed.key;showKey();showGenre();build();drawMix();applyMix();refreshPanels()});
+      if(v.roll){lsSet(rollKey(me.id),v.roll);songId=null}
+      save().catch(()=>{});loadAudio();say('กู้คืนเวอร์ชันแล้ว');
+    }})));
+}
+async function saveCopy(){
+  if(!ed||rec)return;
+  const me=ed;say('กำลังทำสำเนา…');
   try{
-    await Promise.all([save(me),col().doc(me.id).update({name:$('pname').value.trim()||'ไม่มีชื่อ'})]);
-    if(ed===me)say('บันทึกแล้ว');
-  }catch(e){if(ed===me)say(saveError(e))}
+    const ref=col().doc(), pre=akey(me.id,'');
+    for(const k of await audioDb('getAllKeys'))if(k.startsWith(pre)&&!k.startsWith(pre+'ver/'))await audioDb('put',akey(ref.id,k.slice(pre.length)),await audioDb('get',k));
+    const roll=lsGet(rollKey(me.id));if(roll)lsSet(rollKey(ref.id),roll);
+    ref.set({name:(($('pname').value.trim()||'ไม่มีชื่อ')+' (สำเนา)').slice(0,60),created:new Date().toISOString(),bpm:me.bpm,key:me.key,tracks:me.tracks,mix:me.mix}).catch(fail);
+    say('ทำสำเนาแล้ว ดูได้ที่หน้าโปรเจกต์');
+  }catch(e){say('ทำสำเนาไม่สำเร็จ: '+e.message)}
+}
+// บันทึกโปรเจกต์: ไม่ต้องรอเซิร์ฟเวอร์ตอบ
+function saveNow(){
+  if(!ed)return;
+  const me=ed;
+  const sent=Promise.all([save(me),col().doc(me.id).update({name:$('pname').value.trim()||'ไม่มีชื่อ'})]);
+  say(navigator.onLine?'บันทึกแล้ว ✓ กำลังซิงก์…':'บันทึกแล้ว ✓ จะซิงก์เมื่อมีเน็ต');
+  keepVersion(me).catch(()=>{});
+  sent.then(()=>{if(ed===me)say('บันทึกแล้ว ✓ ซิงก์ขึ้นคลาวด์แล้ว')},e=>{if(ed===me)say(saveError(e))});
 }
 $('savebtn').onclick=saveNow;
 
@@ -4476,7 +4689,7 @@ const BY_KEY={' ':'Space',';':'Semicolon',"'":'Quote','ว':'Semicolon','ง':'Q
 const keyName=e=>e.code&&e.code!=='Unidentified'?e.code:BY_KEY[e.key?.toLowerCase()]||'';
 // ขณะอัด: Space หรือ R = หยุดอัด
 const held=new Set();
-const stopKey=(e,code)=>rec&&code==='Space'&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+const stopKey=(e,code)=>rec&&(code==='Space'||code==='KeyR'&&!textField(e.target))&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
 // ---------- คัดลอก / วาง track (Ctrl+C / Ctrl+V) ----------
 let clipboard=null;
 function copyClips(list){
@@ -4539,6 +4752,7 @@ addEventListener('keydown',e=>{
   if(code==='Backspace'||code==='Delete'){e.preventDefault();return removeClips(ed.picked.size?[...ed.picked]:ed.sel?keysOf(ed.sel):[])}
   if(code==='Space'){
     e.preventDefault();if(e.repeat||arming)return;
+    if(!rackBox.hidden&&!rec&&!armRec){loopSrc?beatStop():beatLoop();return}
     // Space: หยุดแล้วกลับจุดเริ่ม, Shift+Space: หยุดตรงนี้
     if(rec&&!playing)finishRec();else if(!playing)armRec?record():playFromHere();else if(e.shiftKey)stopPlay();else stopBack();
   }
@@ -4549,13 +4763,12 @@ addEventListener('keyup',e=>{
   const code=keyName(e), seen=held.delete(code);
   // บางครั้ง iPad ส่งมาแค่ตอนปล่อยปุ่ม
   if(!seen&&stopKey(e,code)){e.preventDefault();return stopBack()}
-  if(!seen&&rec&&code==='KeyR')return toggleRec();
   if(code==='Space'&&!typing(e))e.preventDefault();
 },true);
 for(const id of ['key','bpm'])$(id).addEventListener('change',()=>$(id).blur());
 $('pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('pname').blur()});
 // ---------- เครื่องดนตรีสังเคราะห์ + Step sequencer + Piano Roll ----------
-const DRUM={Kick:36,Snare:38,Clap:39,'Hi-hat':42,'Open hat':46,Tom:45};
+const DRUM={Kick:36,Snare:38,Clap:39,'Hi-hat':42,'Open hat':46,Tom:45,Rim:37,Cowbell:56,Shaker:70,Crash:49,Ride:51};
 // รายชื่อเสียงของแต่ละหมวด และเสียงตั้งต้น [คลื่น, attack, decay, ความดัง, ฟิลเตอร์, อัตราส่วนคลื่นที่สอง]
 const BANK={
 '808s':['sine',.004,.9,.7,1500,0,'808 Bass|808 Boom|808 Buzz|808 Distortion|808 Greed|808 Kick|808 Saturated Bass|Analog Desk|Car Stereo|Cheeky Boom|Chonky Bass|Divebomb|Fizzy Interrupt|Heavy 808 Kick|Nails|Paper|Rumble Bass|Space Wobble|Spinz Sim|Sub Rattle|Sub Shaker|Sub Texture|Subtle Rattle'],
@@ -4577,14 +4790,14 @@ const KITS={'Drum Kits':'Rock|Afro Cuban Percussion|Ballad|Blues|Bossa Nova|Broo
 const SYN=BANK, CATS={'กลอง':Object.keys(DRUM),...Object.fromEntries(Object.keys(BANK).map(k=>[k,[k]]))};
 const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], noteName=m=>NN[m%12]+(Math.floor(m/12)-1);
 let song={bars:1,n:{},v:{}}, songId=null, loopSrc=null, loopRun=0, loopT0=0, loopLen=1, noteLen=2, lock=true, chord=false, curFrame=0, openCats={'กลอง':true};
-const variants=name=>BANK[name][6].split('|');
+const variants=name=>BANK[name]?BANK[name][6].split('|'):[name];
 function scale(){
   const m=/^([A-G])([#♯b♭]?)/.exec(ed.key)||['','C',''], root=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(/[#♯]/.test(m[2])?1:m[2]?11:0))%12;
   return (/min/i.test(ed.key)?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).map(x=>(x+root)%12);
 }
 const inKey=m=>scale().includes(m%12);
 const hash=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))%9973,7);
-const pitch=name=>DRUM[name]?0:/808|Bass/.test(name)?36:60;
+const pitch=name=>DRUM[name]?0:name.startsWith('♫')?60:/808|Bass/.test(name)?36:60;
 const GMV=[['banjo','Banjo'],['acoustic_guitar_nylon','Nylon|Ukulele'],['acoustic_guitar_steel','Acoustic Guitar|12 String|Daylight'],['electric_guitar_muted','Muted|Funk Guitar'],['electric_guitar_jazz','Jazz Guitar'],['distortion_guitar','Metal|Djent|Dirty Power|Axe'],['overdriven_guitar','Overdriven'],['electric_guitar_clean','Guitar'],
 ['slap_bass_1','Slap'],['electric_bass_pick','Pick Bass'],['acoustic_bass','Acoustic Bass|Double Bass|Basses'],['electric_bass_finger','P-Bass|Jazz Bass|Electric Bass|Dub Bass|Disco Bass|Pumped'],
 ['accordion','Accordion'],['harpsichord','Harpsichord'],['honkytonk_piano','Honky'],['electric_piano_1','Electric Piano|Mellow EP|Whirly'],['electric_piano_2','FM Keys|FM Tines'],['bright_acoustic_piano','Bright Piano'],['acoustic_grand_piano','Piano|Grand'],
@@ -4609,7 +4822,7 @@ function sample(gm,m){
   return REQ.get(key);
 }
 const soundOf=name=>song.v[name]||variants(name)[0];
-function fit(){let e=0;for(const l of Object.values(song.n))for(const q of l)e=Math.max(e,q.s+q.l);song.bars=Math.max(recOn?8:1,Math.ceil(e/16))}
+function fit(){let e=0;for(const l of Object.values(song.n))for(const q of l)e=Math.max(e,q.s+q.l);song.bars=Math.max(recOn?8:1,song.len||1,Math.ceil(e/16))}
 const NOISE=new Map();
 function noiseBuf(rate){
   let b=NOISE.get(rate);
@@ -4617,9 +4830,24 @@ function noiseBuf(rate){
   return b;
 }
 function hit(c,name,t,midi,dur,velocity=100){
-  const g=c.createGain();let input=g;
-  if(velocity===100)g.connect(c.destination);else{const k=c.createGain();k.gain.value=(velocity/100)**1.5;g.connect(k).connect(c.destination)}
+  const mix=song.v.mix?.[name]||{};
+  if(mix.mute||!mix.solo&&Object.values(song.v.mix||{}).some(x=>x.solo))return;
+  const tune=mix.tune||0;midi+=tune;
+  const g=c.createGain();let input=g, out=c.destination;
+  if(mix.pan){const pn=c.createStereoPanner();pn.pan.value=mix.pan;pn.connect(out);out=pn}
+  if(mix.cut<20000){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=mix.cut;lp.connect(out);out=lp}
+  const level=(velocity/100)**1.5*(mix.vol??1);
+  if(level===1)g.connect(out);else{const k=c.createGain();k.gain.value=level;g.connect(k).connect(out)}
   const filter=(type,f,Q=.7)=>{const q=c.createBiquadFilter();q.type=type;q.frequency.value=f;q.Q.value=Q;q.connect(input);return q};
+  const smp=song.v.smp?.[name];
+  if(smp){
+    const b=SMP.get(smpId(smp));if(!b){loadSmp(smp).catch(()=>{});return}
+    const o=c.createBufferSource(), r=2**((midi-smpRoot(name))/12), len=b.duration/r;o.buffer=b;o.playbackRate.value=r;o.connect(g);
+    // กลองเล่นจนจบไฟล์ โน้ตทำนองหยุดตามความยาวโน้ต
+    if(DRUM[name])o.start(t);else{g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(0,t+dur,.03);o.start(t);o.stop(t+Math.min(len,dur+.2))}
+    return;
+  }
+  if(!DRUM[name]&&!BANK[name])return;
   const gm=!DRUM[name]&&gmOf(name,soundOf(name));
   if(gm){const key=gm+':'+Math.max(21,Math.min(108,midi)), b=BUF.get(key);
     if(b){const o=c.createBufferSource();o.buffer=b;o.connect(g);g.gain.setValueAtTime(.9,t);g.gain.setTargetAtTime(0,t+dur,.08);o.start(t);o.stop(t+dur+.6);return}
@@ -4630,7 +4858,7 @@ function hit(c,name,t,midi,dur,velocity=100){
   const osc=(type,f,end,to,glide=.12)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+glide);o.connect(input);o.start(t);o.stop(t+end);return o};
   if(DRUM[name]){
     const kit=song.v.kit||'Rock', is=r=>r.test(kit), h=hash(kit);
-    const p=(is(/808|Trap|Compton|Atlanta|Dubstep/)?.75:is(/606|Chiptune|Glitch|IDM|LCD|Plonk/)?1.4:1)*(.9+h%21/100);
+    const p=(is(/808|Trap|Compton|Atlanta|Dubstep/)?.75:is(/606|Chiptune|Glitch|IDM|LCD|Plonk/)?1.4:1)*(.9+h%21/100)*2**(tune/12);
     const l=is(/808|Cinematic|Empire|Trap|Hardstyle/)?1.9:is(/Dry|Clean|606|Chiptune|Funk|Breakcore|DNB/)?.6:.8+h%5/10;
     if(is(/Industrial|Gritty|Trash|Crunchy|Hardstyle|Metal|Brute|Raw/))drive();
     if(is(/Brush|Jazz|Ballad|Pillow|Lofi|Vintage|Dumpy|Bedroom|Boom Bap|Soul|Textures/))input=filter('lowpass',3000+h%3000);
@@ -4640,6 +4868,11 @@ function hit(c,name,t,midi,dur,velocity=100){
     else if(name==='Tom'){env(.7,.002,.3*l);tone('sine',220,90)}
     else if(name==='Snare'){env(.5,.001,.18*l);noise('highpass',1500);tone('triangle',190,140)}
     else if(name==='Clap'){env(.7,.012,.16*l);noise('bandpass',1400)}
+    else if(name==='Rim'){env(.6,.001,.04*l);tone('triangle',820,780);noise('bandpass',2500)}
+    else if(name==='Cowbell'){env(.3,.001,.25*l);tone('square',560,558);tone('square',845,842)}
+    else if(name==='Shaker'){env(.3,.02,.07*l);noise('highpass',5500)}
+    else if(name==='Crash'){env(.35,.002,.8);noise('highpass',4500);tone('square',420,400)}
+    else if(name==='Ride'){env(.16,.001,.6);noise('highpass',8000);tone('square',530,528)}
     else{const openHat=name==='Open hat';env(openHat?.25:.3,.001,(openHat?.35:.05)*l);noise('highpass',openHat?7000:7500)}
     return;
   }
@@ -4681,10 +4914,11 @@ const stepSec=()=>60/ed.bpm/4;
 const hasNotes=()=>Object.values(song.n).some(r=>r.length);
 async function renderBeat(reps,wrap){
   fit();const data=song;
+  await loadSamples(data);
   await Promise.all(Object.entries(data.n).flatMap(([name,l])=>{const gm=!DRUM[name]&&BANK[name]&&gmOf(name,data.v[name]||variants(name)[0]);return gm?l.map(q=>sample(gm,q.m)):[]}));
   const step=stepSec(), total=data.bars*16, len=Math.round(total*step*reps*RATE), c=new OfflineAudioContext(2,len+RATE*3,RATE);
   const keep=song;song=data;
-  for(let r=0;r<reps;r++)for(const [name,list] of Object.entries(data.n))for(const q of list)if(q.s<total)hit(c,name,(r*total+q.s)*step,q.m,Math.min(q.l,total-q.s)*step,q.v??100);
+  for(let r=0;r<reps;r++)for(const [name,list] of Object.entries(data.n))for(const q of list)if(q.s<total)hit(c,name,(r*total+q.s+(Math.floor(q.s+1e-6)%2?(data.v.swing||0)*.5:0))*step,q.m,Math.min(q.l,total-q.s)*step,q.v??100);
   song=keep;
   const full=await c.startRendering(), o=new AudioBuffer({numberOfChannels:2,length:len,sampleRate:RATE});
   for(let ch=0;ch<2;ch++){
@@ -4710,10 +4944,11 @@ function cursor(){
   c.style.transform='translateX('+((ac.currentTime-loopT0)%loopLen/loopLen*song.bars*16*rW)+'px)';curFrame=requestAnimationFrame(cursor);
 }
 async function preview(name,m,v){
+  if(song.v.smp?.[name])await loadSmp(song.v.smp[name]).catch(()=>say('โหลดแซมเปิลไม่สำเร็จ'));
   audio();if(ac.state==='suspended')ac.resume();
   const g=ac.createGain();g.connect(bus());
   const live={destination:g,sampleRate:ac.sampleRate};
-  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer'])live[k]=(...a)=>ac[k](...a);
+  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer','createStereoPanner'])live[k]=(...a)=>ac[k](...a);
   hit(live,name,ac.currentTime,m,.35,v);setTimeout(()=>g.disconnect(),4000);
 }
 let applying=Promise.resolve();
@@ -4789,7 +5024,7 @@ function press(id,m,v=100){
   if(keysDown.has(id)||!ed||padName==='กลอง')return;
   audio();const g=ac.createGain();g.connect(bus());
   const live={destination:g,sampleRate:ac.sampleRate};
-  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer'])live[k]=(...a)=>ac[k](...a);
+  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer','createStereoPanner'])live[k]=(...a)=>ac[k](...a);
   hit(live,padName,ac.currentTime,m,6,v);
   const note={g,m,v,name:padName}, s=recStep();
   if(s!==undefined){note.at=ac.currentTime;note.s=s}
@@ -4894,7 +5129,7 @@ addEventListener('pointerdown',e=>{
 },true);
 
 // ---------- ไฟล์ MIDI (นำเข้า / ส่งออก) ----------
-const GM_DRUM={35:'Kick',36:'Kick',37:'Snare',38:'Snare',39:'Clap',40:'Snare',41:'Tom',42:'Hi-hat',43:'Tom',44:'Hi-hat',45:'Tom',46:'Open hat',47:'Tom',48:'Tom',50:'Tom'};
+const GM_DRUM={35:'Kick',36:'Kick',37:'Rim',38:'Snare',49:'Crash',51:'Ride',56:'Cowbell',57:'Crash',59:'Ride',70:'Shaker',39:'Clap',40:'Snare',41:'Tom',42:'Hi-hat',43:'Tom',44:'Hi-hat',45:'Tom',46:'Open hat',47:'Tom',48:'Tom',50:'Tom'};
 function parseMidi(buf){
   const d=new Uint8Array(buf);let p=0;
   const u=n=>{let v=0;while(n--)v=v*256+d[p++];return v}, str=()=>String.fromCharCode(d[p++],d[p++],d[p++],d[p++]);
@@ -5019,7 +5254,7 @@ for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>release
 addEventListener('blur',()=>{shiftHeld=pedal=false;releaseAll()});
 // ส่งโฟกัสกลับให้คีย์ลัดหลังแตะ/ลาก/ปิดหน้าต่าง (iPad ต้องมีช่องรับคีย์ตลอด)
 function rearm(e){
-  if(!ed||e?.target?.closest?.('input,select,label,textarea')||document.querySelector('dialog:modal'))return;
+  if(!ed||e?.button===2||document.querySelector('.tmenu')||e?.target?.closest?.('input,select,label,textarea')||document.querySelector('dialog:modal'))return;
   const f=document.activeElement;
   if(f&&f!==keyBox&&(textField(f)||f.matches('select,input[type=number]')))return;
   if(isPad)keyBox.focus({preventScroll:true});
@@ -5037,9 +5272,14 @@ const ICON={
   Clap:'<path d="M9 22l-4-9 3-1 3 4-1-12h3l2 9 2-9h3v13l-4 6zM24 4l3-2M25 10h5M22 2V0"/>',
   'Hi-hat':'<path d="M3 8q13-7 26 0zM3 10q13 7 26 0zM16 1v22M10 23l6-6 6 6"/>',
   'Open hat':'<path d="M3 6q13-7 26 0zM3 14q13 7 26 0zM16 1v22M10 23l6-6 6 6"/>',
+  Rim:'<ellipse cx="16" cy="12" rx="11" ry="5"/><path d="M6 3l20 14"/>',
+  Cowbell:'<path d="M11 4h10l5 16H6zM16 1v3"/>',
+  Shaker:'<rect x="10" y="3" width="12" height="18" rx="6"/><path d="M5 7v8M27 7v8"/>',
+  Crash:'<path d="M3 10q13-9 26 0zM16 10v13M10 23h12"/>',
+  Ride:'<ellipse cx="16" cy="9" rx="13" ry="4"/><circle cx="16" cy="8" r="2"/><path d="M16 13v10M10 23h12"/>',
   Tom:'<ellipse cx="16" cy="5" rx="10" ry="4"/><path d="M6 5v13c0 6 20 6 20 0V5M11 9v12M21 9v12"/>'};
 let rW=24, rH=30, more=8, dockH=Math.round(innerHeight*.55);
-function dock(){const d=$('roll');if(!d.open){d.show();rollFocus=true}d.style.height=dockH+'px';$('Edit').style.paddingBottom=dockH+'px'}
+function dock(){rackBox.hidden=true;const d=$('roll');if(!d.open){d.show();rollFocus=true}d.style.height=dockH+'px';$('Edit').style.paddingBottom=dockH+'px'}
 function grip(){
   const g=el('div','grip');g.append(el('span'),btn('▁','ย่อ/ขยายแผง',()=>{dockH=dockH>60?44:Math.round(innerHeight*.55);dock()}),btn('✕','ปิด',()=>$('roll').close()));
   g.onpointerdown=e=>{if(e.target.closest('button'))return;e.preventDefault();g.setPointerCapture(e.pointerId);
@@ -5093,6 +5333,11 @@ function toolBar(){
   b('Quantize','Quantize (Q)',quantize);
   b('Humanize',null,humanize);
   b('Legato',null,legato);
+  if(!drum()){
+    bar.append(picker('ใส่คอร์ด',[['คอร์ด…',''],...Object.keys(CHORDS).map(k=>[k,k])],'',v=>{if(v)chordStamp(v)}));
+    b('Arpeggio','กระจายคอร์ดตามกริด',arpeggiate);b('Strum','ดีดไล่เสียงคอร์ด',strum);
+  }
+  b('Chop','สับโน้ตตามกริด',chop);b('Reverse','กลับลำดับโน้ต',reverseNotes);
   if(!drum()){
     for(const [t,d] of [['−1',-1],['+1',1],['−12',-12],['+12',12]])b(t,'ปรับเสียง '+t,()=>transpose(d));
     b('Smart View','แสดงเฉพาะโน้ตในสเกล',()=>{smartView=!smartView;drawRoll(padName)},smartView);
@@ -5347,7 +5592,8 @@ function beatPanel(){
   let reps=1;
   top.append(loopBtn(),picker('จำนวนรอบ',[1,2,4,8].map(n=>['วน '+n+' รอบ',n]),1,v=>reps=+v),
     btn('ใส่ลง Track',null,()=>beatInsert(reps)),btn('บันทึก MIDI',null,saveMidi),btn('ล้างทั้งหมด',null,()=>{song.n={};changed();beatPanel()}),btn('✕','ปิดแถบ',beatClose));
-  box.append(top);
+  const rk=btn('▦ Channel Rack / Step Sequencer',null,openRack);rk.className='rk-openbtn';
+  box.append(top,rk);
   for(const [cat,list] of Object.entries(CATS)){
     const d=el('details');d.open=!!openCats[cat];d.ontoggle=()=>openCats[cat]=d.open;d.append(el('summary','',cat));if(cat==='กลอง')d.append(kitPick());
     for(const name of cat==='กลอง'?['กลอง']:list){
@@ -5360,7 +5606,339 @@ function beatPanel(){
   }
   box.scrollTop=scroll;
 }
-function beatClose(){beatStop();$('roll').close();$('beat').hidden=true;$('beatBtn').setAttribute('aria-pressed',false)}
+// ---------- Master Rack: EQ → Multiband → Stereo → Soft Clip → Limiter ----------
+const FM_DEF={low:0,mid:0,high:0,mbL:0,mbM:0,mbH:0,width:1,sat:0,gain:0,ceil:-1};
+const FM_PRESETS={'ใส สะอาด':{low:.5,high:1.5,mbL:.2,mbM:.15,mbH:.2,width:1.05,gain:2},'ดังแน่น':{low:1.5,high:1,mbL:.5,mbM:.4,mbH:.4,sat:.15,gain:5},
+  'อุ่น':{low:2,high:-1,mbL:.3,mbM:.2,sat:.3,gain:2},'คลับ / EDM':{low:3,mid:-1,high:1.5,mbL:.6,mbM:.3,mbH:.4,width:1.2,sat:.2,gain:5},'เสียงร้องเด่น':{low:-.5,mid:2,high:1.5,mbM:.35,mbH:.2,gain:2}};
+const FM_CTRL=[['EQ','low','Low (dB)',-12,12,.5],['EQ','mid','Mid (dB)',-12,12,.5],['EQ','high','High (dB)',-12,12,.5],
+  ['Multiband Compressor','mbL','Low',0,1,.05],['Multiband Compressor','mbM','Mid',0,1,.05],['Multiband Compressor','mbH','High',0,1,.05],
+  ['Stereo / สีเสียง','width','Width',0,2,.05],['Stereo / สีเสียง','sat','Soft Clip',0,1,.05],
+  ['Limiter','gain','Gain (dB)',-12,18,.5],['Limiter','ceil','Ceiling (dB)',-6,0,.1]];
+function routeFm(c,fm){
+  if(!c.post)return;
+  const ctx=c.vol.context;
+  if(!fm){if(c.fm){c.post.disconnect();c.fm.nodes.forEach(n=>n.disconnect());c.fm=null;c.post.connect(c.real)}return}
+  if(!ctx.limReady){loadLimiter(ctx).then(applyMix,()=>say('อุปกรณ์นี้เปิดมาสเตอร์ไม่ได้'));return}
+  if(!c.fm){
+    const nodes=[], add=n=>(nodes.push(n),n), gain=(v=1)=>{const g=add(ctx.createGain());g.gain.value=v;return g};
+    const bq=(type,f,q=-3.01)=>{const n=add(ctx.createBiquadFilter());n.type=type;n.frequency.value=f;n.Q.value=q;return n};
+    const eq=[bq('lowshelf',120),bq('peaking',1500,.8),bq('highshelf',7000)];
+    const sum=gain(), bands=[[['highpass',0],['lowpass',150]],[['highpass',150],['lowpass',3000]],[['highpass',3000],['lowpass',0]]].map(fs=>{
+      const comp=add(ctx.createDynamicsCompressor());comp.knee.value=6;comp.attack.value=.01;comp.release.value=.15;
+      let last=eq[2];
+      for(const [type,f] of fs)if(f)for(let i=0;i<2;i++){const n=bq(type,f);last.connect(n);last=n}
+      last.connect(comp);const out=gain();comp.connect(out).connect(sum);return {comp,out}});
+    eq[0].connect(eq[1]).connect(eq[2]);
+    const st=gain();st.channelCount=2;st.channelCountMode='explicit';sum.connect(st);
+    const split=add(ctx.createChannelSplitter(2)), merge=add(ctx.createChannelMerger(2));st.connect(split);
+    const same=[gain(),gain()], cross=[gain(0),gain(0)];
+    for(let i=0;i<2;i++){split.connect(same[i],i);same[i].connect(merge,0,i);split.connect(cross[i],1-i);cross[i].connect(merge,0,i)}
+    const clip=add(ctx.createWaveShaper()), drive=gain(), lim=add(new AudioWorkletNode(ctx,'limiter',{outputChannelCount:[2],processorOptions:{ceil:-.1}})), out=gain();
+    merge.connect(clip).connect(drive).connect(lim).connect(out);
+    c.post.disconnect();c.post.connect(eq[0]);out.connect(c.real);
+    c.fm={nodes,eq,bands,same,cross,clip,drive,out,sat:-1};
+  }
+  const u=c.fm, p={...FM_DEF,...fm};
+  [p.low,p.mid,p.high].forEach((v,i)=>u.eq[i].gain.value=v);
+  [p.mbL,p.mbM,p.mbH].forEach((a,i)=>{const {comp}=u.bands[i];comp.threshold.value=-30*a;comp.ratio.value=1+3*a});
+  u.same.forEach(g=>g.gain.value=(1+p.width)/2);u.cross.forEach(g=>g.gain.value=(1-p.width)/2);
+  if(u.sat!==p.sat){u.sat=p.sat;const k=1+p.sat*3;u.clip.curve=p.sat?Float32Array.from({length:1025},(_,i)=>Math.tanh((i/512-1)*k)/Math.tanh(k)):null}
+  // ดันเสียงเข้าลิมิตเตอร์ตาม gain แล้วลดลงมาที่เพดานที่ตั้ง
+  u.drive.gain.value=dbGain(p.gain-p.ceil);u.out.gain.value=dbGain(p.ceil);
+}
+let mrInfo='';
+const mrBox=Object.assign(el('div'),{id:'mrack',hidden:true});$('Edit').append(mrBox);
+function setFm(fm){commit();setMix(0,{fm});save().catch(()=>{});drawMr()}
+function drawMr(){
+  if(mrBox.hidden)return;
+  const fm=mixOf(0).fm, p={...FM_DEF,...fm}, top=el('div','rk-top'), body=el('div','rk-body'), pos=mrBox.querySelector('.rk-body')?.scrollTop||0;mrBox.textContent='';
+  const power=btn(fm?'เปิดอยู่':'ปิดอยู่','เปิดปิด Master Rack',()=>setFm(fm?null:{...FM_DEF}));power.setAttribute('aria-pressed',!!fm);
+  top.append(el('strong','','Master Rack'),power,
+    picker('พรีเซ็ตมาสเตอร์',[['พรีเซ็ต…',''],...Object.keys(FM_PRESETS).map(k=>[k,k])],'',k=>{if(k)setFm({...FM_DEF,...FM_PRESETS[k]})}),
+    btn('วัดความดัง',null,()=>measureMr()),...[-14,-11,-9].map(t=>btn('ดันถึง '+t+' LUFS',null,()=>measureMr(t))),
+    btn('✕','ปิด Master Rack',()=>{mrBox.hidden=true}));
+  const info=el('div','mr-info',mrInfo);info.setAttribute('role','status');body.append(info);
+  if(mixOf(0).master){const w=el('div','mr-info','มาสเตอร์ตามแนวเพลงเปิดอยู่ด้วย ');w.append(btn('ปิดตัวนั้น',null,()=>{commit();setMix(0,{master:null});save().catch(()=>{});drawMr()}));body.append(w)}
+  let group, box;
+  for(const [g,key,label,min,max,step] of FM_CTRL){
+    if(g!==group){group=g;box=el('fieldset','mr-group');box.append(el('legend','',g));body.append(box)}
+    const w=el('label','',label), s=el('input'), out=el('b','',String(p[key]));
+    s.type='range';s.min=min;s.max=max;s.step=step;s.value=p[key];s.setAttribute('aria-label',g+' '+label);
+    let first=true;
+    s.oninput=()=>{if(first){commit();first=false}out.textContent=s.value;setMix(0,{fm:{...FM_DEF,...mixOf(0).fm,[key]:+s.value}})};
+    s.onchange=()=>{save().catch(()=>{});drawMr()};
+    w.append(s,out);box.append(w);
+  }
+  mrBox.append(top,body);body.scrollTop=pos;
+}
+async function measureMr(target){
+  if(!ed||rec||mastering)return;
+  const me=ed;mastering=true;const note=t=>{mrInfo=t;drawMr()};note('กำลังวัดทั้งเพลง…');
+  try{
+    let fm=mixOf(0).fm||(target!==undefined?{...FM_DEF}:null);
+    const run=async f=>{const r=await renderProject({id:me.id,bpm:me.bpm,tracks:me.tracks,mix:{...me.mix,0:{...mixOf(0),fm:f}}});return {...r,lufs:lufsOf(r.audio)}};
+    let r=await run(fm);
+    if(r.silent||!Number.isFinite(r.lufs))return note('ยังไม่มีเสียงให้วัด');
+    if(target!==undefined){
+      for(let i=0;i<5&&Math.abs(target-r.lufs)>.3;i++){
+        note('กำลังปรับ gain… รอบ '+(i+1));
+        const gain=+clamp(fm.gain+(target-r.lufs)/(i?.8:1),-12,18).toFixed(1);
+        if(gain===fm.gain)break;
+        fm={...fm,gain};r=await run(fm);
+      }
+      if(ed!==me)return;
+      commit();setMix(0,{fm});save().catch(()=>{});
+    }
+    note('ความดัง '+r.lufs.toFixed(1)+' LUFS · ยอดสูงสุด '+(20*Math.log10(peakOf(r.audio)||1e-6)).toFixed(1)+' dB'+(target!==undefined&&target-r.lufs>.8?' (ดันต่อไม่ได้แล้ว)':''));
+  }catch(e){note('วัดไม่สำเร็จ: '+e.message)}
+  finally{mastering=false}
+}
+function openMr(){if(!ed||rec)return;autoBox.hidden=true;closeRack();$('roll').close();mrBox.hidden=false;mrInfo='';drawMr()}
+
+// ---------- แซมเปิล: คลัง CC0 (ชุดของ Sonic Pi จาก freesound.org) และไฟล์ของตัวเอง ----------
+const LIB_URL='https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/';
+const LIB={'Kick':'bd_haus bd_808 bd_boom bd_klub bd_fat bd_tek bd_gas bd_ada bd_pure bd_zum bd_jazz drum_heavy_kick drum_bass_hard elec_soft_kick elec_hollow_kick',
+  'Snare / Snap':'sn_dub sn_dolf sn_zome sn_generic drum_snare_hard drum_snare_soft elec_snare elec_lo_snare elec_hi_snare elec_filt_snare perc_snap perc_snap2',
+  'Hi-hat':'hat_snap hat_zap hat_cats hat_tap hat_zild hat_noiz hat_raw hat_cab hat_metal hat_gem drum_cymbal_closed drum_cymbal_pedal drum_cymbal_open',
+  'Tom / Cymbal':'drum_tom_hi_hard drum_tom_mid_hard drum_tom_lo_hard drum_splash_hard drum_cymbal_hard drum_cymbal_soft drum_cowbell elec_cymbal elec_fuzz_tom',
+  'Bass':'bass_hit_c bass_hard_c bass_thick_c bass_trance_c bass_drop_c bass_woodsy_c bass_voxy_c bass_dnb_f',
+  'FX / Perc':'perc_bell perc_swash perc_impact_1 perc_impact_2 perc_swoosh elec_blip elec_ping elec_bell elec_chime elec_twang elec_wood vinyl_scratch vinyl_rewind vinyl_backspin tabla_na tabla_ghe1 tabla_te1'};
+const SMP=new Map(), SMPREQ=new Map();
+const smpOf=name=>song.v.smp?.[name];
+const smpId=s=>s.lib?'lib/'+s.lib:akey(ed.id,'smp/'+s.id);
+const smpRoot=name=>DRUM[name]?0:60;
+function loadSmp(s){
+  const id=smpId(s);if(SMP.has(id))return Promise.resolve(SMP.get(id));
+  if(!SMPREQ.has(id))SMPREQ.set(id,(async()=>{
+    let data=await audioDb('get',id).catch(()=>null);
+    if(!data){
+      if(!s.lib)throw new Error('ไม่มีไฟล์แซมเปิลนี้ในเครื่อง');
+      const r=await fetch(LIB_URL+s.lib+'.flac');if(!r.ok)throw new Error('โหลดแซมเปิลไม่ได้');
+      data=await r.arrayBuffer();audioDb('put',id,data.slice(0)).catch(()=>{});
+    }
+    const buf=trim(await audio().decodeAudioData(data.slice(0)));SMP.set(id,buf);return buf;
+  })().finally(()=>SMPREQ.delete(id)));
+  return SMPREQ.get(id);
+}
+const loadSamples=data=>Promise.all(Object.keys(data.n).filter(n=>data.n[n].length&&data.v.smp?.[n]).map(n=>loadSmp(data.v.smp[n])));
+// ใส่แซมเปิลให้ช่อง (name ว่าง = สร้างช่องใหม่)
+async function useSample(name,s,label){
+  try{
+    say('กำลังโหลดแซมเปิล…');await loadSmp(s);
+    rackSave();
+    if(!name){name='♫ '+label;for(let i=2;smpOf(name);i++)name='♫ '+label+' '+i;(song.v.chans??=[]).push(name)}
+    (song.v.smp??={})[name]={...s,label};changed();drawRack();preview(name,smpRoot(name));say('ใส่แซมเปิล '+label+' แล้ว');
+  }catch(e){say(e.message||'โหลดแซมเปิลไม่สำเร็จ')}
+}
+function libPick(name,text){
+  const s=picker(name?'เสียงแซมเปิลของ '+name:'เพิ่มช่องแซมเปิลจากคลัง',[[text,'']],'',v=>{s.value='';if(v)useSample(name,{lib:v},v)});
+  for(const [label,list] of Object.entries(LIB)){const g=document.createElement('optgroup');g.label=label;for(const n of list.split(' '))g.append(new Option(n,n));s.append(g)}
+  return s;
+}
+const smpFile=Object.assign(el('input'),{type:'file',accept:'audio/*,.wav,.mp3,.flac,.aif,.aiff,.m4a,.ogg',className:'offscreen',tabIndex:-1});
+let smpTarget=null;$('Edit').append(smpFile);
+function pickSmpFile(name){smpTarget=name;smpFile.value='';smpFile.click()}
+smpFile.onchange=async()=>{
+  const f=smpFile.files[0];if(!f||!ed)return;
+  if(f.size>20e6)return say('ไฟล์แซมเปิลใหญ่เกิน 20 MB');
+  try{
+    const data=await f.arrayBuffer(), buf=await audio().decodeAudioData(data.slice(0)), s={id:newId()};
+    await audioDb('put',smpId(s),data);SMP.set(smpId(s),trim(buf));
+    await useSample(smpTarget,s,f.name.replace(/\.[^.]+$/,'').slice(0,24));
+  }catch(e){say('อ่านไฟล์เสียงนี้ไม่ได้')}
+};
+
+// ---------- Automation Clip: Volume / Pan / Filter ของ Master และ Insert ตามเวลาเพลง ----------
+const AUTO={vol:{label:'Volume',min:0,max:1.5,def:1},pan:{label:'Pan',min:-1,max:1,def:0},cut:{label:'Filter (ความถี่)',min:100,max:20000,def:20000,log:true}};
+function autoSchedule(c,auto,from,t0,spb,to){
+  if(!c.auto)return;
+  const nyq=c.vol.context.sampleRate/2;
+  for(const [key,def] of Object.entries(AUTO)){
+    const prm=c.auto[key], pts=auto?.[key]||[], val=v=>key==='cut'&&v>=def.max?nyq:v, start=Math.max(0,t0);
+    if(!pts.length){prm.cancelScheduledValues(0);prm.value=val(def.def);continue}
+    prm.cancelScheduledValues(start);
+    prm.setValueAtTime(val(autoAt(pts,from,def)),start);
+    const end=Math.min(to,pts.at(-1).b);
+    for(const b of [...pts.map(p=>p.b).filter(b=>b>from&&b<end),...(end>from?[end]:[])]){
+      const v=val(autoAt(pts,b,def)), t=start+(b-from)*spb;
+      def.log?prm.exponentialRampToValueAtTime(v,t):prm.linearRampToValueAtTime(v,t);
+    }
+  }
+}
+// ค่า ณ จังหวะ b (ก่อนจุดแรกและหลังจุดสุดท้ายคงค่าไว้)
+function autoAt(pts,b,def){
+  if(b<=pts[0].b)return pts[0].v;
+  for(let i=1;i<pts.length;i++){const a=pts[i-1], z=pts[i];if(b<=z.b){const x=(b-a.b)/(z.b-a.b||1);return def.log?a.v*(z.v/a.v)**x:a.v+(z.v-a.v)*x}}
+  return pts.at(-1).v;
+}
+const autoPass=(from,base,spb,to)=>{for(const [k,c] of chains)autoSchedule(c,mixOf(k).auto,from,base,spb,to)};
+function autoReset(){for(const c of chains.values())autoSchedule(c,null,0,0,1,0)}
+let autoSel={k:0,key:'vol',bars:16}, autoPt=-1;
+const autoBox=Object.assign(el('div'),{id:'auto',hidden:true});$('Edit').append(autoBox);
+const autoPts=()=>mixOf(autoSel.k).auto?.[autoSel.key]||[];
+function autoStore(pts){setMix(autoSel.k,{auto:{...mixOf(autoSel.k).auto,[autoSel.key]:pts}})}
+function autoDone(){save().catch(()=>{});if(playing)restart(()=>{});drawAuto()}
+function autoEdit(pts){commit();autoStore(pts);autoPt=-1;autoDone()}
+function drawAuto(){
+  if(autoBox.hidden)return;
+  const def=AUTO[autoSel.key], beats=autoSel.bars*BEATS, top=el('div','rk-top'), scroll=el('div','au-body'), pts=autoPts();
+  const left=autoBox.querySelector('.au-body')?.scrollLeft||0;autoBox.textContent='';
+  const re=()=>{autoPt=-1;drawAuto()};
+  const ramp=(a,b)=>autoEdit([{b:position(),v:a},{b:position()+4*BEATS,v:b}].map(p=>({b:r3(p.b),v:p.v})));
+  top.append(el('strong','','Automation Clip'),
+    picker('ช่องมิกเซอร์',[['Master',0],...Array.from({length:INSERTS},(_,i)=>['Insert '+(i+1),i+1])],autoSel.k,v=>{autoSel.k=+v;re()}),
+    picker('ค่าที่ควบคุม',Object.entries(AUTO).map(([k,d])=>[d.label,k]),autoSel.key,v=>{autoSel.key=v;re()}),
+    picker('ความยาวที่แสดง',[8,16,32,64,128].map(n=>[n+' ห้อง',n]),autoSel.bars,v=>{autoSel.bars=+v;re()}),
+    btn('Fade In',null,()=>ramp(def.min,def.def)),btn('Fade Out',null,()=>ramp(def.def,def.min)),
+    btn('ลบจุด',null,()=>{if(autoPt>=0)autoEdit(pts.filter((_,i)=>i!==autoPt));else say('แตะจุดที่ต้องการลบก่อน')}),
+    btn('ล้าง',null,()=>autoEdit([])),btn('✕','ปิด Automation',()=>{autoBox.hidden=true}));
+  const W=autoSel.bars*48, H=180, NS='http://www.w3.org/2000/svg';
+  const node=(tag,attrs)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);return n};
+  const svg=node('svg',{width:W,height:H,role:'application','aria-label':'เส้น Automation'});
+  const X=b=>b/beats*W, ratio=v=>def.log?Math.log(v/def.min)/Math.log(def.max/def.min):(v-def.min)/(def.max-def.min);
+  const Y=v=>H-8-ratio(v)*(H-16), show=v=>autoSel.key==='cut'?Math.round(v)+' Hz':autoSel.key==='vol'?Math.round(v*100)+'%':v.toFixed(2);
+  for(let i=0;i<autoSel.bars;i++){svg.append(node('line',{x1:i*48,x2:i*48,y1:0,y2:H,class:'au-grid'}));const t=node('text',{x:i*48+3,y:12,class:'au-num'});t.textContent=i+1;svg.append(t)}
+  const line=node('polyline',{class:'au-line'});
+  const path=list=>list.length?[[0,list[0].v],...list.map(p=>[p.b,p.v]),[beats,list.at(-1).v]].map(([b,v])=>X(b)+','+Y(v)).join(' '):'0,'+Y(def.def)+' '+W+','+Y(def.def);
+  line.setAttribute('points',path(pts));svg.append(line);
+  const dots=pts.map((p,i)=>{const c=node('circle',{cx:X(p.b),cy:Y(p.v),r:11,class:'au-dot'+(i===autoPt?' on':'')});svg.append(c);return c});
+  const at=e=>{const r=svg.getBoundingClientRect(), y=clamp((H-8-(e.clientY-r.top))/(H-16),0,1);
+    return {b:r3(clamp(Math.round((e.clientX-r.left)/W*beats*4)/4,0,beats)),v:r3(def.log?def.min*(def.max/def.min)**y:def.min+y*(def.max-def.min))}};
+  const info=el('div','mr-info',pts[autoPt]?'จังหวะ '+(pts[autoPt].b+1)+' · '+show(pts[autoPt].v):'แตะเส้นเพื่อเพิ่มจุด ลากเพื่อย้าย');
+  let drag=null;
+  svg.onpointerdown=e=>{
+    if(e.button)return;e.preventDefault();svg.setPointerCapture(e.pointerId);commit();
+    const hit=dots.indexOf(e.target), list=autoPts().map(p=>({...p}));
+    if(hit>=0){drag={list,p:list[hit]};autoPt=hit}
+    else{const p=at(e);list.push(p);list.sort((a,b)=>a.b-b.b);drag={list,p};autoPt=list.indexOf(p);autoStore(list);dots.push(svg.appendChild(node('circle',{cx:X(p.b),cy:Y(p.v),r:11,class:'au-dot on'})));line.setAttribute('points',path(list))}
+    drag.dot=hit>=0?dots[hit]:dots.at(-1);info.textContent='จังหวะ '+(drag.p.b+1)+' · '+show(drag.p.v);
+  };
+  svg.onpointermove=e=>{
+    if(!drag)return;
+    const {list,p}=drag, i=list.indexOf(p), n=at(e);
+    p.b=clamp(n.b,list[i-1]?.b??0,list[i+1]?.b??beats);p.v=n.v;
+    drag.dot.setAttribute('cx',X(p.b));drag.dot.setAttribute('cy',Y(p.v));line.setAttribute('points',path(list));info.textContent='จังหวะ '+(p.b+1)+' · '+show(p.v);
+  };
+  svg.onpointerup=svg.onpointercancel=()=>{if(!drag)return;autoStore(drag.list);drag=null;autoDone()};
+  scroll.append(svg);autoBox.append(top,info,scroll);scroll.scrollLeft=left;
+}
+function openAuto(){if(!ed||rec)return;closeRack();mrBox.hidden=true;$('roll').close();autoBox.hidden=false;autoPt=-1;drawAuto()}
+
+// ---------- Channel Rack: Step sequencer + Pattern + Mixer ต่อช่อง ----------
+let rackUndo=[], rackOpenCh=null, rackFrame=0;
+const rackBox=Object.assign(el('div'),{id:'rack',hidden:true});$('Edit').append(rackBox);
+const mixVal=name=>({vol:1,pan:0,tune:0,cut:20000,...song.v.mix?.[name]});
+const setChMix=(name,o)=>{(song.v.mix??={})[name]={...song.v.mix?.[name],...o}};
+const rackSave=()=>{rackUndo.push(JSON.stringify(song));if(rackUndo.length>60)rackUndo.shift()};
+function rackEdit(fn){rackSave();fn();changed();drawRack()}
+function rackBack(){if(!rackUndo.length)return;song=JSON.parse(rackUndo.pop());changed();drawRack()}
+function pats(){if(!song.pats){song.pats=[{name:'Pattern 1'}];song.cur=0}return song.pats}
+function stash(){const p=pats()[song.cur];p.n=song.n;p.len=song.len}
+function unstash(i){const p=song.pats[i];song.cur=i;song.n=p.n||{};song.len=p.len;delete p.n;delete p.len;song.bars=1}
+function patGo(i){rackEdit(()=>{stash();unstash(i)})}
+function patAdd(copy){rackEdit(()=>{stash();const src=song.pats[song.cur];
+  song.pats.push({name:'Pattern '+(song.pats.length+1),n:copy?JSON.parse(JSON.stringify(src.n)):{},len:src.len});unstash(song.pats.length-1)})}
+function patDelete(){if(pats().length<2)return say('ต้องมีอย่างน้อย 1 แพตเทิร์น');rackEdit(()=>{song.pats.splice(song.cur,1);unstash(Math.max(0,song.cur-1))})}
+function patRename(){const name=prompt('ชื่อแพตเทิร์น',pats()[song.cur].name)?.trim();if(name)rackEdit(()=>{song.pats[song.cur].name=name.slice(0,30)})}
+function setLen(bars){rackEdit(()=>{song.len=bars;for(const k in song.n)song.n[k]=song.n[k].filter(q=>q.s<bars*16);song.bars=bars})}
+const rackNames=()=>[...new Set([...Object.keys(DRUM),...Object.keys(song.n).filter(k=>(BANK[k]||song.v.smp?.[k])&&song.n[k].length),...(song.v.chans||[])])];
+const stepOn=(name,i)=>(song.n[name]||[]).filter(q=>Math.floor(q.s+1e-6)===i);
+const newNote=(name,i)=>({s:i,l:1,m:DRUM[name]?0:pitch(name)});
+function stepToggle(name,i){rackEdit(()=>{const on=stepOn(name,i);
+  if(on.length)song.n[name]=song.n[name].filter(q=>!on.includes(q));
+  else{(song.n[name]??=[]).push(newNote(name,i));if(!loopSrc)preview(name,pitch(name))}})}
+function fillEvery(name,k){rackEdit(()=>{song.n[name]=Array.from({length:Math.ceil(song.bars*16/k)},(_,j)=>newNote(name,j*k))})}
+function rotate(name,d){rackEdit(()=>{const t=song.bars*16;for(const q of song.n[name]||[])q.s=r3((q.s+d+t)%t)})}
+function slider(label,min,max,step,value,fn){
+  const w=el('label','',label), s=el('input');s.type='range';s.min=min;s.max=max;s.step=step;s.value=value;s.setAttribute('aria-label',label);
+  let first=true;s.oninput=()=>{if(first){rackSave();first=false}fn(+s.value)};s.onchange=()=>{first=true;changed()};w.append(s);return w;
+}
+function drawRack(){
+  if(rackBox.hidden)return;
+  fit();const pos=[rackBox.querySelector('.rk-body')?.scrollLeft||0,rackBox.querySelector('.rk-body')?.scrollTop||0];rackBox.textContent='';
+  const steps=song.bars*16, list=pats(), top=el('div','rk-top');
+  const patSel=picker('แพตเทิร์น',list.map((p,i)=>[p.name,i]),song.cur,v=>patGo(+v));
+  const undo=btn('↶','ย้อนกลับ Channel Rack',rackBack);undo.disabled=!rackUndo.length;
+  top.append(el('strong','','Channel Rack'),patSel,btn('＋','แพตเทิร์นใหม่',()=>patAdd()),btn('⧉','คัดลอกแพตเทิร์น',()=>patAdd(true)),btn('✎','เปลี่ยนชื่อแพตเทิร์น',patRename),btn('🗑','ลบแพตเทิร์น',patDelete),undo,
+    picker('ความยาว',[1,2,4,8].map(n=>[n*16+' สเต็ป',n]).concat([1,2,4,8].includes(song.bars)?[]:[[steps+' สเต็ป',song.bars]]),song.bars,v=>setLen(+v)),
+    slider('Swing',0,1,.05,song.v.swing||0,v=>song.v.swing=v),
+    loopBtn(),btn('ใส่ลง Track',null,()=>beatInsert(1)),kitPick(),
+    picker('เพิ่มช่องเครื่องดนตรี',[['＋ เครื่องดนตรี',''],...Object.keys(BANK).filter(k=>!rackNames().includes(k)).map(k=>[k,k])],'',k=>{if(k)rackEdit(()=>(song.v.chans??=[]).push(k))}),
+    libPick(null,'＋ แซมเปิลจากคลัง'),btn('＋ ไฟล์ของฉัน',null,()=>pickSmpFile(null)),
+    btn('✕','ปิด Channel Rack',closeRack));
+  const body=el('div','rk-body');
+  for(const name of rackNames()){
+    const m=mixVal(name), row=el('div','rk-row'), head=el('div','rk-head');
+    const flag=(text,key,label)=>{const b=btn(text,label+' '+name,()=>rackEdit(()=>setChMix(name,{[key]:!m[key]})));b.setAttribute('aria-pressed',!!m[key]);return b};
+    const nm=btn(name,'ฟังเสียง '+name,()=>preview(name,pitch(name)));nm.className='rk-name';
+    const more=btn('⚙','ตั้งค่าช่อง '+name,()=>{rackOpenCh=rackOpenCh===name?null:name;drawRack()});more.setAttribute('aria-pressed',rackOpenCh===name);
+    head.append(flag('M','mute','ปิดเสียง'),flag('S','solo','ฟังเดี่ยว'),nm,more);row.append(head);
+    for(let i=0;i<steps;i++){
+      const on=stepOn(name,i).length, b=btn('',name+' สเต็ป '+(i+1),()=>stepToggle(name,i));
+      b.className='rk-step'+(i%8>=4?' alt':'')+(i&&i%16===0?' bar':'');b.dataset.i=i;b.setAttribute('aria-pressed',!!on);row.append(b);
+    }
+    body.append(row);
+    if(rackOpenCh!==name)continue;
+    const set=el('div','rk-set');
+    set.append(slider('Volume',0,1.5,.05,m.vol,v=>setChMix(name,{vol:v})),slider('Pan',-1,1,.1,m.pan,v=>setChMix(name,{pan:v})),
+      slider('Pitch',-12,12,1,m.tune,v=>setChMix(name,{tune:v})),slider('Filter',200,20000,100,m.cut,v=>setChMix(name,{cut:v})),
+      ...[2,4,8].map(k=>btn('เติมทุก '+k,null,()=>fillEvery(name,k))),btn('◀ เลื่อน',null,()=>rotate(name,-1)),btn('เลื่อน ▶',null,()=>rotate(name,1)),
+      btn('ล้างช่อง',null,()=>rackEdit(()=>{delete song.n[name]})),
+      btn('Piano Roll',null,()=>{closeRack();padView='roll';drawRoll(DRUM[name]?'กลอง':name)}));
+    if(BANK[name])set.append(soundPick(name));
+    else{
+      set.append(libPick(name,'เสียง: '+(smpOf(name)?.label||'สังเคราะห์')),btn('ไฟล์ของฉัน',null,()=>pickSmpFile(name)));
+      if(smpOf(name))set.append(btn(DRUM[name]?'กลับเสียงเดิม':'ลบช่อง',null,()=>rackEdit(()=>{delete song.v.smp[name];if(!DRUM[name]){delete song.n[name];song.v.chans=(song.v.chans||[]).filter(k=>k!==name);rackOpenCh=null}})));
+    }
+    body.append(set);
+    // Graph editor: ลากขึ้นลงเพื่อปรับ velocity ทีละสเต็ป
+    const graph=el('div','rk-row rk-graph'), pad=el('div','rk-head','Velocity');graph.append(pad);
+    for(let i=0;i<steps;i++){
+      const notes=stepOn(name,i), c=el('div','rk-vel'+(i&&i%16===0?' bar':'')), fill=el('i');
+      fill.style.height=notes.length?vel(notes[0])/127*100+'%':'0';c.append(fill);graph.append(c);
+      if(!notes.length)continue;
+      const set1=e=>{const q=c.getBoundingClientRect(), v=clamp(Math.round((q.bottom-e.clientY)/q.height*127),1,127);for(const n of notes)n.v=v;fill.style.height=v/127*100+'%'};
+      c.onpointerdown=e=>{e.preventDefault();rackSave();c.setPointerCapture(e.pointerId);set1(e);c.onpointermove=set1;c.onpointerup=c.onpointercancel=()=>{c.onpointermove=null;changed()}};
+    }
+    body.append(graph);
+  }
+  rackBox.append(top,body);body.scrollLeft=pos[0];body.scrollTop=pos[1];rackTick();
+}
+// ไฮไลต์สเต็ปที่กำลังเล่น
+function rackTick(){
+  cancelAnimationFrame(rackFrame);if(rackBox.hidden)return;
+  const i=loopSrc?Math.floor((ac.currentTime-loopT0)%loopLen/loopLen*song.bars*16):-1;
+  if(rackBox.dataset.at!==String(i)){rackBox.querySelectorAll('.rk-step.now').forEach(b=>b.classList.remove('now'));rackBox.querySelectorAll('.rk-step[data-i="'+i+'"]').forEach(b=>b.classList.add('now'));rackBox.dataset.at=i}
+  rackFrame=requestAnimationFrame(rackTick);
+}
+function openRack(){
+  if(!ed||rec)return;
+  mrBox.hidden=true;autoBox.hidden=true;
+  if(songId!==ed.id){load();rackUndo=[]}
+  closeTrackRoll();$('roll').close();rackBox.hidden=false;delete rackBox.dataset.at;drawRack();
+}
+function closeRack(){if(rackBox.hidden)return;rackBox.hidden=true;cancelAnimationFrame(rackFrame);beatStop()}
+addEventListener('keydown',e=>{if(ed&&e.code==='F6'&&!typing(e)){e.preventDefault();rackBox.hidden?openRack():closeRack()}});
+
+// ---------- เครื่องมือ Piano Roll: คอร์ด / Arpeggio / Strum / Chop / Reverse ----------
+const CHORDS={'Major':[4,7],'Minor':[3,7],'7':[4,7,10],'Maj7':[4,7,11],'Min7':[3,7,10],'Sus2':[2,7],'Sus4':[5,7],'Dim':[3,6],'Aug':[4,8]};
+const chordStamp=kind=>edit(()=>{for(const {ch,q} of targets())for(const d of CHORDS[kind]){const m=q.m+d;
+  if(m<=108&&!song.n[ch].some(n=>n.m===m&&Math.abs(n.s-q.s)<.01))song.n[ch].push({...q,m})}});
+const byStart=()=>{const g=new Map();for(const x of targets()){const k=x.ch+':'+r3(x.q.s);(g.get(k)||g.set(k,[]).get(k)).push(x)}return [...g.values()].map(l=>l.sort((a,b)=>a.q.m-b.q.m))};
+const arpeggiate=()=>edit(()=>{for(const group of byStart()){
+  if(group.length<2)continue;
+  const ch=group[0].ch, s=group[0].q.s, len=Math.max(...group.map(x=>x.q.l)), step=Math.min(prGrid,len);
+  song.n[ch]=song.n[ch].filter(n=>!group.some(x=>x.q===n));
+  for(let k=0;k*step<len-1e-6;k++){const q=group[k%group.length].q, n={...q,s:r3(s+k*step),l:r3(Math.min(step,len-k*step))};song.n[ch].push(n);sel.add(n)}
+}});
+const strum=()=>edit(()=>{for(const group of byStart())group.forEach(({q},k)=>{const d=Math.min(k*.15,q.l*.5);q.s=r3(q.s+d);q.l=r3(q.l-d)})});
+const chop=()=>edit(()=>{for(const {ch,q} of targets()){
+  const parts=Math.max(2,Math.round(q.l/prGrid)), l=r3(q.l/parts), s=q.s;q.l=l;
+  for(let k=1;k<parts;k++){const n={...q,s:r3(s+k*l)};song.n[ch].push(n);if(sel.has(q))sel.add(n)}
+}});
+const reverseNotes=()=>edit(()=>{const t=targets();if(!t.length)return;const a=Math.min(...t.map(x=>x.q.s)), b=Math.max(...t.map(x=>x.q.s+x.q.l));for(const {q} of t)q.s=r3(a+b-q.s-q.l)});
+
+function beatClose(){closeRack();beatStop();$('roll').close();$('beat').hidden=true;$('beatBtn').setAttribute('aria-pressed',false)}
 $('beatBtn').onclick=()=>{if(!$('beat').hidden)return beatClose();beatPanel();$('beat').hidden=false;$('beatBtn').setAttribute('aria-pressed',true)};
 $('Edit').append(Object.assign(el('dialog'),{id:'roll'}));
 pinchOn($('roll'),(fx,fy,cx,cy)=>rollZoom(fx,fy,cx,cy,true));
