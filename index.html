@@ -4069,8 +4069,31 @@ async function toggleRec(){
   let state;
   try{state=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}
   arming=false;
-  if(state==='granted'||(micOk&&state!=='denied'))return armOn();
+  if(micOk&&state!=='denied')return armOn();
+  if(state==='granted')return prepMic();
   askMic();
+}
+// ขอไมค์ให้เสร็จก่อนอัด: ถ้าเบราว์เซอร์เด้งหน้าอนุญาต ให้แตะอีกครั้งเพื่อดึงคีย์ลัดกลับมา
+let micReady=false;
+async function prepMic(){
+  if(!ed||arming)return;
+  const me=ed, asked=performance.now();
+  arming=true;
+  try{
+    setSession('play-and-record');
+    const stream=await navigator.mediaDevices.getUserMedia(micOptions());
+    stream.getTracks().forEach(t=>t.stop());
+    micOk=true;
+  }catch(e){
+    micOk=false;if(ed===me){say(micError(e));askMic(micError(e))}return;
+  }finally{arming=false;setSession('auto')}
+  if(ed!==me)return;
+  // ตอบกลับเร็ว = ไม่มีหน้าอนุญาตเด้ง เริ่มได้เลย
+  if(performance.now()-asked<700){grabKeys();return armOn()}
+  micReady=true;
+  $('askText').textContent='อนุญาตไมค์แล้ว แตะ “พร้อมอัด” เพื่อให้คีย์ลัดใช้ได้';
+  $('askYes').textContent='พร้อมอัด';
+  if(!$('micAsk').open)$('micAsk').showModal();
 }
 // เล่นอยู่แล้ว = Punch in ทันที, ยังไม่เล่น = รอกดเล่น
 function armOn(){
@@ -4080,12 +4103,13 @@ function armOn(){
   say('พร้อมอัด: กด ▶ หรือ Space เพื่อเริ่มอัด');
 }
 function askMic(message){
+  micReady=false;
   $('askText').textContent=message||'ต้องอนุญาตใช้ไมโครโฟนก่อนอัดเสียง';
   $('askYes').textContent=message?'ลองอีกครั้ง':'อนุญาต';
   if(!$('micAsk').open)$('micAsk').showModal();
 }
 $('askNo').onclick=()=>$('micAsk').close();
-$('askYes').onclick=()=>{$('micAsk').close();grabKeys();armOn()};
+$('askYes').onclick=()=>{$('micAsk').close();grabKeys();if(micReady){micReady=false;armOn()}else prepMic()};
 // ดึงโฟกัสกลับมาที่หน้าเพลง เพื่อให้คีย์ลัดใช้ได้หลังกดอัด หรือหลังกล่องขออนุญาตไมค์ของเบราว์เซอร์
 // iPad: ให้ช่องกรอกที่มองไม่เห็นรับคีย์จากคีย์บอร์ดจริง (inputmode=none จึงไม่เปิดแป้นบนจอ)
 const isPad=/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
@@ -4324,14 +4348,12 @@ function finishRec(){
   const lives=s.tracks.map(r=>r.live);
   for(const el of lives){if(s.waiting)el.remove();else el.querySelector('.nm').textContent='กำลังบันทึก…'}
   for(const r of s.tracks)r.tap.disconnect();
-  // ตัดไมค์ทันทีที่กดหยุด (แบบ FL Studio): ส่งเสียงที่ค้างในบัฟเฟอร์ออกมา แล้วปิดไมค์เลยโดยไม่รอดีเลย์
-  const end=ac.currentTime, waiting=s.waiting;
-  const flushed=[...s.inputs.values()].map(x=>new Promise(ok=>{x.ondone=ok;x.node.port.postMessage('stop');setTimeout(ok,500)}));
-  s.inputs.forEach(x=>x.stream.getTracks().forEach(t=>t.stop()));
-  setSession('auto');
+  // เสียงที่ร้องก่อนกดหยุดยังเดินทางมาไม่ถึง รอให้ครบตามดีเลย์ก่อนปิดไมค์
+  const end=ac.currentTime+Math.max(0,s.lat), waiting=s.waiting;
   saving=saving.then(async()=>{
-    await Promise.all(flushed);
-    s.inputs.forEach(closeInput);
+    if(!waiting)await new Promise(ok=>setTimeout(ok,Math.max(0,s.lat)*1000+60));
+    await Promise.all([...s.inputs.values()].map(x=>new Promise(ok=>{x.ondone=ok;x.node.port.postMessage('stop');setTimeout(ok,500)})));
+    s.inputs.forEach(closeInput);if(!rec)setSession('auto');
     if(waiting){if(ed===s.me)say('ยกเลิกการอัดแล้ว');return}
     await storeTakes(s,end);
   }).catch(()=>{if(ed===s.me)say('บันทึกเสียงที่อัดไม่สำเร็จ')}).finally(()=>lives.forEach(el=>el.remove()));
