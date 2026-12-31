@@ -286,6 +286,13 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #work{flex:1;display:flex;min-height:0}#work #scroll{min-width:0}
 #beat{width:min(300px,80vw);flex:none;overflow:auto;background:var(--panel);border-right:2px solid var(--blue)}
 #beat[hidden]{display:none}
+#projPanel{width:min(260px,70vw);flex:none;overflow:auto;background:var(--panel);border-right:2px solid var(--blue);padding:6px}
+#projPanel[hidden]{display:none}
+#projPanel button{display:block;width:100%;margin-bottom:5px;padding:9px 8px;text-align:left;font:inherit;font-size:.85rem;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere}
+#projPanel button[aria-current=true]{background:var(--blue);color:#1c1f21}
+#projPanel button{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tmenu button.danger:hover,.tmenu button.danger:active,.tmenu button.danger:focus-visible{background:#d92d20;color:#fff}
+#projPanel strong{display:block;margin:10px 2px 6px;font-size:.8rem}
 #beat .rk-openbtn{display:block;width:calc(100% - 12px);margin:6px;background:var(--blue);color:#1c1f21;font-weight:700}
 #rack{position:fixed;left:0;right:0;bottom:0;height:60vh;z-index:6;display:flex;flex-direction:column;background:var(--bg);border-top:2px solid var(--blue);padding-bottom:env(safe-area-inset-bottom,0px)}
 #rack[hidden]{display:none}
@@ -618,11 +625,11 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
     <div class="grp"><button id="metro" aria-pressed="false" title="Metronome">เมโทร</button><button id="qWait" aria-pressed="false" title="รอเสียงเข้า (Ctrl+I)">รอเสียง</button><button id="qCount" aria-pressed="false" title="นับก่อนอัด (Ctrl+P)">นับ 3·2·1</button><button id="qLoop" aria-pressed="false" title="อัดวนลูป (Ctrl+L)">ลูป</button></div>
     <div class="grp"><label class="tempo"><input id="bpm" type="number" min="20" max="300" inputmode="numeric"><small>BPM</small></label><div class="lcd"><span id="time">0:00.00</span><span id="pos">1.1</span></div></div>
     <div class="grp"><span id="outbox"><canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas><span id="vu" role="meter" aria-label="ระดับเสียงรวม" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span class="vubar"><i></i></span><output>-∞ dB</output></span></span></div>
-    <div class="grp"><button id="beatBtn" aria-pressed="false" aria-controls="beat">เครื่องดนตรี</button><button id="mix" aria-pressed="false">🎚 Mix/Master</button><button id="magnet" aria-pressed="true" aria-label="Snap" title="Snap เข้ากริด: เปิดอยู่"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="#fff" stroke-width="5" style="vertical-align:middle"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M3 7.5h6M15 7.5h6" stroke="#181a1e" stroke-width="1.5"/></svg></button><button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></div>
+    <div class="grp"><button id="beatBtn" aria-pressed="false" aria-controls="beat">เครื่องดนตรี</button><button id="projBtn" aria-pressed="false" aria-controls="projPanel">PROJECT</button><button id="mix" aria-pressed="false">🎚 Mix/Master</button><button id="magnet" aria-pressed="true" aria-label="Snap" title="Snap เข้ากริด: เปิดอยู่"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="#fff" stroke-width="5" style="vertical-align:middle"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M3 7.5h6M15 7.5h6" stroke="#181a1e" stroke-width="1.5"/></svg></button><button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></div>
     <div class="grp"><label>Key<button id="keyBtn" aria-haspopup="dialog">C Major</button><select id="key" hidden></select></label><button id="genreBtn" aria-haspopup="dialog">แนวเพลง: —</button></div>
   </div>
   <p class="msg" id="edmsg" role="status" style="padding:0 8px;min-height:0"></p>
-  <div id="work"><aside id="beat" aria-label="เครื่องดนตรีและทำบีท" hidden></aside><div id="scroll"><div id="grid"></div></div></div>
+  <div id="work"><aside id="beat" aria-label="เครื่องดนตรีและทำบีท" hidden></aside><aside id="projPanel" aria-label="PROJECT" hidden></aside><div id="scroll"><div id="grid"></div></div></div>
   <div id="mixer" hidden>
     <div class="mixhead">Mixer<span style="display:flex;gap:6px"><button id="mstQuick">Master</button><button id="presetBtn" aria-pressed="false">Preset</button><button id="mixClose" aria-label="ปิด Mixer">✕</button></span></div>
     <div id="tray" hidden></div>
@@ -738,7 +745,7 @@ function render(){
   const p=curDoc();if(!p)return;
   $('Edit').hidden=false;showEditor(p);
   if(document.activeElement!==$('pname'))$('pname').value=p.name;
-  showDirty();
+  showDirty();drawProj();
 }
 function openProject(id){current=id;try{localStorage.setItem('zx:current',id)}catch(e){}render()}
 function btn(text,label,fn){const b=document.createElement('button');b.textContent=text;if(label)b.setAttribute('aria-label',label);b.onclick=fn;return b}
@@ -5278,7 +5285,7 @@ async function projectBlob(me,name){
   return new Blob([JSON.stringify(data)],{type:'application/octet-stream'});
 }
 // คืนค่า true เมื่อเขียนไฟล์แล้ว, false เมื่อยกเลิกหรือผิดพลาด
-async function saveNow(as){
+async function saveFile(as){
   if(!ed||rec)return false;
   const me=ed, p=curDoc();let name=projName(), handle=as===true?null:p.handle;
   try{
@@ -5295,22 +5302,25 @@ async function saveNow(as){
     else saveBlob(blob,safeFile(name));
     Object.assign(p,{name,handle,saved:true,dirty:false});await persist(p);
     if(ed===me){$('pname').value=name;showDirty();say(handle?'บันทึกแล้ว: '+safeFile(name):'ดาวน์โหลดไฟล์ '+safeFile(name)+' แล้ว')}
-    keepVersion(me).catch(()=>{});if(driveOk())cloudUpload();return true;
+    keepVersion(me).catch(()=>{});return true;
   }catch(e){if(e.name!=='AbortError')say(saveError(e));return false}
 }
-$('savebtn').onclick=()=>saveNow();
-const saveAs=()=>saveNow(true);
+const saveAs=()=>saveFile(true);
+// ปุ่มบันทึก: เซฟลง Google Drive
+const saveNow=()=>saveDrive();
+$('savebtn').onclick=saveNow;
 // แบบ FL: ชื่อ → ชื่อ_2 → ชื่อ_3
 function saveNewVersion(){
   if(!ed||rec)return;
   const m=projName().match(/^(.*?)(?:_(\d+))?$/);
   $('pname').value=m[1].slice(0,55)+'_'+(+(m[2]||1)+1);
-  return saveNow(true);
+  return saveNow();
 }
 // ถามก่อนออกจากโปรเจกต์ที่ยังไม่บันทึก (งานยังอยู่ในรายการล่าสุดเสมอ)
 async function leaveOk(){
   if(rec)return false;
-  if(curDoc()?.dirty&&confirm('บันทึก “'+projName()+'” ลงไฟล์ก่อนไหม'))return saveNow();
+  if(curDoc()?.dirty&&confirm('บันทึก “'+projName()+'” ลง Drive ก่อนไหม'))
+    return await saveNow()||confirm('ยังบันทึกไม่สำเร็จ ไปต่อเลยไหม (งานยังเก็บไว้ในเครื่อง)');
   return true;
 }
 function switchTo(id){
@@ -6853,45 +6863,122 @@ async function gFetch(url,opt={}){
   if(r.status===401){gToken='';acctUi('')}
   const e=new Error((await r.json().catch(()=>null))?.error?.message||'Drive ตอบกลับ '+r.status);e.status=r.status;throw e;
 }
+const FOLDER='PROJECT ZXYNTDAWUNIT SAVE ALL';
+let folderId='', signWait=[];
+const signDone=ok=>{signWait.splice(0).forEach(f=>f(ok));drawProj()};
+function ensureSignIn(){
+  if(driveOk())return Promise.resolve(true);
+  return new Promise(ok=>{signWait.push(ok);signIn()});
+}
+async function driveFolder(){
+  if(folderId)return folderId;
+  const q=encodeURIComponent("name='"+FOLDER+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const d=await (await gFetch(API+'/files?q='+q+'&fields=files(id)')).json();
+  folderId=d.files[0]?.id||(await (await gFetch(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
+  return folderId;
+}
 function signIn(){
-  if(!GOOGLE_CLIENT_ID)return acct('ยังไม่ได้ใส่ GOOGLE_CLIENT_ID ในไฟล์ index.html');
-  if(!window.google?.accounts)return acct('โหลดระบบของ Google ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่');
+  if(!GOOGLE_CLIENT_ID)return signDone(false),acct('ยังไม่ได้ใส่ GOOGLE_CLIENT_ID ในไฟล์ index.html');
+  if(!window.google?.accounts)return signDone(false),acct('โหลดระบบของ Google ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่');
   gClient??=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file',
     callback:async t=>{
-      if(t.error)return acct('เข้าสู่ระบบไม่สำเร็จ');
+      if(t.error)return signDone(false),acct('เข้าสู่ระบบไม่สำเร็จ');
       gToken=t.access_token;gExpire=Date.now()+(t.expires_in-60)*1000;
-      try{const d=await (await gFetch(API+'/about?fields=user(emailAddress)')).json();acctUi(d.user.emailAddress);acct('เข้าสู่ระบบแล้ว')}
-      catch(e){acct('เชื่อมต่อ Drive ไม่สำเร็จ: '+e.message)}
+      try{const d=await (await gFetch(API+'/about?fields=user(emailAddress)')).json();acctUi(d.user.emailAddress);acct('เข้าสู่ระบบแล้ว');signDone(true)}
+      catch(e){acct('เชื่อมต่อ Drive ไม่สำเร็จ: '+e.message);signDone(false)}
     },
-    error_callback:()=>acct('หน้าต่างเข้าสู่ระบบถูกปิดหรือถูกบล็อก')});
+    error_callback:()=>{acct('หน้าต่างเข้าสู่ระบบถูกปิดหรือถูกบล็อก');signDone(false)}});
   gClient.requestAccessToken();
 }
 $('signIn').onclick=signIn;
-$('signOutBtn').onclick=()=>{window.google?.accounts.oauth2.revoke(gToken);gToken='';acctUi('');acct('ออกจากระบบแล้ว')};
-async function cloudUpload(){
-  if(!ed||rec||cloudBusy)return;
+$('signOutBtn').onclick=()=>{window.google?.accounts.oauth2.revoke(gToken);gToken='';folderId='';acctUi('');drawProj();acct('ออกจากระบบแล้ว')};
+async function saveDrive(){
+  if(!ed||rec||cloudBusy)return false;
+  if(!await ensureSignIn()){say('ยังไม่ได้เซฟลง Drive (ใช้ ไฟล์ → บันทึกเป็น เพื่อเซฟลงเครื่อง)');return false}
+  if(!ed||rec||cloudBusy)return false;
   cloudBusy=true;
   try{
-    const me=ed, p=curDoc(), name=projName();
-    acct('กำลังอัปโหลดลง Drive…');
+    const me=ed, p=curDoc();let name=projName();
+    if(name==='Untitled'){name=prompt('ชื่อโปรเจกต์',name)?.trim().slice(0,60);if(!name)return false;$('pname').value=p.name=name}
+    acct('กำลังเซฟลง Drive…');
     await save(me);const blob=await projectBlob(me,name);
-    if(blob.size>CLOUD_MAX)return acct('โปรเจกต์ใหญ่เกิน 500 MB ให้บันทึกเป็นไฟล์แทน');
-    const meta={name:safeFile(name),appProperties:{zx:'1'}};
-    // ชื่อเดิมเขียนทับไฟล์เดิม ชื่อใหม่ (เวอร์ชันใหม่) สร้างไฟล์ใหม่
-    const start=id=>gFetch(UP+(id?'/'+id:'')+'?uploadType=resumable',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta)});
-    const old=p.gname===name?p.gid:null;
-    const r=await start(old).catch(e=>{if(old&&e.status===404)return start(null);throw e});
+    if(blob.size>CLOUD_MAX){acct('โปรเจกต์ใหญ่เกิน 500 MB ให้บันทึกเป็นไฟล์แทน');return false}
+    const folder=await driveFolder();
+    // ชื่อเดิมเขียนทับไฟล์เดิม ชื่อใหม่สร้างไฟล์ใหม่
+    let old=null;
+    if(p.gid&&p.gname===name){
+      try{old=await (await gFetch(API+'/files/'+p.gid+'?fields=id,parents,trashed')).json()}catch(e){if(e.status!==404)throw e}
+      if(old?.trashed)old=null;
+    }
+    const meta={name:safeFile(name),appProperties:{zx:'1'}};let q='?uploadType=resumable';
+    if(!old)meta.parents=[folder];
+    else if(!old.parents?.includes(folder))q+='&addParents='+folder+'&removeParents='+(old.parents||[]).join(',');
+    const r=await gFetch(UP+(old?'/'+old.id:'')+q,{method:old?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta)});
     const file=await (await gFetch(r.headers.get('Location'),{method:'PUT',body:blob})).json();
-    p.gid=file.id;p.gname=name;await persist(p);
-    acct('เก็บ “'+name+'” ลง Drive แล้ว');
-  }catch(e){acct('อัปโหลดไม่สำเร็จ: '+e.message)}
+    Object.assign(p,{name,gid:file.id,gname:name,saved:true,dirty:false});await persist(p);
+    keepVersion(me).catch(()=>{});showDirty();drawProj();
+    acct('เซฟ “'+name+'” ลง Drive แล้ว');return true;
+  }catch(e){folderId='';acct('เซฟลง Drive ไม่สำเร็จ: '+e.message);return false}
   finally{cloudBusy=false}
 }
+// ---------- แผง PROJECT ----------
+async function driveFiles(){
+  const q=encodeURIComponent("appProperties has { key='zx' and value='1' } and trashed=false");
+  let list=[], page='';
+  do{const d=await (await gFetch(API+'/files?q='+q+'&orderBy=modifiedTime desc&pageSize=100&fields=nextPageToken,files(id,name,modifiedTime)'+(page?'&pageToken='+page:''))).json();list.push(...d.files);page=d.nextPageToken}while(page);
+  return list;
+}
+// กดค้างหรือคลิกขวาที่ชื่อโปรเจกต์ แล้วขึ้นเมนูลบ
+function projRow(open,name,remove){
+  let timer, x0, y0, held=false;
+  const tap=open.onclick, cancel=()=>clearTimeout(timer);
+  const menu=(x,y)=>{
+    held=true;showMenu(x,y,[['ลบ',remove]]);
+    document.querySelector('.tmenu button').className='danger';
+  };
+  open.onpointerdown=e=>{cancel();held=false;if(e.button)return;x0=e.clientX;y0=e.clientY;timer=setTimeout(()=>menu(x0,y0),500)};
+  open.onpointermove=e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>8)cancel()};
+  open.onpointerup=open.onpointercancel=open.onpointerleave=cancel;
+  open.oncontextmenu=e=>{e.preventDefault();cancel();const r=open.getBoundingClientRect();menu(e.clientX||r.right,e.clientY||r.top)};
+  open.onclick=e=>{if(held){held=false;return}tap(e)};
+  return open;
+}
+// ลบสำเนาในเครื่อง พร้อมเสียงและข้อมูลสำรอง (ไฟล์ใน Drive ไม่ถูกลบ)
+async function removeLocal(p){
+  if(rec)return say('หยุดอัดก่อน');
+  if(!confirm('ลบ “'+p.name+'” ออกจากเครื่องนี้ใช่ไหม เสียงและข้อมูลสำรองจะถูกลบด้วย กู้คืนไม่ได้'+(p.dirty?' และมีการแก้ไขที่ยังไม่ได้บันทึก':'')))return;
+  try{
+    if(p.id===current)switchTo(blankProject());
+    await col().doc(p.id).delete();
+    for(const k of await audioDb('getAllKeys'))if(k.startsWith(akey(p.id,'')))await audioDb('delete',k);
+    try{localStorage.removeItem(rollKey(p.id))}catch(e){}
+    say('ลบ “'+p.name+'” แล้ว');
+  }catch(e){say('ลบไม่สำเร็จ: '+e.message)}
+  drawProj();
+}
+let projDraw=0;
+async function drawProj(){
+  const box=$('projPanel');if(box.hidden)return;
+  const run=++projDraw, title=t=>Object.assign(document.createElement('strong'),{textContent:t});
+  box.replaceChildren(btn('+ NEW project',null,newProject),btn('เปิดไฟล์จากเครื่อง',null,openPicker),title('ในเครื่องนี้'));
+  for(const p of cache.filter(p=>p.id===current||p.saved||p.dirty).sort((a,b)=>(b.opened||0)-(a.opened||0))){
+    const b=btn((p.dirty?'* ':'')+p.name,null,async()=>{if(p.id===current||!await leaveOk())return;p.opened=Date.now();persist(p);switchTo(p.id)});
+    b.setAttribute('aria-current',p.id===current);box.append(projRow(b,p.name,()=>removeLocal(p)));
+  }
+  box.append(title('ใน Google Drive'));
+  if(!driveOk())return box.append(btn('เข้าสู่ระบบเพื่อดูโปรเจกต์',null,ensureSignIn));
+  const note=title('กำลังโหลด…');box.append(note);
+  try{
+    const list=await driveFiles();if(run!==projDraw)return;
+    note.remove();
+    if(!list.length)box.append(title('ยังไม่มีโปรเจกต์'));
+    for(const m of list){const n=m.name.replace(PROJ_EXT,'');box.append(projRow(btn(n,null,()=>cloudFetch(m)),n,async()=>{await cloudRemove(m);drawProj()}))}
+  }catch(e){note.textContent='โหลดไม่สำเร็จ: '+e.message}
+}
+$('projBtn').onclick=()=>{const box=$('projPanel');box.hidden=!box.hidden;$('projBtn').setAttribute('aria-pressed',!box.hidden);drawProj()};
 async function cloudList(title,pick){
   try{
-    const q=encodeURIComponent("appProperties has { key='zx' and value='1' } and trashed=false");
-    let list=[], page='';
-    do{const d=await (await gFetch(API+'/files?q='+q+'&orderBy=modifiedTime desc&pageSize=100&fields=nextPageToken,files(id,name,modifiedTime)'+(page?'&pageToken='+page:''))).json();list.push(...d.files);page=d.nextPageToken}while(page);
+    const list=await driveFiles();
     if(!list.length)return acct('ยังไม่มีโปรเจกต์ใน Drive');
     $('settings').close();
     openSheet(title,'',list.map(m=>({label:m.name.replace(PROJ_EXT,'')+' · '+new Date(m.modifiedTime).toLocaleString('th-TH'),fn:()=>pick(m)})));
@@ -6910,7 +6997,7 @@ async function cloudRemove(m){
   if(!confirm('ย้าย “'+m.name+'” ไปถังขยะของ Drive ใช่ไหม'))return;
   try{await gFetch(API+'/files/'+m.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'});say('ย้ายไปถังขยะแล้ว')}catch(e){say('ลบไม่สำเร็จ: '+e.message)}
 }
-$('cloudUp').onclick=cloudUpload;
+$('cloudUp').onclick=saveDrive;
 $('cloudOpen').onclick=()=>cloudList('เปิดจาก Drive',cloudFetch);
 $('cloudDel').onclick=()=>cloudList('ย้ายไปถังขยะ',cloudRemove);
 
