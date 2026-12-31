@@ -385,6 +385,13 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #roll .drum .pr-row>button:first-child{overflow:hidden}
 #roll .pr-row,#roll .top button{touch-action:manipulation}
 /* ---------- หน้าตาแบบ DAW ระดับโปร (เปลี่ยนเฉพาะรูปลักษณ์) ---------- */
+:root[data-theme=studio]{--bg:#343d43;--panel:#454f56;--line:#5f6b73;--blue:#ff9d42;--sky:#ffbd78;--deep:#262d32;--hi:#56626a;--dim:#b4c0c7;--text:#eef2f4;--alt:#6a5056}
+#rack .rk-step.alt{background:var(--alt,var(--line))}
+#rack .rk-step.alt[aria-pressed=true]{background:var(--sky)}
+#themeTune{display:grid;gap:8px;margin:8px 0}
+#settings #themeTune label{display:grid;grid-template-columns:96px 1fr 44px;gap:8px;align-items:center}
+#themeTune input{width:100%;padding:0}
+#themeTune input[type=color]{height:32px;grid-column:2/4}
 :root[data-theme=orange]{--bg:#1a1b1e;--panel:#25272b;--line:#383b41;--deep:#121315;--hi:#32353a;--dim:#9aa0a8;--text:#e6e8eb}
 #Edit{font-size:13px;line-height:1.35;background:var(--bg)}
 #Edit button,#Edit select,#Edit .bar input,#pname{border-radius:4px;border:1px solid #0009;background:linear-gradient(var(--hi,#4b555b),var(--panel));box-shadow:inset 0 1px #ffffff12}
@@ -701,6 +708,8 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
   <div id="tabTheme" hidden>
     <small>ธีมสี</small>
     <div id="themeList"></div>
+    <small>ปรับสีธีม (ใช้ทับธีมที่เลือก)</small>
+    <div id="themeTune"></div>
     <small>ธีมอนิเมชันปีใหม่</small>
     <div id="themeList2"></div>
     <label class="check"><input id="anim" type="checkbox">แสดงอนิเมชัน</label>
@@ -5105,9 +5114,9 @@ $('recMs').oninput=()=>{prefs.recMs=+$('recMs').value;$('recMsOut').textContent=
 for(const k of ['agc','noise','echo'])$(k).onchange=()=>{prefs[k]=$(k).checked;savePrefs();if(test){stopTest();toggleTest()}};
 
 // ---------- ธีมสี และอนิเมชันปีใหม่ 2027 (เก็บแยกในแต่ละเครื่อง) ----------
-const THEMES=[['orange','ส้ม (เดิม)','#ff9f33'],['blue','น้ำเงิน','#3fa9ff'],['red','แดง','#ff5d6c'],['green','เขียว','#3fd68c'],['purple','ม่วง','#a97bff'],['pink','ชมพู','#ff72bd'],['black','ดำ','#0d0f10']];
+const THEMES=[['studio','Studio (สไตล์ FL)','#ff9d42'],['orange','ส้ม (เดิม)','#ff9f33'],['blue','น้ำเงิน','#3fa9ff'],['red','แดง','#ff5d6c'],['green','เขียว','#3fd68c'],['purple','ม่วง','#a97bff'],['pink','ชมพู','#ff72bd'],['black','ดำ','#0d0f10']];
 const ANIM_THEMES=[['newyear','พลุปีใหม่','linear-gradient(135deg,#ff4d6d,#ffd166,#4dd8ff)'],['y2027','Happy 2027','linear-gradient(135deg,#fff3c4,#f5c542,#8a6a12)']];
-const look={theme:'orange',anim:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+const look={theme:'studio',hue:0,sat:100,light:0,contrast:100,accent:'',anim:!matchMedia('(prefers-reduced-motion: reduce)').matches};
 try{Object.assign(look,JSON.parse(localStorage.getItem('zx:theme')))}catch(e){}
 const fx=$('fx'), fxg=fx.getContext('2d'), COLORS_FX=['#ff4d6d','#ffd166','#4dd8ff','#8fe36b','#c4a5ff','#ffffff'], GOLD=['#fff3c4','#ffe08a','#f5c542','#ffffff'];
 let fxFrame=0, fxLast=0, sparks=[], rockets=[], flakes=[], digits=[], digitTime=0, nextRocket=0;
@@ -5169,8 +5178,34 @@ function drawFx(now){
   }
   fxg.globalAlpha=1;
 }
+// ---------- ปรับสีธีม: Hue / Saturation / Lightness / Contrast / สีเน้น ----------
+const TUNE_DEF={hue:0,sat:100,light:0,contrast:100,accent:''};
+const TUNE_VARS=['bg','panel','line','deep','hi','alt'];
+const limit=(x,a,b)=>Math.max(a,Math.min(b,x)), mk=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text||''});
+function toHsl(hex){
+  let h=hex.trim().slice(1);if(h.length===3)h=[...h].map(c=>c+c).join('');
+  const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255), max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min, l=(max+min)/2;
+  if(!d)return [0,0,l*100];
+  const k=max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4;
+  return [k*60,d/(1-Math.abs(2*l-1))*100,l*100];
+}
+const hsl=(h,s,l)=>'hsl('+((h+360)%360).toFixed(0)+' '+limit(s,0,100).toFixed(1)+'% '+l.toFixed(1)+'%)';
+function tuneColors(){
+  const root=document.documentElement;
+  for(const v of [...TUNE_VARS,'blue','sky'])root.style.removeProperty('--'+v);
+  const css=getComputedStyle(root), read=v=>{const x=css.getPropertyValue('--'+v).trim();return x.startsWith('#')?toHsl(x):null};
+  const out={}, base=read('bg');
+  if(look.hue||look.sat!==100||look.light||look.contrast!==100)for(const v of TUNE_VARS){
+    const c=read(v);if(!c)continue;
+    // จำกัดความสว่างของพื้น เพื่อให้ตัวอักษรสีอ่อนยังอ่านออก
+    out[v]=hsl(c[0]+look.hue,c[1]*look.sat/100,limit(base[2]+(c[2]-base[2])*look.contrast/100+look.light,0,v==='line'?55:40));
+  }
+  if(look.accent){const [h,s,l]=toHsl(look.accent), main=limit(l,55,85);out.blue=hsl(h,s,main);out.sky=hsl(h,s,Math.min(92,main+12))}
+  for(const [v,c] of Object.entries(out))root.style.setProperty('--'+v,c);
+}
 function applyTheme(){
   document.documentElement.dataset.theme=look.theme;
+  tuneColors();drawTune();
   const on=look.anim&&ANIM_THEMES.some(t=>t[0]===look.theme);
   cancelAnimationFrame(fxFrame);fx.hidden=!on;sparks=[];rockets=[];flakes=[];nextRocket=0;
   if(on){sizeFx();fxLast=performance.now();fxFrame=requestAnimationFrame(drawFx)}
@@ -5183,6 +5218,24 @@ for(const [box,list] of [['themeList',THEMES],['themeList2',ANIM_THEMES]])for(co
   b.type='button';b.dataset.pick=id;dot.style.background=color;b.append(dot,name);$(box).append(b);
 }
 $('anim').onchange=()=>{look.anim=$('anim').checked;saveLook();applyTheme()};
+function drawTune(){
+  const box=$('themeTune');
+  if(!box.firstChild){
+    const field=(key,text,input)=>{const w=mk('label',text);input.dataset.tune=key;input.setAttribute('aria-label',text);w.append(input);box.append(w);return w};
+    for(const [key,text,min,max] of [['hue','Hue',-180,180],['sat','Saturation',0,300],['light','Lightness',-12,20],['contrast','Contrast',50,200]]){
+      const i=mk('input');i.type='range';i.min=min;i.max=max;i.step=1;
+      i.oninput=()=>{look[key]=+i.value;tuneColors();drawTune();saveLook()};field(key,text,i).append(mk('output'));
+    }
+    const c=mk('input');c.type='color';c.oninput=()=>{look.accent=c.value;tuneColors();saveLook()};field('accent','สีเน้น',c);
+    const reset=btn('คืนค่าสีเดิม',null,()=>{Object.assign(look,TUNE_DEF);saveLook();applyTheme()});reset.type='button';box.append(reset);
+  }
+  for(const i of box.querySelectorAll('[data-tune]')){
+    const key=i.dataset.tune;
+    if(key!=='accent'){i.value=look[key];i.nextElementSibling.textContent=look[key];continue}
+    const probe=getComputedStyle(document.documentElement).getPropertyValue('--blue').trim();
+    i.value=look.accent||(/^#[0-9a-f]{6}$/i.test(probe)?probe:'#ff9d42');
+  }
+}
 function settingsTab(theme){
   if(theme)stopTest();
   $('tabAudio').hidden=theme;$('tabTheme').hidden=!theme;
