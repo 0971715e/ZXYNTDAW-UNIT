@@ -1417,7 +1417,7 @@ function drawTrack(i){
     const buf=bufOf(t,q);
     const c=document.createElement('div'), key=i+':'+k;c.className='clip';c.dataset.key=key;
     const name=document.createElement('span');name.className='nm';
-    name.textContent=buf?q.name||q.file||t.file:'ไม่มีไฟล์ในเครื่องนี้';c.append(name);
+    name.textContent=buf?q.name||t.name||q.file||t.file:'ไม่มีไฟล์ในเครื่องนี้';c.append(name);
     if(q.gain!==undefined&&q.gain!==1)name.textContent+=' '+(20*Math.log10(q.gain)).toFixed(1)+' dB';
     if(q.mute){c.style.opacity=.35;name.textContent='(ปิดเสียง) '+name.textContent}
     if(q.color){c.style.setProperty('--clip',q.color);c.style.setProperty('--tk',inkOn(q.color))}
@@ -1859,6 +1859,8 @@ function setTrack(i,key,value){
   let t=track(i);
   if(!t)ed.tracks.push(t={n:i});
   if(value)t[key]=value;else delete t[key];
+  // เปลี่ยนชื่อ track = ทุกคลิปใน track ใช้ชื่อเดียวกัน
+  if(key==='name'&&t.parts)for(const q of t.parts)delete q.name;
   drawTrack(i);save();
 }
 let renaming=null;
