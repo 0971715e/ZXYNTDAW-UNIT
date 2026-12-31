@@ -716,6 +716,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
     <small>ธีมอนิเมชันปีใหม่</small>
     <div id="themeList2"></div>
     <label class="check"><input id="anim" type="checkbox">แสดงอนิเมชัน</label>
+    <label class="check"><input id="lite" type="checkbox">โหมดเครื่องเบา (ลดเสียงกระตุก, รีเฟรชหน้าหลังเปลี่ยน)</label>
   </div>
   <div><button id="setClose">ปิด</button></div>
 </dialog>
@@ -1142,6 +1143,11 @@ const say=t=>$('edmsg').textContent=t;
 // ค่าตั้งค่าเก็บแยกในแต่ละเครื่อง
 const prefs={mic:'',out:'',noise:false,echo:false,agc:true,metroVol:.5,monitor:false,recMs:0,sr:0,buf:0,autoClose:false};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('zx:audio')))}catch(e){}
+// โหมดเครื่องเบา: เปิดเองบนมือถือ/แท็บเล็ต/เครื่องสเปกต่ำ จนกว่าผู้ใช้จะเลือกเอง
+let LITE=navigator.maxTouchPoints>1||navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4;
+try{const v=localStorage.getItem('zx:lite');if(v!==null)LITE=v==='1'}catch(e){}
+document.documentElement.classList.toggle('lite',LITE);
+document.head.append(Object.assign(document.createElement('style'),{textContent:'.lite *{backdrop-filter:none!important;text-shadow:none!important;transition:none!important}'}));
 const savePrefs=()=>{try{localStorage.setItem('zx:audio',JSON.stringify(prefs))}catch(e){}};
 const micOptions=()=>({audio:{deviceId:prefs.mic?{ideal:prefs.mic}:undefined,echoCancellation:prefs.echo,noiseSuppression:prefs.noise,autoGainControl:prefs.agc}});
 function setSession(type){try{if(navigator.audioSession)navigator.audioSession.type=type}catch(e){}}
@@ -1153,7 +1159,7 @@ function micError(e){
 }
 const audio=()=>{
   if(!ac){
-    const o={};if(prefs.sr)o.sampleRate=prefs.sr;if(prefs.buf)o.latencyHint=prefs.buf/(prefs.sr||48000);
+    const o={};if(prefs.sr)o.sampleRate=prefs.sr;if(prefs.buf)o.latencyHint=prefs.buf/(prefs.sr||48000);else if(LITE)o.latencyHint='playback';
     try{ac=new AudioContext(o)}catch(e){ac=new AudioContext()}
     boot={sr:prefs.sr,buf:prefs.buf};ac.addEventListener('statechange',()=>audioStatus());
     if(prefs.out)ac.setSinkId?.(prefs.out).catch(()=>{})}
@@ -2255,7 +2261,7 @@ const vuData=new Float32Array(2048);
 let vuDb=-60, vuLast=0, vuText=0;
 function drawVu(now){
   requestAnimationFrame(drawVu);
-  if(now-vuLast<32)return;
+  if(now-vuLast<(LITE?120:32))return;
   const dt=Math.min(.1,(now-vuLast)/1000);vuLast=now;
   if(!ed)return;
   const pb=document.querySelector('.fxplay');if(pb&&pb.textContent!==(playing?'■ หยุดฟัง':'▶ ฟัง'))pb.textContent=playing?'■ หยุดฟัง':'▶ ฟัง';
@@ -2645,7 +2651,7 @@ function kit(ctx){
     bq(type,f,q=.707,g=0){const n=add(ctx.createBiquadFilter());n.type=type;n.frequency.value=f;n.Q.value=q;n.gain.value=g;return n},
     delay(t,max=2){const n=add(ctx.createDelay(max));n.delayTime.value=t;return n},
     comp(){return add(ctx.createDynamicsCompressor())},
-    shaper(fn,size=2049){const n=add(ctx.createWaveShaper());k.curve(n,fn,size);n.oversample='2x';return n},
+    shaper(fn,size=2049){const n=add(ctx.createWaveShaper());k.curve(n,fn,size);n.oversample=LITE&&ctx instanceof AudioContext?'none':'2x';return n},
     curve(n,fn,size=2049){const c=new Float32Array(size);for(let i=0;i<size;i++)c[i]=fn(i/(size-1)*2-1);n.curve=c},
     conv(){return add(ctx.createConvolver())},
     pan(v=0){const n=add(ctx.createStereoPanner());n.pan.value=v;return n},
@@ -4487,8 +4493,8 @@ function startPlay(opt={}){
   queue(t0,from);
   let next=t0+first;
   const tick=()=>{
-    while(loop&&next<ac.currentTime+.4){queue(next,back);next+=len}
-    while(t0+(playing.next-from)*spb<ac.currentTime+.12){
+    while(loop&&next<ac.currentTime+(LITE?1:.4)){queue(next,back);next+=len}
+    while(t0+(playing.next-from)*spb<ac.currentTime+(LITE?.25:.12)){
       const time=t0+(playing.next-from)*spb, beat=loopBeat(from,loop,playing.next);
       if(metroOn&&time>=ac.currentTime-.02)click(time,Math.round(beat)%BEATS===0);
       playing.next++;
@@ -4540,7 +4546,7 @@ const level=power=>Math.max(0,Math.min(100,(10*Math.log10(power||1e-9)+60)/60*10
 function frame(){
   if(!playing)return;
   movePlayhead();
-  const now=performance.now(), meters=now-(playing.metered||0)>=32;if(meters)playing.metered=now;
+  const now=performance.now(), meters=now-(playing.metered||0)>=(LITE?120:32);if(meters)playing.metered=now;
   if(meters)for(const [i,n] of playing.nodes){
     n.an.getFloatTimeDomainData(n.data);
     let sum=0;for(const v of n.data)sum+=v*v;
@@ -4726,6 +4732,8 @@ $('grid').addEventListener('touchstart',e=>{if(e.target.closest('#grab,#ruler .l
 
 // ปุ่มแม่เหล็ก Snap: ลากคลิป ตัดขอบคลิป และเส้นขาว
 function showMagnet(){const b=$('magnet');b.setAttribute('aria-pressed',magnet);b.title='Snap เข้ากริด: '+(magnet?'เปิดอยู่':'ปิดอยู่')}
+$('lite').checked=LITE;
+$('lite').onchange=()=>{try{localStorage.setItem('zx:lite',$('lite').checked?'1':'0')}catch(e){}say('รีเฟรชหน้าเพื่อใช้ค่าใหม่')};
 $('magnet').onclick=()=>{magnet=!magnet;try{localStorage.setItem('magnet',magnet?'1':'0')}catch(e){}showMagnet();say(magnet?'เปิด Snap':'ปิด Snap (ลากได้อิสระ)')};
 showMagnet();
 
