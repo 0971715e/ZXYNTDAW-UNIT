@@ -2916,6 +2916,11 @@ function drawSlots(){
   const box=$('slots'), list=ed&&fxTarget!==null?slotsOf(fxTarget):[];
   box.textContent='';
   box.append(tuneRow());
+  const chain=list.filter(s=>s&&FX[s.id]);
+  if(!ordered(chain)){
+    const li=document.createElement('li'), b=btn('เรียงตามลำดับมิกซ์',null,()=>{commit();$('fxDlg').close();setMix(fxTarget,{fx:padSlots(sortChain(chain))});save();refreshPanels()});
+    b.className='name';li.append(b);box.append(li);
+  }
   for(let i=0;i<SLOTS;i++){
     const li=document.createElement('li'), s=list[i], def=s&&FX[s.id];
     const name=btn(def?def.label:'Slot '+(i+1),null,()=>{
@@ -3227,7 +3232,7 @@ Object.assign(FL_LIKE,{equo:'EQUO',emphasis:'Emphasis',exciter:'Emphasizer',dist
 let favFx=[];try{const v=JSON.parse(localStorage.getItem('zx:favfx'));if(Array.isArray(v))favFx=v}catch(e){}
 // ---------- หน้าตาเอฟเฟกต์ ----------
 const CAT_COLORS={'EQ / Filter':'#3ee6d0','Dynamics':'#ff9f43','Reverb':'#7aa2ff','Delay / Echo':'#b98cff','Modulation':'#ff72bd','Distortion':'#ff5d5d','Guitar / Bass Amp':'#e0b155','Vocal Preset':'#6be675','Lo-Fi / พิเศษ':'#c9b79c','Car test':'#4dd8ff'};
-let pickerCat='ทั้งหมด';
+let pickerCat='ตามลำดับ';
 // ปุ่มหมุน: ลากขึ้นลง/ซ้ายขวา ดับเบิลคลิกเพื่อกลับค่าเริ่มต้น
 function knob(p,value,change,done){
   const wrap=document.createElement('label'), dial=document.createElement('span'), el=document.createElement('input'), out=document.createElement('output');
@@ -3248,6 +3253,15 @@ function knob(p,value,change,done){
   wrap.append(Object.assign(document.createElement('b'),{textContent:p.name}),dial,out);
   return wrap;
 }
+// ---------- ลำดับการใส่เอฟเฟกต์ที่นิยมใช้ในการมิกซ์ ----------
+const STEPS=['ล้างเสียงรบกวน','ตัดย่านที่ไม่ใช้','คุมเสียง ส / ซ','คุมไดนามิก','แต่งโทนเสียง (EQ)','เพิ่มสีสัน','มอดูเลชัน','Delay / Echo','Reverb','คุมความดังท้ายสาย','ฟังทดสอบ'];
+const stepOf=id=>{
+  const own={denoise:0,gate:0,lowcut:1,highcut:1,bandpass:1,deesser:2,comp:3,glue:3,multiband:3,utility:9,limiter:9,maximizer:9};
+  return own[id]??({'EQ / Filter':4,'Dynamics':3,'Modulation':6,'Delay / Echo':7,'Reverb':8,'Car test':10}[FX[id].cat]??5);
+};
+const ordered=list=>list.every((s,i)=>!i||stepOf(list[i-1].id)<=stepOf(s.id));
+const sortChain=list=>list.slice().sort((a,b)=>stepOf(a.id)-stepOf(b.id));
+const padSlots=list=>Array.from({length:SLOTS},(_,i)=>list[i]||null);
 function pickFx(i,k=fxTarget){
   fxOpen=null;
   const me=ed, body=$('fxBody');
@@ -3258,17 +3272,26 @@ function pickFx(i,k=fxTarget){
   // พิมพ์ในช่องค้นหาต้องไม่ไปกดคีย์บอร์ดเปียโน
   find.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()};
   tabs.className='cats';grid.className='tiles';
-  const all=FX_CATS.flatMap(c=>c[1]), groups=['ทั้งหมด','★ โปรด','แบบ FL',...FX_CATS.map(c=>c[0])];
-  const idsOf=name=>name==='ทั้งหมด'?all:name==='★ โปรด'?all.filter(id=>favFx.includes(id)):name==='แบบ FL'?all.filter(id=>FL_LIKE[id]):FX_CATS.find(c=>c[0]===name)[1];
+  const all=FX_CATS.flatMap(c=>c[1]), groups=['ตามลำดับ','ทั้งหมด','★ โปรด','แบบ FL',...FX_CATS.map(c=>c[0])];
+  const idsOf=name=>name==='ตามลำดับ'?all.slice().sort((a,b)=>stepOf(a)-stepOf(b)):name==='ทั้งหมด'?all:name==='★ โปรด'?all.filter(id=>favFx.includes(id)):name==='แบบ FL'?all.filter(id=>FL_LIKE[id]):FX_CATS.find(c=>c[0]===name)[1];
   const show=name=>{
     pickerCat=name;grid.textContent='';
     const q=find.value.trim().toLowerCase();
     [...tabs.children].forEach(b=>b.setAttribute('aria-pressed',!q&&b.dataset.cat===name));
     const ids=q?all.filter(id=>(FX[id].label+' '+(FL_LIKE[id]||'')+' '+FX[id].cat).toLowerCase().includes(q)):idsOf(name);
+    let step=-1;
     for(const id of ids){
+      if(!q&&name==='ตามลำดับ'&&stepOf(id)!==step){
+        step=stepOf(id);const h=document.createElement('b');h.textContent=(step+1)+'. '+STEPS[step];h.style.gridColumn='1/-1';grid.append(h);
+      }
       const tile=document.createElement('div'), b=btn('',null,()=>{
         if(ed!==me)return $('fxDlg').close();
-        commit();setSlot(k,i,{id,on:true,p:{}});save();openFx(i,k);
+        commit();
+        const chain=slotsOf(k).filter((s,n)=>s&&FX[s.id]&&n!==i), tidy=ordered(chain), added={id,on:true,p:{}};
+        let at=i;setSlot(k,i,added);
+        // ถ้าสายเดิมเรียงอยู่แล้ว ให้ตัวใหม่เข้าตำแหน่งของมันเอง
+        if(tidy){const list=padSlots(sortChain(slotsOf(k).filter(s=>s&&FX[s.id])));at=list.findIndex(s=>s?.id===id&&!Object.keys(s.p||{}).length);setMix(k,{fx:list})}
+        save();refreshPanels();openFx(at,k);
       }), on=favFx.includes(id);
       tile.className='tile';tile.style.setProperty('--ac',CAT_COLORS[FX[id].cat]);
       b.className='pick';b.append(document.createElement('i'),FX[id].label);
@@ -3281,7 +3304,7 @@ function pickFx(i,k=fxTarget){
     }
     // ตัวจูนเสียงทำงานที่ต้นสาย Insert ไม่กิน Slot
     let tuners=0;
-    if(k>0&&(q?'pitcher auto tune pitch จูน'.includes(q):name==='ทั้งหมด'||name==='แบบ FL'))for(const [label,style] of [['PITCHER','pitcher'],['AUTO TUNE MIX','classic']]){
+    if(k>0&&(q?'pitcher auto tune pitch จูน'.includes(q):name==='ตามลำดับ'||name==='ทั้งหมด'||name==='แบบ FL'))for(const [label,style] of [['PITCHER','pitcher'],['AUTO TUNE MIX','classic']]){
       const tile=document.createElement('div'), b=btn('',null,()=>{if(ed!==me)return $('fxDlg').close();$('fxDlg').close();openTune(k,style)});
       tile.className='tile';tile.style.setProperty('--ac','#35e0ff');b.className='pick';
       b.append(document.createElement('i'),label,Object.assign(document.createElement('small'),{textContent:'จูนเสียงร้อง'}));tile.append(b);grid.prepend(tile);tuners++;
