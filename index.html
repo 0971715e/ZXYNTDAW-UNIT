@@ -7123,6 +7123,11 @@ $('mstQuick').onclick=()=>ed&&masterMenu();
 #tabHelp p,#tabHelp ul{margin:6px 0 0;color:#d5dde0}
 #tabHelp ul{padding-left:18px}
 #tabHelp h4{margin:10px 0 0;font-size:.85rem;color:#ffc14d}
+#tabHelp .pc{display:block;width:100%;text-align:left;margin-top:4px;padding:8px 10px}
+#tabHelp .pk{display:flex;height:56px;margin-top:8px}
+#tabHelp .pk i{flex:1;background:#eef1f2;border:1px solid #000}
+#tabHelp .pk i.b{background:#111;height:60%}
+#tabHelp .pk i.on{background:#ff9f33}
 #tabHelp a{display:inline-block;margin-top:8px;color:#ffb660}
 </style>
 <script>
@@ -7210,6 +7215,50 @@ const HELP_APP=[
   };
   section('🎵 หมวดที่ 1: Music basic to professional',HELP_MUSIC);
   section('⌨️ หมวดที่ 2: คีย์ลัดและระบบของโปรแกรม',HELP_APP);
+  // ---------- คอร์ดทุกคีย์ (คำนวณจากสเกล) + ช่วยแต่งเมโลดี้ ----------
+  const music=$('tabHelp').firstElementChild;
+  const LET='CDEFGAB', NAT=[0,2,4,5,7,9,11], PC_KEY=['A','W','S','E','D','F','T','G','Y','H','U','J'];
+  const scaleOf=(root,steps)=>{
+    const li=LET.indexOf(root[0]), pc=NAT[li]+(root[1]==='#'?1:root[1]==='b'?-1:0);
+    return steps.map((st,i)=>{const l=(li+i)%7, p=(pc+st+12)%12, d=(p-NAT[l]+18)%12-6;return {name:LET[l]+(d>0?'#'.repeat(d):'b'.repeat(-d)),pc:p}});
+  };
+  const keyboard=(box,notes)=>{
+    box.textContent='';let pos=-1;
+    const at=notes.map(n=>{let p=n.pc;while(p<=pos)p+=12;return pos=p});
+    const row=add(box,'span');row.className='pk';
+    for(let p=0;p<24;p++){const k=add(row,'i');k.className=([1,3,6,8,10].includes(p%12)?'b':'w')+(at.includes(p)?' on':'')}
+    add(box,'p','ตำแหน่ง: '+notes.map((n,i)=>n.name+(at[i]>11?' (octave บน)':'')).join(' · '));
+    add(box,'p','ปุ่มบนแป้นพิมพ์ (หน้าคีย์บอร์ด): '+at.map(p=>p<12?PC_KEY[p]:['K','O','L','P',';',"'"][p-12]||PC_KEY[p%12]+' (กด X ขึ้น octave)').join(' + '));
+  };
+  const chordLesson=add(music,'details');add(chordLesson,'summary','11. คอร์ดของทุกคีย์ และตำแหน่งโน้ต');
+  add(chordLesson,'p','แตะชื่อคอร์ดเพื่อดูตำแหน่งบนคีย์บอร์ด โน้ตเรียงจาก Root, 3rd, 5th (ปุ่มซ้ายสุดในภาพคือ C)');
+  for(const [mode,roots,steps,roman] of [
+    ['Major','C Db D Eb E F F# G Ab A Bb B',[0,2,4,5,7,9,11],['I','ii','iii','IV','V','vi','vii°']],
+    ['Minor','C C# D Eb E F F# G G# A Bb B',[0,2,3,5,7,8,10],['i','ii°','III','iv','v','VI','VII']]]){
+    add(chordLesson,'h4','คีย์ '+mode);
+    for(const root of roots.split(' ')){
+      const sc=scaleOf(root,steps), d=add(chordLesson,'details');add(d,'summary',root+' '+mode);
+      add(d,'p','สเกล: '+sc.map(n=>n.name).join(' '));
+      add(d,'p','Pentatonic (แต่งเมโลดี้ง่าย): '+(mode==='Major'?[0,1,2,4,5]:[0,2,3,4,6]).map(i=>sc[i].name).join(' '));
+      const list=add(d,'p'), view=document.createElement('p');
+      sc.forEach((_,i)=>{
+        const notes=[0,2,4].map(k=>sc[(i+k)%7]), third=(notes[1].pc-notes[0].pc+12)%12, fifth=(notes[2].pc-notes[0].pc+12)%12;
+        const name=notes[0].name+(fifth===6?'dim':third===3?'m':'');
+        const b=add(list,'button',roman[i]+'  '+name+' = '+notes.map(n=>n.name).join(' '));b.type='button';b.className='pc';
+        b.onclick=()=>keyboard(view,notes);
+      });
+      d.append(view);
+    }
+  }
+  const mel=add(music,'details');add(mel,'summary','12. ผู้ช่วยเรื่องเมโลดี้');
+  for(const [head,items] of [
+    ['เริ่มไม่ถูก',['เลือกคีย์ เปิดบทที่ 11 ดูสเกล Pentatonic แล้วใช้แค่ 5 โน้ตนั้น','วางคอร์ด 4 ห้องก่อน แล้วให้โน้ตแรกของแต่ละห้องเป็นโน้ตในคอร์ด','ใช้จังหวะคำพูดของเนื้อร้องเป็นจังหวะของทำนอง']],
+    ['สูตรลองได้ทันที (เลขคือขั้นในสเกล)',['ถาม: 3 3 5 3 → ตอบ: 2 2 3 1','ไต่ขึ้นแล้วลง: 1 2 3 5 3 2 1','กระโดดแล้วเดินกลับ: 1 6 5 4 3','ใช้จังหวะเดิมซ้ำ 2 รอบ รอบสองเปลี่ยนแค่โน้ตท้าย']],
+    ['แก้ปัญหา',['ฟังแล้วเพี้ยน: เช็กว่าโน้ตยาวบนจังหวะหนักอยู่ในคอร์ด','น่าเบื่อ: เปลี่ยนจังหวะ เว้นวรรค หรือยกท่อนฮุกให้สูงขึ้น','จำไม่ได้: โน้ตเยอะไป ตัดออกครึ่งหนึ่งแล้วทำซ้ำ','ร้องไม่ถึง: เปลี่ยน Key ให้ช่วงเสียงอยู่ในที่ร้องสบาย','จบไม่ลง: จบที่โน้ตตัวที่ 1 ของคีย์ ถ้าอยากให้ค้างจบที่ 2 หรือ 5']],
+    ['ในโปรแกรม',['อัดฮัมทำนองลง track แล้วใช้ จูนโน้ต (แบบ Melodyne) เพื่อดูว่าฮัมโน้ตอะไร','เปิด Piano Roll วางคอร์ดก่อน แล้ววางเมโลดี้อีก track','กด Q เพื่อ Quantize จังหวะที่คลาด']]]){
+    add(mel,'h4',head);const ul=add(mel,'ul');for(const t of items)add(ul,'li',t);
+  }
+  const vid=add(mel,'a','▶ ค้นหาคลิปสอนใน YouTube');vid.href='https://www.youtube.com/results?search_query='+encodeURIComponent('สอนแต่งเมโลดี้ ทำนองเพลง');vid.target='_blank';vid.rel='noopener';
   $('tabBtnHelp').onclick=()=>settingsTab('help');
 })();
 </script>
