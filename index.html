@@ -1143,8 +1143,8 @@ const say=t=>$('edmsg').textContent=t;
 // ค่าตั้งค่าเก็บแยกในแต่ละเครื่อง
 const prefs={mic:'',out:'',noise:false,echo:false,agc:true,metroVol:.5,monitor:false,recMs:0,sr:0,buf:0,autoClose:false};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('zx:audio')))}catch(e){}
-// โหมดเครื่องเบา: เปิดเองบนมือถือ/แท็บเล็ต/เครื่องสเปกต่ำ จนกว่าผู้ใช้จะเลือกเอง
-let LITE=navigator.maxTouchPoints>1||navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4;
+// โหมดเครื่องเบา: ปิดเป็นค่าเริ่มต้น ผู้ใช้เปิดเองในตั้งค่า
+let LITE=false;
 try{const v=localStorage.getItem('zx:lite');if(v!==null)LITE=v==='1'}catch(e){}
 document.documentElement.classList.toggle('lite',LITE);
 document.head.append(Object.assign(document.createElement('style'),{textContent:'.lite *{backdrop-filter:none!important;text-shadow:none!important;transition:none!important}'}));
