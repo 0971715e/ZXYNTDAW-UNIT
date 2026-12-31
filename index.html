@@ -166,6 +166,17 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .atune.bl .fx button[aria-pressed=true]{background:#d81f31;border-color:#ff9aa2}
 .atune.bl input[type=range]{width:100%;accent-color:#ff2e40;height:32px}
 .strip.tuned.bl>b::after{color:#ff5a66}
+/* Auto Tune Mix: ปุ่มหลักสองข้าง จอโน้ตตรงกลาง */
+.atune .main{display:grid;grid-template-columns:1fr minmax(120px,1.4fr) 1fr;gap:6px;align-items:center}
+.atune .main .side{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;text-align:center}
+.atune .main .side label{display:flex;flex-direction:column;align-items:center}
+.ring{position:relative;width:100%;max-width:190px;aspect-ratio:1;justify-self:center}
+.ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 225deg,#7b838b 0 1deg,#0000 1deg 6.75deg);-webkit-mask:radial-gradient(closest-side,#0000 80%,#000 81%);mask:radial-gradient(closest-side,#0000 80%,#000 81%);clip-path:polygon(50% 50%,0 100%,0 0,100% 0,100% 100%)}
+.ring>i{position:absolute;inset:0}
+.ring>i::after{content:"";position:absolute;left:calc(50% - 5px);top:2px;width:10px;height:10px;border-radius:50%;background:var(--sky)}
+.ring>div{position:absolute;inset:19%;border-radius:50%;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font-size:2rem;font-weight:400}
+.ring small{font-size:.65rem;color:#8b949c}
 /* ธีมสี (ค่าเริ่มต้น = ส้ม) */
 :root[data-theme=blue]{--bg:#1c2633;--panel:#2a3849;--line:#4a6079;--blue:#3fa9ff;--sky:#7cc6ff;--deep:#17202b;--hi:#3a4d63}
 :root[data-theme=red]{--bg:#2c2225;--panel:#3f2f33;--line:#6b5056;--blue:#ff5d6c;--sky:#ff8e99;--deep:#231b1d;--hi:#533e43}
@@ -2414,7 +2425,30 @@ function tuneReadout(k,box){
   };
   requestAnimationFrame(tick);return el;
 }
-const TUNE_PRESETS={'ธรรมชาติ':{speed:60,flex:30,human:40,vib:100},'ป๊อป':{speed:20,flex:10,human:10,vib:60},'Hard Tune':{speed:0,flex:0,human:0,vib:0}};
+const REF_PRESET='ร้องเนียน + Sat + Reverb';
+const TUNE_PRESETS={[REF_PRESET]:{speed:8,flex:18,human:0,vib:100,track:50,input:'Alto / Tenor',form:0,vibd:0,trans:0,ref:440},'ธรรมชาติ':{speed:60,flex:30,human:40,vib:100},'ป๊อป':{speed:20,flex:10,human:10,vib:60},'Hard Tune':{speed:0,flex:0,human:0,vib:0}};
+// ใส่ Tape Saturation และ Reeverb 2 สำหรับเสียงร้อง (ตัวที่มีอยู่แล้วจะไม่แก้ค่าเดิม)
+function addVocalFx(k,id,params){
+  const list=slotsOf(k);
+  if(list.some(s=>s?.id===id))return;
+  const i=list.findIndex(s=>!s);
+  if(i<0)return say('Insert นี้ Slot เต็ม ยังไม่ได้ใส่ '+FX[id].label);
+  setSlot(k,i,{id,on:true,p:params});
+}
+// จอกลม: โน้ตเป้าหมายตรงกลาง จุดบนวงคือความเพี้ยนของเสียงที่ร้อง (-50 ถึง +50 cent)
+function tuneRing(k,box){
+  const el=document.createElement('div');el.className='ring';
+  el.innerHTML='<i></i><div><b>--</b><small>0 cent</small></div>';
+  const pin=el.querySelector('i'), note=el.querySelector('b'), out=el.querySelector('small');
+  const tick=()=>{
+    if(!box.isConnected)return;requestAnimationFrame(tick);
+    const v=mixOf(k).tune?.on?chains.get(k)?.hist?.at(-1):null;
+    const c=v?Math.max(-50,Math.min(50,Math.round((v[0]-Math.round(v[0]))*100))):0;
+    note.textContent=v?NOTES[(Math.round(v[1])%12+12)%12]:'--';out.textContent=(c>0?'+':'')+c+' cent';
+    pin.style.transform='rotate('+c*2.7+'deg)';
+  };
+  requestAnimationFrame(tick);return el;
+}
 function dressTune(box,k){
   const body=box.firstChild, title=body.querySelector('h3'), bar=document.createElement('header');
   bar.className='winbar';
@@ -2463,7 +2497,7 @@ function openTune(k,style='classic'){
   const select=(name,id,list)=>{const el=document.createElement('select');list.forEach(([t,v])=>el.add(new Option(t,v)));el.value=mixOf(k).tune[id];
     el.onchange=()=>{commit();set({[id]:id==='key'?+el.value:el.value})};field(name,el)};
   const knobs=document.createElement('div');knobs.className='dials';
-  const slider=(name,id,max,unit,min=0)=>{
+  const slider=(name,id,max,unit,min=0,to=knobs)=>{
     const l=document.createElement('label'),dial=document.createElement('div'),el=document.createElement('input'),o=document.createElement('output');
     Object.assign(el,{type:'range',min,max,value:mixOf(k).tune[id]});dial.className='dial';
     const show=()=>{o.textContent=el.value+unit;dial.style.setProperty('--a',(el.value-min)/(max-min)*270+'deg')};show();
@@ -2471,15 +2505,15 @@ function openTune(k,style='classic'){
     dial.onpointerdown=e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);commit();y=e.clientY;from=+el.value};
     dial.onpointermove=e=>{if(!dial.hasPointerCapture(e.pointerId))return;el.value=Math.round(from+(y-e.clientY)*(max-min)/150);show();set({[id]:+el.value})};
     el.onkeydown=()=>commit();el.oninput=()=>{show();set({[id]:+el.value})};
-    dial.append(el);l.append(name,dial,o);knobs.append(l);
+    dial.append(el);l.append(name,dial,o);to.append(l);
   };
   const presets=document.createElement('div');presets.className='presets';
   for(const [name,v] of Object.entries(TUNE_PRESETS)){
-    const b=btn(name,null,()=>{commit();set({...v,on:true});openTune(k,style)});
+    const b=btn(name,null,()=>{commit();set({...v,on:true});if(name===REF_PRESET){set({off:[]});addVocalFx(k,'saturate',{drive:30,tone:16000,mix:100,out:-3});addVocalFx(k,'reeverb',{lc:200,hc:9000,pre:0,room:65,diff:100,size:1.8,damp:40,bass:1,cross:500,sep:100,dry:100,er:30,mix:25,mod:10,speed:1,ms:1});save();refreshPanels()}openTune(k,style)});
     b.setAttribute('aria-pressed',Object.entries(v).every(([id,n])=>mixOf(k).tune[id]===n));presets.append(b);
   }
-  body.append(presets,tuneReadout(k,box));
-  const graph=document.createElement('canvas');graph.width=600;graph.height=200;body.append(graph);
+  body.append(presets);
+  const graph=document.createElement('canvas');graph.width=600;graph.height=200;
   const draw=()=>{
     if(!box.isConnected)return;requestAnimationFrame(draw);
     const g=graph.getContext('2d'),h=chains.get(k)?.hist||[],last=h.findLast(v=>v);
@@ -2494,13 +2528,15 @@ function openTune(k,style='classic'){
   };
   requestAnimationFrame(draw);
   select('ชนิดเสียง','input',Object.keys(RANGES).map(x=>[x,x]));
-  body.append(tuneKeyField(k),knobs);
+  const left=document.createElement('div'),right=document.createElement('div'),main=document.createElement('div');
+  left.className=right.className='dials side';main.className='main';main.append(left,tuneRing(k,box),right);
+  body.append(tuneKeyField(k),main,graph,knobs);
   if(style==='pitcher'){const el=document.createElement('select');[['ปิด',0],['คู่ 3',2],['คู่ 5',4]].forEach(([t,v])=>el.add(new Option(t,v)));el.value=mixOf(k).tune.hv||0;
     el.onchange=()=>{commit();set({hv:+el.value})};const l=document.createElement('label');l.append('Harmony',el);body.insertBefore(l,knobs)}
-  slider('Retune Speed','speed',200,' ms');
-  slider('Flex-Tune','flex',100,'%');
-  slider('Humanize','human',100,'%');
-  slider('Natural Vibrato','vib',100,'%');
+  slider('Retune Speed','speed',200,' ms',0,left);
+  slider('Flex-Tune','flex',100,'%',0,left);
+  slider('Natural Vibrato','vib',100,'%',0,right);
+  slider('Humanize','human',100,'%',0,right);
   slider('Formant','form',5,' st',-5);
   slider('Create Vibrato','vibd',100,' cent');
   slider('Vibrato Rate','vibr',8,' Hz',3);
@@ -3099,15 +3135,24 @@ function reeverbIR(ctx,p){
 addFx('Reverb','reeverb','Reeverb 2',[P('lc','Low Cut',20,2000,180,' Hz'),P('hc','High Cut',1000,18000,9000,' Hz'),P('pre','Pre-delay',0,200,20,' ms'),
   P('room','Room Size',1,100,50),P('diff','Diffusion',0,100,100,'%'),P('size','Decay',.2,8,2.2,' s',.1),P('damp','High Damping',0,95,40,'%'),
   P('bass','Bass Multi',.5,1.5,1,'x',.05),P('cross','Crossover',100,2000,500,' Hz'),P('sep','Stereo Sep',0,200,100,'%'),
-  P('dry','Dry',0,100,100,'%'),P('er','Early Ref',0,100,0,'%'),P('mix','Wet',0,100,28,'%')],k=>{
+  P('dry','Dry',0,100,100,'%'),P('er','Early Ref',0,100,0,'%'),P('mix','Wet',0,100,28,'%'),
+  P('mod','Mod',0,100,0,'%'),P('speed','Speed',.1,5,1,' Hz',.1),{...P('ms','Mid / Side',0,2,0),names:['Stereo','Mid','Side']}],k=>{
   const i=k.gain(), o=k.gain(), dry=k.gain(), wet=k.gain(), er=k.gain(0), hp=k.bq('highpass',180), lp=k.bq('lowpass',9000), c=k.conv();
-  i.connect(dry).connect(o);k.series(i,hp,lp,c,wet,o);er.connect(o);
+  // Mid/Side เลือกว่าส่วนไหนของเสียงจะเข้า reverb (เสียงแห้งไม่เปลี่ยน)
+  const st=k.gain(), sp=k.split(), mg=k.merge(), mx=[0,1,2,3].map(()=>k.gain(0));
+  st.channelCount=2;st.channelCountMode='explicit';
+  i.connect(st).connect(sp);mx.forEach((g,n)=>{sp.connect(g,n%2);g.connect(mg,0,n>>1)});
+  // Mod/Speed: แกว่งเวลาหางเสียงเบา ๆ (Mod 0 = ไม่แกว่ง)
+  const md=k.delay(0,.02), lfo=k.lfo(1,0,md.delayTime);
+  i.connect(dry).connect(o);k.series(mg,hp,lp,c,md,wet,o);er.connect(o);
   const taps=[7,11,17,23,31,41].map((ms,n)=>{const d=k.delay(.05), g=k.gain(.7*.82**n), pan=k.pan(n%2?.7:-.7);lp.connect(d).connect(g).connect(pan).connect(er);return {d,pan,ms,side:n%2?.7:-.7}});
   let made='';
   return {i,o,set(p){
     const sig=['pre','room','diff','size','damp','bass','cross','sep'].map(x=>p[x]).join();
     if(sig!==made){made=sig;c.buffer=reeverbIR(k.ctx,p)}
     for(const t of taps){t.d.delayTime.value=p.pre/1000+t.ms/1000*(.3+p.room/100*1.4);t.pan.pan.value=Math.max(-1,Math.min(1,t.side*p.sep/100))}
+    [[1,0,0,1],[.5,.5,.5,.5],[.5,-.5,-.5,.5]][p.ms].forEach((v,n)=>mx[n].gain.value=v);
+    const depth=p.mod/100*.003;md.delayTime.value=depth;lfo.depth.value=depth;lfo.rate.value=p.speed;
     hp.frequency.value=p.lc;lp.frequency.value=p.hc;dry.gain.value=p.dry/100;wet.gain.value=p.mix/100;er.gain.value=p.er/100;
   }};
 });
@@ -3251,6 +3296,11 @@ const CAT_COLORS={'EQ / Filter':'#3ee6d0','Dynamics':'#ff9f43','Reverb':'#7aa2ff
 let pickerCat='ตามลำดับ';
 // ปุ่มหมุน: ลากขึ้นลง/ซ้ายขวา ดับเบิลคลิกเพื่อกลับค่าเริ่มต้น
 function knob(p,value,change,done){
+  if(p.names){ // สวิตช์เลือกตำแหน่ง: แตะเพื่อเปลี่ยน
+    const wrap=document.createElement('div');let v=value;wrap.className='knb';
+    const b=btn(p.names[v],p.name,()=>{v=(v+1)%p.names.length;b.textContent=p.names[v];change(v);done()});
+    wrap.append(Object.assign(document.createElement('b'),{textContent:p.name}),b);return wrap;
+  }
   const wrap=document.createElement('label'), dial=document.createElement('span'), el=document.createElement('input'), out=document.createElement('output');
   wrap.className='knb';dial.className='kdial';dial.append(document.createElement('i'));
   const log=p.min>0&&p.max/p.min>=40;
@@ -3595,7 +3645,7 @@ function cleanPreset(d){
   const num=(v,a,b,def)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):def;
   const fx=Array.from({length:SLOTS},(_,i)=>{
     const s=d.fx[i];if(!s||!has(FX,s.id))return null;
-    const p={};for(const q of FX[s.id].params)if(Number.isFinite(s.p?.[q.key]))p[q.key]=num(s.p[q.key],q.min,q.max);
+    const p={};for(const q of FX[s.id].params)if(Number.isFinite(s.p?.[q.key]))p[q.key]=num(q.names?Math.round(s.p[q.key]):s.p[q.key],q.min,q.max);
     return {id:s.id,on:s.on!==false,p};
   });
   const out={format:'zxyntdawpreset',version:1,name:String(d.name||'Preset').slice(0,40),fx}, t=d.tune;
