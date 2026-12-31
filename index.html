@@ -2254,6 +2254,7 @@ const vuData=new Float32Array(2048);
 let vuDb=-60, vuLast=0, vuText=0;
 function drawVu(now){
   requestAnimationFrame(drawVu);
+  if(now-vuLast<32)return;
   const dt=Math.min(.1,(now-vuLast)/1000);vuLast=now;
   if(!ed)return;
   const pb=document.querySelector('.fxplay');if(pb&&pb.textContent!==(playing?'■ หยุดฟัง':'▶ ฟัง'))pb.textContent=playing?'■ หยุดฟัง':'▶ ฟัง';
@@ -2733,7 +2734,8 @@ cat('Dynamics',[
     i.connect(low.i);low.o.connect(lowOut).connect(o);low.o.connect(lowFull).connect(lowDuck).connect(o);
     i.connect(high.i);high.o.connect(highOut).connect(o);
     i.connect(det).connect(abs).connect(env).connect(up).connect(sw);sw.connect(highOut.gain);sw.connect(lowDuck.gain);
-    return {i,o,set(p){
+    let made='';
+    return {i,o,set(p){const sig=JSON.stringify(p);if(sig===made)return;made=sig;
       for(const f of [low,high])f.i.frequency.value=f.o.frequency.value=p.f;det.frequency.value=p.f;env.frequency.value=p.speed;
       const th=dbGain(p.t)*.64*8, floor=dbGain(-p.range), wide=p.wide>=.5, listen=p.listen>=.5;
       k.curve(sw,x=>{const g=x<=th?1:Math.max(floor,Math.pow(th/x,.85));return listen?1-g:g},8193);
@@ -2750,7 +2752,8 @@ cat('Dynamics',[
       from.connect(g).connect(o);from.connect(abs).connect(env).connect(up).connect(sw).connect(g.gain);
       return {env,sw,high:n>=4};
     });
-    return {i,o,set(p){
+    let made='';
+    return {i,o,set(p){const sig=JSON.stringify(p);if(sig===made)return;made=sig;
       hp.frequency.value=p.cut;const floor=dbGain(-p.amt), listen=p.listen>=.5;
       for(const b of bands){
         const th=dbGain(p.t+(b.high?p.hiss:0))*.64*16;b.env.frequency.value=p.speed;
@@ -4404,19 +4407,20 @@ const level=power=>Math.max(0,Math.min(100,(10*Math.log10(power||1e-9)+60)/60*10
 function frame(){
   if(!playing)return;
   movePlayhead();
-  for(const [i,n] of playing.nodes){
+  const now=performance.now(), meters=now-(playing.metered||0)>=32;if(meters)playing.metered=now;
+  if(meters)for(const [i,n] of playing.nodes){
     n.an.getFloatTimeDomainData(n.data);
     let sum=0;for(const v of n.data)sum+=v*v;
     const h=level(sum/n.data.length);
     $('t'+i).querySelector('.meter i').style.height=h;
   }
-  for(const [k,c] of chains){
+  if(meters)for(const [k,c] of chains){
     if(!k||rec?.tracks.some(r=>r.n===k))continue;
     c.an.getFloatTimeDomainData(c.data);
     let sum=0;for(const v of c.data)sum+=v*v;
     $('strips').children[k].querySelector('.meter i').style.height=level(sum/c.data.length);
   }
-  drawScope();
+  if(meters)drawScope();
   if(rec)drawLive();
   const s=$('scroll'), x=position()*px, view=s.clientWidth-112;
   // ตามเส้นเล่นเฉพาะตอนที่เส้นยังอยู่ในจอ: เลื่อนไปดูที่อื่นได้อิสระแบบ FL
