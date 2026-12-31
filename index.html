@@ -609,41 +609,10 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 </style>
 </head>
 <body>
-<section id="login" hidden>
-  <h1 class="logo">ZXYNT DAW UNIT</h1>
-  <div class="wave" aria-hidden="true"></div>
-  <div class="tabs"><button id="tabIn">เข้าสู่ระบบ</button><button id="tabUp">สมัคร</button></div>
-  <form id="auth" novalidate>
-    <label>อีเมล<input id="email" type="email" autocomplete="email"></label>
-    <label>รหัสผ่าน<input id="pw" type="password"></label>
-    <label id="pw2row">ยืนยันรหัสผ่าน<input id="pw2" type="password"></label>
-    <p class="msg" id="msg" role="alert"></p>
-    <button class="go" id="submit"></button>
-  </form>
-  <small>บัญชีและโปรเจกต์เก็บบน Firebase</small>
-</section>
-
-<section id="main" hidden>
-  <header><span class="logo">ZXYNT DAW UNIT</span><span style="display:flex;gap:8px"><button class="opensettings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> ตั้งค่า</button><button id="out">ออกจากระบบ</button></span></header>
-  <div class="wrap">
-    <button class="go" id="add">+ โปรเจกต์ใหม่</button>
-    <p class="msg" id="note" role="status"></p>
-    <ul id="list"></ul>
-  </div>
-</section>
-
-<dialog id="newdlg" aria-label="โปรเจกต์ใหม่">
-  <p>โปรเจกต์ใหม่</p>
-  <div style="flex-direction:column">
-    <button class="go" id="newimport">นำเข้าไฟล์เสียงจากเครื่อง</button>
-    <button id="newblank">สร้างโปรเจกต์เปล่า</button>
-    <button id="newcancel">ยกเลิก</button>
-  </div>
-  <input id="newfile" type="file" hidden>
-</dialog>
+<input id="newfile" type="file" hidden>
 
 <section id="Edit" hidden>
-  <header><button id="back">กลับ</button><nav id="menus" aria-label="เมนู"><button data-m="file">ไฟล์</button><button data-m="edit">แก้ไข</button><button data-m="add">เพิ่ม</button><button data-m="view">ดู</button><button data-m="opt">ตัวเลือก</button><button data-m="tool">เครื่องมือ</button></nav><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
+  <header><nav id="menus" aria-label="เมนู"><button data-m="file">ไฟล์</button><button data-m="edit">แก้ไข</button><button data-m="add">เพิ่ม</button><button data-m="view">ดู</button><button data-m="opt">ตัวเลือก</button><button data-m="tool">เครื่องมือ</button></nav><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
   <div class="bar">
     <div class="grp transport"><button id="rec" aria-pressed="false" aria-label="อัด" title="อัด (R): กดเพื่อ Arm แล้วกดเล่น">●</button><button id="play" aria-label="เล่น" title="เล่น / พัก (Space)">▶</button><button id="halt" aria-label="หยุด" title="หยุด">■</button><button id="recOpt" aria-label="ตัวเลือกการอัด" title="ตัวเลือกการอัด">▾</button></div>
     <div class="grp"><button id="metro" aria-pressed="false" title="Metronome">เมโทร</button><button id="qWait" aria-pressed="false" title="รอเสียงเข้า (Ctrl+I)">รอเสียง</button><button id="qCount" aria-pressed="false" title="นับก่อนอัด (Ctrl+P)">นับ 3·2·1</button><button id="qLoop" aria-pressed="false" title="อัดวนลูป (Ctrl+L)">ลูป</button></div>
@@ -675,11 +644,10 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 
 <dialog id="ren"><form method="dialog"><label>ชื่อ track<input id="renName" maxlength="40" autocomplete="off"></label><div><button value="" formnovalidate type="button" id="renNo">ยกเลิก</button><button class="go" value="ok">ตกลง</button></div></form></dialog>
 
-<dialog id="del"><p id="delText"></p><div><button id="no">ยกเลิก</button><button class="go" id="yes">ลบ</button></div></dialog>
 
 <dialog id="settings" aria-label="ตั้งค่า">
   <strong>ตั้งค่า</strong>
-  <div class="tabrow" role="tablist"><button role="tab" id="tabBtnAudio" aria-selected="true">Audio</button><button role="tab" id="tabBtnTheme" aria-selected="false">ธีม</button></div>
+  <div class="tabrow" role="tablist"><button role="tab" id="tabBtnAudio" aria-selected="true">Audio</button><button role="tab" id="tabBtnTheme" aria-selected="false">ธีม</button><button role="tab" id="tabBtnAcct" aria-selected="false">บัญชี</button></div>
   <div id="tabAudio">
     <fieldset><legend>Input / output</legend>
       <div class="fr" id="outRow"><select id="outDev" aria-label="ลำโพง / หูฟัง"></select><span>Device (Output)</span></div>
@@ -704,6 +672,16 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
     <fieldset><legend>Mixer</legend>
       <div class="fr"><input id="metroVol" type="range" min="0" max="1" step="0.05" aria-label="ความดัง Metronome"><span>Metronome</span></div>
     </fieldset>
+  </div>
+  <div id="tabAcct" hidden>
+    <fieldset id="acctOut"><legend>Google Drive</legend>
+      <button id="signIn">เข้าสู่ระบบด้วย Google</button>
+      <small>แอปเห็นเฉพาะไฟล์ที่แอปนี้สร้างใน Drive ของคุณ</small>
+    </fieldset>
+    <fieldset id="acctIn" hidden><legend id="acctName"></legend>
+      <button id="cloudUp">เก็บโปรเจกต์นี้ลง Drive</button><button id="cloudOpen">เปิดจาก Drive</button><button id="cloudDel">ย้ายไปถังขยะของ Drive</button><button id="signOutBtn">ออกจากระบบ</button>
+    </fieldset>
+    <p id="acctMsg" role="status"></p>
   </div>
   <div id="tabTheme" hidden>
     <small>ธีมสี</small>
@@ -735,99 +713,41 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 <dialog id="exp"><p>ส่งออกไฟล์เสียง</p><label>ส่งออก<select id="expWhat"><option value="song">ทั้งเพลง</option><option value="stems">แยกทุก Track (ZIP)</option><option value="pattern">แพตเทิร์นปัจจุบัน</option></select></label><label>ชนิดไฟล์<select id="expFmt"><option value="wav">WAV</option><option value="mp3">MP3</option><option value="flac">FLAC</option><option value="mid">MIDI</option></select></label><label id="expDepthRow">ความละเอียด<select id="expDepth"><option value="16">16-bit</option><option value="24" selected>24-bit</option><option value="32">32-bit float</option></select></label><label id="expMp3Row">บิตเรต<select id="expKbps"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option></select></label><label id="expRateRow">Sample rate<select id="expRate"><option value="44100">44.1 kHz</option><option value="48000">48 kHz</option><option value="22050">22.05 kHz</option></select></label><label>หางเสียง<select id="expTail"><option value="keep">เก็บหางเสียง</option><option value="cut">ตัดตรงจบเพลง</option><option value="wrap">วนหางไปต้นเพลง (ลูป)</option></select></label><label class="check"><input id="expNorm" type="checkbox">Normalize (ดันยอดเสียงให้สุด)</label><label class="check"><input id="expDither" type="checkbox">Dithering (16-bit)</label><p><small id="expMsg" role="status"></small></p><div><button id="expNo">ปิด</button><button class="go" id="expGo">ส่งออก</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script>
-// วางค่าจาก Firebase Console > Project settings > Your apps
-const firebaseConfig={apiKey:'AIzaSyCEMpVkZxdhY2hi8Q9P4Ba_93J6JNKKs8Q',authDomain:'zxynt-daw-unit.firebaseapp.com',projectId:'zxynt-daw-unit',storageBucket:'zxynt-daw-unit.firebasestorage.app',messagingSenderId:'1096368641419',appId:'1:1096368641419:web:bac31bbf3b5bf3204e8b8e'};
-firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(), db=firebase.firestore();
-// เก็บฐานข้อมูลในเครื่องด้วย: เปิดเร็ว บันทึกได้แม้เน็ตหลุด แล้วซิงก์ตามหลัง
-try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+// ---------- ที่เก็บโปรเจกต์ในเครื่อง (ไฟล์กำลังทำงาน + ไฟล์ล่าสุด) ----------
 const $=id=>document.getElementById(id);
-let signup=false, user=null, current=location.hash==='#Edit'?sessionStorage.getItem('zx:current'):null, cache=[], loaded=false, ready=false, stop=null;
-const projects=()=>cache, col=()=>db.collection('users').doc(user).collection('projects');
-const fail=()=>{$('note').textContent='บันทึกหรือโหลดข้อมูลไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตและ rules'};
-function go(v){if(location.hash==='#'+v)render();else location.hash=v}
+const user='local';
+let current=null, cache=[];
+try{current=localStorage.getItem('zx:current')}catch(e){}
+const projects=()=>cache;
+const docKey=id=>user+'/doc/'+id;
+const persist=p=>audioDb('put',docKey(p.id),p);
+const col=()=>({doc(id=Date.now().toString(36)+Math.random().toString(36).slice(2,8)){return {id,
+  set(d){const p={...d,id};cache=[p,...cache.filter(x=>x.id!==id)];return persist(p)},
+  update(d){const p=cache.find(x=>x.id===id);if(!p)return Promise.resolve();Object.assign(p,d,{dirty:true});showDirty();return persist(p)},
+  delete(){cache=cache.filter(x=>x.id!==id);return audioDb('delete',docKey(id))}}}});
+const fail=()=>say('เก็บข้อมูลในเครื่องไม่สำเร็จ พื้นที่อาจเต็ม กรุณาบันทึกเป็นไฟล์');
+const curDoc=()=>cache.find(x=>x.id===current);
+function showDirty(){
+  const p=curDoc();if(!p)return;
+  document.title=(p.dirty?'* ':'')+p.name+' - ZXYNT DAW UNIT';
+  $('savebtn').textContent=p.dirty?'บันทึก *':'บันทึก';
+}
 function render(){
-  if(!ready)return;
-  let v=location.hash.slice(1);
-  if(!user)v='login';else if(v!=='Edit')v='main';
-  const p=user&&projects().find(x=>x.id===current);
-  if(v==='Edit'&&!p&&loaded)v='main';
-  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
-  for(const id of ['login','main','Edit'])$(id).hidden=id!==v;
-  if(v!=='Edit')leaveEditor();
-  if(v==='main')drawList();
-  if(v==='Edit'&&p)showEditor(p);
-  if(v==='Edit'&&p&&document.activeElement!==$('pname'))$('pname').value=p.name;
+  const p=curDoc();if(!p)return;
+  $('Edit').hidden=false;showEditor(p);
+  if(document.activeElement!==$('pname'))$('pname').value=p.name;
+  showDirty();
 }
-function mode(up){
-  signup=up;$('pw2row').hidden=!up;$('msg').textContent='';
-  $('submit').textContent=up?'สมัคร':'เข้าสู่ระบบ';
-  $('tabIn').setAttribute('aria-pressed',!up);$('tabUp').setAttribute('aria-pressed',up);
-}
-$('tabIn').onclick=()=>mode(false);
-$('tabUp').onclick=()=>mode(true);
-$('auth').onsubmit=async e=>{
-  e.preventDefault();
-  const email=$('email').value.trim().toLowerCase(), pw=$('pw').value, say=t=>$('msg').textContent=t;
-  if(!/^\S+@\S+\.\S+$/.test(email))return say('กรอกอีเมลให้ถูกต้อง');
-  if(!pw)return say('กรอกรหัสผ่าน');
-  if(signup&&pw.length<6)return say('รหัสผ่านต้องมีอย่างน้อย 6 ตัว');
-  if(signup&&pw!==$('pw2').value)return say('รหัสผ่านสองช่องไม่ตรงกัน');
-  try{
-    await auth[signup?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](email,pw);
-    $('auth').reset();say('');
-  }catch(err){
-    say(err.code==='auth/email-already-in-use'?'อีเมลนี้สมัครแล้ว ให้กดเข้าสู่ระบบ':signup?'สมัครไม่สำเร็จ ('+err.code+')':'เข้าสู่ระบบไม่สำเร็จ ตรวจอีเมลและรหัสผ่าน');
-  }
-};
-$('out').onclick=()=>auth.signOut();
-auth.onAuthStateChanged(u=>{
-  if(stop)stop();
-  stop=null;cache=[];loaded=false;ready=true;user=u?u.uid:null;
-  if(u)stop=col().orderBy('created','desc').onSnapshot(q=>{cache=q.docs.map(d=>({id:d.id,...d.data()}));loaded=true;render()},fail);
-  else mode(false);
-  render();
-});
-
-function openProject(id){current=id;sessionStorage.setItem('zx:current',id);go('Edit')}
+function openProject(id){current=id;try{localStorage.setItem('zx:current',id)}catch(e){}render()}
 function btn(text,label,fn){const b=document.createElement('button');b.textContent=text;if(label)b.setAttribute('aria-label',label);b.onclick=fn;return b}
-function closeMenu(){document.querySelector('.menu')?.remove()}
-function drawList(){
-  const list=projects();$('list').textContent='';
-  $('note').textContent=!loaded?'กำลังโหลด…':list.length?'':'ยังไม่มีโปรเจกต์ กด “+ โปรเจกต์ใหม่” เพื่อเริ่มทำเพลง';
-  for(const p of list){
-    const li=document.createElement('li'), o=btn(p.name,null,()=>openProject(p.id));
-    o.className='open';
-    li.append(o,btn('⋮','ตัวเลือกของ '+p.name,e=>{
-      e.stopPropagation();
-      const had=li.querySelector('.menu');closeMenu();if(had)return;
-      const m=document.createElement('div');m.className='menu';
-      m.append(btn('แก้ไข',null,()=>openProject(p.id)),btn('ดาวน์โหลด',null,()=>download(p)),btn('ลบ',null,()=>askDelete(p)));
-      li.append(m);
-    }));
-    $('list').append(li);
-  }
-}
-document.addEventListener('click',closeMenu);
-$('add').onclick=()=>$('newdlg').showModal();
-$('newcancel').onclick=()=>$('newdlg').close();
-$('newblank').onclick=()=>{
-  $('newdlg').close();
-  const ref=col().doc();
-  ref.set({name:'โปรเจกต์ '+(cache.length+1),created:new Date().toISOString(),tracks:[]}).catch(fail);
-  openProject(ref.id);
-};
 // ---------- สร้างโปรเจกต์จากไฟล์เสียง ----------
 let creating=false;
-$('newimport').onclick=()=>{$('newdlg').close();$('newfile').accept=$('file').accept;$('newfile').click()};
 $('newfile').onchange=async()=>{
-  const f=$('newfile').files[0], owner=user, note=t=>$('note').textContent=t;$('newfile').value='';
+  const f=$('newfile').files[0], note=t=>say(t);$('newfile').value='';
   if(!f||creating)return;
-  creating=true;$('add').disabled=true;
+  creating=true;
   try{
     note('กำลังนำเข้า '+f.name+'…');
     const {data,buf}=await decodeFile(f);
@@ -837,14 +757,13 @@ $('newfile').onchange=async()=>{
     const bpm=parseBpm(tag.bpm)||bpmFromName(name)||detectBpm(buf);
     const found=parseKey(tag.key)||keyFromName(name)||detectKey(buf);
     const key=found==='A# Minor'?'Bb Minor':fixKey(found);
-    if(user!==owner)return;
     const ref=col().doc(), aid=newId();
     await audioDb('put',akey(ref.id,aid),data);
-    ref.set({name:name.slice(0,60),created:new Date().toISOString(),bpm:bpm||120,key:key||'C Major',tracks:[{n:1,file:f.name,aid,start:0}]}).catch(fail);
-    openProject(ref.id);
+    await ref.set({dirty:true,name:name.slice(0,60),created:new Date().toISOString(),bpm:bpm||120,key:key||'C Major',tracks:[{n:1,file:f.name,aid,start:0}]});
+    switchTo(ref.id);
     say('BPM '+(bpm||'120 (หาจากไฟล์ไม่ได้)')+' · คีย์ '+(key||'C Major (หาจากไฟล์ไม่ได้)')+' ถ้าไม่ตรง แก้ได้ที่ช่องด้านบน');
   }catch(e){note('นำเข้าไม่สำเร็จ: '+f.name)}
-  finally{creating=false;$('add').disabled=false}
+  finally{creating=false}
 };
 // แท็ก TBPM / TKEY ใน MP3 (ID3v2)
 function readTags(ab){
@@ -1165,11 +1084,7 @@ async function exportNow(){
 $('expGo').onclick=exportNow;
 $('expNo').onclick=()=>$('exp').close();
 let doomed;
-function askDelete(p){doomed=p.id;$('delText').textContent='ลบ “'+p.name+'” ใช่ไหม ลบแล้วกู้คืนไม่ได้';$('del').showModal()}
-$('no').onclick=()=>$('del').close();
-$('yes').onclick=()=>{const pre=akey(doomed,'');audioDb('getAllKeys').then(ks=>ks.filter(k=>k.startsWith(pre)).forEach(k=>audioDb('delete',k))).catch(()=>{});col().doc(doomed).delete().catch(fail);$('del').close()};
-$('back').onclick=()=>go('main');
-$('pname').onchange=()=>col().doc(current).update({name:$('pname').value.trim()||'ไม่มีชื่อ'}).catch(fail);
+$('pname').onchange=()=>col().doc(current).update({name:$('pname').value.trim()||'Untitled'}).catch(fail);
 // ---------- หน้าอัด / ทำเพลง ----------
 // ไฟล์เสียงเก็บใน IndexedDB ของเครื่องนี้ ส่วนตำแหน่ง, mute, BPM, key เก็บใน Firestore
 const TRACKS=150, BEATS=4;
@@ -1222,7 +1137,7 @@ document.addEventListener('visibilitychange',()=>{
 const track=n=>ed.tracks.find(t=>t.n===n);
 const save=(me=ed)=>col().doc(me.id).update({tracks:me.tracks,bpm:me.bpm,key:me.key,mix:me.mix}).catch(e=>{fail();if(ed===me)say(saveError(e));throw e});
 // บอกสาเหตุที่บันทึกไม่ได้
-const saveError=e=>'บันทึกไม่สำเร็จ: '+({'permission-denied':'Firebase ไม่อนุญาตให้เขียน ตรวจ Firestore Rules','unauthenticated':'หมดเวลาเข้าสู่ระบบ ให้ออกจากระบบแล้วเข้าใหม่','not-found':'ไม่พบโปรเจกต์นี้บน Firebase','resource-exhausted':'โควตา Firebase เต็ม'}[e.code]||e.message)+' ['+(e.code||e.name)+']';
+const saveError=e=>'บันทึกไม่สำเร็จ: '+e.message;
 // ชิ้นเสียงใน track (ตัดแบ่งแล้วมีหลายชิ้นจากไฟล์เดียวกัน) เลือกด้วยคีย์ "track:ลำดับ"
 const parts=t=>t?.file?t.parts||[{start:t.start||0,off:0}]:[];
 const partDur=(p,buf)=>Math.max(0,Math.min(p.dur??Infinity,buf.duration-(p.off||0)));
@@ -5071,7 +4986,7 @@ addEventListener('keydown',e=>{
 },true);
 $('rec').onclick=toggleRec;
 const MENUS={
-  file:()=>[['ใหม่',newProject],['เปิด… (Ctrl+O)',openPicker],['บันทึก (Ctrl+S)',()=>$('savebtn').click()],['บันทึกเป็น… (Ctrl+Shift+S)',saveAs],['บันทึกเวอร์ชันใหม่ (Ctrl+Alt+S)',saveNewVersion],['บันทึกเป็นสำเนา',saveCopy],['ส่งออกไฟล์โปรเจกต์ (รวมเสียง)',exportProject],['กู้กลับที่บันทึกล่าสุด / ประวัติเวอร์ชัน',showVersions],['นำเข้าไฟล์เสียง / วิดีโอ',()=>{fileTrack=ed.sel||1;$('file').click()}],['ส่งออกไฟล์เสียง',()=>{const p=projects().find(x=>x.id===ed.id);if(p)download({...p,tracks:ed.tracks,bpm:ed.bpm,key:ed.key,mix:ed.mix})}],['กลับหน้าโปรเจกต์',()=>$('back').click()]],
+  file:()=>[['ใหม่ (New)',newProject],['ใหม่จากไฟล์เสียง…',async()=>{if(await leaveOk()){$('newfile').accept=$('file').accept;$('newfile').click()}}],['เปิด… (Ctrl+O)',openPicker],['เปิดล่าสุด',openRecent],['บันทึก (Ctrl+S)',saveNow],['บันทึกเป็น… (Ctrl+Shift+S)',saveAs],['บันทึกเวอร์ชันใหม่ (Ctrl+Alt+S)',saveNewVersion],['ย้อนไปข้อมูลสำรอง (Backup)',showVersions],['นำเข้าไฟล์เสียง / วิดีโอ',()=>{fileTrack=ed.sel||1;$('file').click()}],['ส่งออก WAV / MP3 / FLAC / MIDI',()=>download({...curDoc(),tracks:ed.tracks,bpm:ed.bpm,key:ed.key,mix:ed.mix})]],
   edit:()=>[['ย้อนกลับ (Ctrl+Z)',()=>travel('past','future')],['ทำซ้ำ (Ctrl+Y)',()=>travel('future','past')],['คัดลอก (Ctrl+C)',()=>copyClips(ed.picked.size?[...ed.picked]:ed.sel?keysOf(ed.sel):[])],['วาง (Ctrl+V)',pasteClips],['ตัดแบ่ง',()=>splitClips([...ed.picked])],['ลบคลิปที่เลือก',()=>removeClips([...ed.picked])]],
   add:()=>[['เครื่องดนตรี / บีท',()=>$('beatBtn').click()],['ไฟล์เสียงลง track ที่เลือก',()=>{fileTrack=ed.sel||1;$('file').click()}],['Arm อัด track '+(ed.sel||1),()=>toggleArm(ed.sel||1)]],
   view:()=>[['Channel Rack (F6)',openRack],['Master Rack',openMr],['Automation Clip',openAuto],['Mixer',()=>$('mix').click()],['เครื่องดนตรี',()=>$('beatBtn').click()],['ซูมเข้า',()=>zoom(2)],['ซูมออก',()=>zoom(.5)]],
@@ -5318,11 +5233,11 @@ function drawTune(){
 }
 function settingsTab(theme){
   if(theme)stopTest();
-  $('tabAudio').hidden=theme;$('tabTheme').hidden=!theme;
-  $('tabBtnAudio').setAttribute('aria-selected',!theme);$('tabBtnTheme').setAttribute('aria-selected',theme);
+  for(const [id,on] of [['Audio',!theme],['Theme',theme===true],['Acct',theme==='acct']]){$('tab'+id).hidden=!on;$('tabBtn'+id).setAttribute('aria-selected',on)}
 }
 $('tabBtnAudio').onclick=()=>settingsTab(false);
 $('tabBtnTheme').onclick=()=>settingsTab(true);
+$('tabBtnAcct').onclick=()=>settingsTab('acct');
 addEventListener('resize',()=>{if(!fx.hidden)sizeFx()});
 applyTheme();
 
@@ -5350,100 +5265,92 @@ async function showVersions(){
       save().catch(()=>{});loadAudio();say('กู้คืนเวอร์ชันแล้ว');
     }})));
 }
-async function saveCopy(){
-  if(!ed||rec)return;
-  const me=ed;say('กำลังทำสำเนา…');
-  try{
-    const ref=col().doc(), pre=akey(me.id,'');
-    for(const k of await audioDb('getAllKeys'))if(k.startsWith(pre)&&!k.startsWith(pre+'ver/'))await audioDb('put',akey(ref.id,k.slice(pre.length)),await audioDb('get',k));
-    const roll=lsGet(rollKey(me.id));if(roll)lsSet(rollKey(ref.id),roll);
-    ref.set({name:(($('pname').value.trim()||'ไม่มีชื่อ')+' (สำเนา)').slice(0,60),created:new Date().toISOString(),bpm:me.bpm,key:me.key,tracks:me.tracks,mix:me.mix}).catch(fail);
-    say('ทำสำเนาแล้ว ดูได้ที่หน้าโปรเจกต์');
-  }catch(e){say('ทำสำเนาไม่สำเร็จ: '+e.message)}
-}
-// บันทึกโปรเจกต์: ไม่ต้องรอเซิร์ฟเวอร์ตอบ
-function saveNow(){
-  if(!ed)return;
-  const me=ed;
-  const sent=Promise.all([save(me),col().doc(me.id).update({name:$('pname').value.trim()||'ไม่มีชื่อ'})]);
-  say(navigator.onLine?'บันทึกแล้ว ✓ กำลังซิงก์…':'บันทึกแล้ว ✓ จะซิงก์เมื่อมีเน็ต');
-  keepVersion(me).catch(()=>{});
-  sent.then(()=>{if(ed===me)say('บันทึกแล้ว ✓ ซิงก์ขึ้นคลาวด์แล้ว')},e=>{if(ed===me)say(saveError(e))});
-}
-$('savebtn').onclick=saveNow;
-
-// ---------- ระบบโปรเจกต์แบบ FL Studio: ใหม่, เปิด, บันทึกเป็น, เวอร์ชันใหม่, ไฟล์โปรเจกต์, ออโต้เซฟ ----------
 const PROJ_EXT='.zxyntproj';
-const projName=()=>$('pname').value.trim()||'ไม่มีชื่อ';
-function switchTo(id){
-  let r=[];try{r=JSON.parse(lsGet('zx:recent'))||[]}catch(e){}
-  lsSet('zx:recent',JSON.stringify([id,current,...r].filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,20)));
-  leaveEditor();document.activeElement?.blur();openProject(id);
+const projName=()=>$('pname').value.trim()||'Untitled';
+const safeFile=n=>n.replace(/[\\/:*?"<>|]/g,'_')+PROJ_EXT;
+const toDataUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+async function projectBlob(me,name){
+  const data={app:'zxyntdaw',name,bpm:me.bpm,key:me.key,tracks:me.tracks,mix:me.mix,roll:lsGet(rollKey(me.id)),audio:{}}, pre=akey(me.id,'');
+  for(const k of await audioDb('getAllKeys'))if(k.startsWith(pre)&&!k.startsWith(pre+'ver/')){
+    const v=await audioDb('get',k);
+    data.audio[k.slice(pre.length)]=v instanceof ArrayBuffer||v instanceof Blob?{bin:await toDataUrl(new Blob([v]))}:{val:v};
+  }
+  return new Blob([JSON.stringify(data)],{type:'application/octet-stream'});
 }
-function newProject(){
-  if(rec)return;if(ed)saveNow();
-  const ref=col().doc();ref.set({name:'โปรเจกต์ '+(cache.length+1),created:new Date().toISOString(),tracks:[]}).catch(fail);switchTo(ref.id);
-}
-function openPicker(){
-  if(rec)return;
-  let r=[];try{r=JSON.parse(lsGet('zx:recent'))||[]}catch(e){}
-  const at=p=>{const i=r.indexOf(p.id);return i<0?99:i};
-  openSheet('เปิดโปรเจกต์','เรียงจากที่เปิดล่าสุด',[{label:'📂 เปิดจากไฟล์ '+PROJ_EXT,fn:importProject},
-    ...[...projects()].sort((a,b)=>at(a)-at(b)).map(p=>({label:p.name+(p.id===ed?.id?' (เปิดอยู่)':''),fn:()=>{if(p.id===ed?.id||rec)return;if(ed)saveNow();switchTo(p.id)}}))]);
-}
-async function saveAs(name){
-  if(!ed||rec)return;
-  const me=ed;name??=prompt('บันทึกเป็น ชื่อโปรเจกต์',projName());
-  if(!name?.trim())return;
-  saveNow();say('กำลังบันทึก…');
+// คืนค่า true เมื่อเขียนไฟล์แล้ว, false เมื่อยกเลิกหรือผิดพลาด
+async function saveNow(as){
+  if(!ed||rec)return false;
+  const me=ed, p=curDoc();let name=projName(), handle=as===true?null:p.handle;
   try{
-    const ref=col().doc(), pre=akey(me.id,'');
-    for(const k of await audioDb('getAllKeys'))if(k.startsWith(pre)&&!k.startsWith(pre+'ver/'))await audioDb('put',akey(ref.id,k.slice(pre.length)),await audioDb('get',k));
-    const roll=lsGet(rollKey(me.id));if(roll)lsSet(rollKey(ref.id),roll);
-    if(ed!==me||rec)return;
-    ref.set({name:name.trim().slice(0,60),created:new Date().toISOString(),bpm:me.bpm,key:me.key,tracks:me.tracks,mix:me.mix}).catch(fail);
-    switchTo(ref.id);say('บันทึกเป็น “'+name.trim()+'” แล้ว');
-  }catch(e){say('บันทึกไม่สำเร็จ: '+e.message)}
+    if(!handle&&window.showSaveFilePicker){
+      handle=await showSaveFilePicker({suggestedName:safeFile(name)});
+      name=handle.name.replace(PROJ_EXT,'');
+    }else if(!handle&&(as===true||!p.saved)){
+      const n=prompt('ชื่อไฟล์โปรเจกต์',name);if(!n?.trim())return false;name=n.trim().slice(0,60);
+    }
+    if(handle&&await handle.requestPermission?.({mode:'readwrite'})==='denied')return false;
+    say('กำลังบันทึก…');
+    await save(me);const blob=await projectBlob(me,name);
+    if(handle){const w=await handle.createWritable();await w.write(blob);await w.close()}
+    else saveBlob(blob,safeFile(name));
+    Object.assign(p,{name,handle,saved:true,dirty:false});await persist(p);
+    if(ed===me){$('pname').value=name;showDirty();say(handle?'บันทึกแล้ว: '+safeFile(name):'ดาวน์โหลดไฟล์ '+safeFile(name)+' แล้ว')}
+    keepVersion(me).catch(()=>{});if(driveOk())cloudUpload();return true;
+  }catch(e){if(e.name!=='AbortError')say(saveError(e));return false}
 }
+$('savebtn').onclick=()=>saveNow();
+const saveAs=()=>saveNow(true);
 // แบบ FL: ชื่อ → ชื่อ_2 → ชื่อ_3
 function saveNewVersion(){
-  if(!ed)return;
-  const m=projName().match(/^(.*?)(?:_(\d+))?$/), taken=new Set(projects().map(p=>p.name));
-  let n=+(m[2]||1)+1;while(taken.has(m[1].slice(0,55)+'_'+n))n++;
-  return saveAs(m[1].slice(0,55)+'_'+n);
-}
-const toDataUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
-async function exportProject(){
   if(!ed||rec)return;
-  const me=ed, name=projName();saveNow();say('กำลังรวมไฟล์โปรเจกต์…');
-  try{
-    const data={app:'zxyntdaw',name,bpm:me.bpm,key:me.key,tracks:me.tracks,mix:me.mix,roll:lsGet(rollKey(me.id)),audio:{}}, pre=akey(me.id,'');
-    for(const k of await audioDb('getAllKeys'))if(k.startsWith(pre)&&!k.startsWith(pre+'ver/')){
-      const v=await audioDb('get',k);
-      data.audio[k.slice(pre.length)]=v instanceof ArrayBuffer||v instanceof Blob?{bin:await toDataUrl(new Blob([v]))}:{val:v};
-    }
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/octet-stream'}));
-    a.download=name.replace(/[\\/:*?"<>|]/g,'_')+PROJ_EXT;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    say('ส่งออกไฟล์โปรเจกต์แล้ว');
-  }catch(e){say('ส่งออกไม่สำเร็จ: '+e.message)}
+  const m=projName().match(/^(.*?)(?:_(\d+))?$/);
+  $('pname').value=m[1].slice(0,55)+'_'+(+(m[2]||1)+1);
+  return saveNow(true);
 }
-function importProject(){
+// ถามก่อนออกจากโปรเจกต์ที่ยังไม่บันทึก (งานยังอยู่ในรายการล่าสุดเสมอ)
+async function leaveOk(){
+  if(rec)return false;
+  if(curDoc()?.dirty&&confirm('บันทึก “'+projName()+'” ลงไฟล์ก่อนไหม'))return saveNow();
+  return true;
+}
+function switchTo(id){
+  const old=curDoc();
+  leaveEditor();document.activeElement?.blur();openProject(id);
+  if(old&&old.id!==id&&!old.saved&&!old.dirty)col().doc(old.id).delete().catch(()=>{});
+}
+function blankProject(){
+  const ref=col().doc();
+  ref.set({name:'Untitled',opened:Date.now(),tracks:[]}).catch(fail);
+  return ref.id;
+}
+async function newProject(){if(await leaveOk())switchTo(blankProject())}
+async function openRecent(){
+  if(!await leaveOk())return;
+  const list=cache.filter(p=>p.id!==current&&(p.saved||p.dirty)).sort((a,b)=>(b.opened||0)-(a.opened||0)).slice(0,20);
+  if(!list.length)return say('ยังไม่มีโปรเจกต์ล่าสุด');
+  openSheet('เปิดล่าสุด','* = มีการแก้ไขที่ยังไม่ได้บันทึกลงไฟล์',list.map(p=>({label:(p.dirty?'* ':'')+p.name,fn:()=>{p.opened=Date.now();persist(p);switchTo(p.id)}})));
+}
+async function openFile(f,handle){
+  try{
+    say('กำลังเปิดไฟล์…');
+    const d=JSON.parse(await f.text());
+    if(d.app!=='zxyntdaw'||!Array.isArray(d.tracks))return say('ไฟล์นี้ไม่ใช่โปรเจกต์ '+PROJ_EXT);
+    const ref=col().doc();
+    for(const [k,v] of Object.entries(d.audio||{}))await audioDb('put',akey(ref.id,k),v.bin?await (await fetch(v.bin)).arrayBuffer():v.val);
+    if(d.roll)lsSet(rollKey(ref.id),d.roll);
+    const doc={name:f.name.replace(PROJ_EXT,'').slice(0,60),opened:Date.now(),tracks:d.tracks,saved:true,handle};
+    for(const k of ['bpm','key','mix'])if(d[k]!==undefined)doc[k]=d[k];
+    await ref.set(doc);switchTo(ref.id);
+  }catch(e){say('เปิดไฟล์ไม่สำเร็จ: '+e.message)}
+}
+async function openPicker(){
+  if(!await leaveOk())return;
+  if(window.showOpenFilePicker){
+    try{const [h]=await showOpenFilePicker();await openFile(await h.getFile(),h)}catch(e){if(e.name!=='AbortError')say('เปิดไฟล์ไม่สำเร็จ: '+e.message)}
+    return;
+  }
   const inp=document.createElement('input');inp.type='file';
-  inp.onchange=async()=>{
-    const f=inp.files[0];if(!f||rec)return;
-    try{
-      say('กำลังเปิดไฟล์…');
-      const d=JSON.parse(await f.text());
-      if(d.app!=='zxyntdaw'||!Array.isArray(d.tracks))return say('ไฟล์นี้ไม่ใช่โปรเจกต์ '+PROJ_EXT);
-      const ref=col().doc();
-      for(const [k,v] of Object.entries(d.audio||{}))await audioDb('put',akey(ref.id,k),v.bin?await (await fetch(v.bin)).arrayBuffer():v.val);
-      if(d.roll)lsSet(rollKey(ref.id),d.roll);
-      if(ed)saveNow();
-      const doc={name:String(d.name||f.name).slice(0,60),created:new Date().toISOString(),tracks:d.tracks};
-      for(const k of ['bpm','key','mix'])if(d[k]!==undefined)doc[k]=d[k];
-      ref.set(doc).catch(fail);switchTo(ref.id);
-    }catch(e){say('เปิดไฟล์ไม่สำเร็จ: '+e.message)}
-  };
+  inp.onchange=()=>inp.files[0]&&openFile(inp.files[0]);
   inp.click();
 }
 // ออโต้เซฟสำรองทุก 5 นาที (เก็บเฉพาะเมื่อมีการเปลี่ยนแปลง)
@@ -5580,7 +5487,130 @@ const BANK={
 'Percussion':['sine',.002,.7,.35,0,2.76,'Bells|Blip Perc|Clap Slap|Electro Splat|FM Gamelan|General MIDI Drums|General MIDI Percussion|Glockenspiel|Kalimba|Log Drum|Marimba|Steel Drum|Tabla|Taiko|Timpani|Tubular Bells|Vibraphone|Xylophone']};
 const KITS={'Drum Kits':'Rock|Afro Cuban Percussion|Ballad|Blues|Bossa Nova|Brooklyn|Brush|Chill Wave|Cinematic Classic|Cinematic Vast|Classic Rock|Clean Break|Compton|Country|Crunchy Acoustic|Drive|Dry|Dumpy|Empire|Flare|Funk|Fusion|Gritty|Groove|Hard Rock|Hip Hop|HOT Pop|Indie Rock|Jazz|Latin|Live|Lofi Hop|Matt|Modern Metal|Motorcity|Natty|Neo Soul|Nifty|Pop Rock|Post Punk|Psychedelic|Punchy|R&B|Raw|Reggae|Soul|Steve Jackson|Thump|Trash|Vintage Ribbon',
 'Drum Pads':'606|8 Bit Chiptune|808|909|Abstract Hip Hop|Atlanta Hip Hop|Bedroom|Boom Bap|Boom Bap Classic|Boom Bap Urban|Breakcore|Classic House|Dark Hip Hop|DNB|Dubstep|EDM|Electro Pop|Fat 90\'s|Freestyle|Future Trap|Glitch|Hardstyle|IDM|Industrial|James Alister|Jersey Club|LCD|Neptunian|New Wave|Nu House|Percussion Plonk|Pillow|Prince|Puppet|SFX|Sinister Trap|Synth|Techno Brute|Techno Throwback|Textures|Trap|Ultraphat 808|Vintage Hip Hop'};
-const SYN=BANK, CATS={'กลอง':Object.keys(DRUM),...Object.fromEntries(Object.keys(BANK).map(k=>[k,[k]]))};
+// ---------- ซินธ์ปรับเสียงได้ (แนวเดียวกับเครื่องสังเคราะห์ใน FL Studio) ----------
+const WAVES=['sine','triangle','sawtooth','square'];
+// [key, ชื่อ, ต่ำสุด, สูงสุด, ขั้น]
+const SYN_COMMON=[['vol','Volume',0,1,.01],['a','Attack',.001,2,.001],['d','Decay',.02,3,.01],['s','Sustain',0,1,.01],['r','Release',.01,3,.01],
+  ['cut','Cutoff',80,18000,10],['res','Resonance',.1,18,.1],['env','Filter Env',0,6,.1],['fdec','Filter Decay',.02,2,.01],['drive','Drive',0,1,.05],['vib','Vibrato',0,60,1],['rate','LFO Speed',.1,12,.1],['wah','LFO > Filter',0,1,.05]];
+const SYN_DEF={vol:.3,a:.005,d:.3,s:.7,r:.15,cut:9000,res:.7,env:0,fdec:.3,drive:0,vib:0,rate:5,wah:0};
+const SYNTHS={
+  'Tri Osc':{info:'ออสซิลเลเตอร์ 3 ตัวผสมกัน',
+    params:[['w1','Osc 1 คลื่น',0,3,1],['w2','Osc 2 คลื่น',0,3,1],['w3','Osc 3 คลื่น',0,3,1],['semi2','Osc 2 ครึ่งเสียง',-24,24,1],['semi3','Osc 3 ครึ่งเสียง',-24,24,1],['fine','Detune',0,50,1],['mix2','Osc 2 ระดับ',0,1,.05],['mix3','Osc 3 ระดับ',0,1,.05]],
+    def:{w1:2,w2:3,w3:0,semi2:0,semi3:-12,fine:8,mix2:.6,mix3:.5},
+    presets:{'Init':{},'Fat Lead':{fine:18,mix2:.9,cut:5200,env:1.5,vib:8},'Soft Keys':{w1:1,w2:0,w3:0,semi2:12,mix2:.25,s:.3,d:.9,cut:3500},'Warm Pad':{a:.45,r:1.2,s:.85,cut:1800,fine:14,vol:.22},'Pluck':{s:0,d:.25,cut:700,env:4,fdec:.18,res:3},'Retro Square':{w1:3,w2:3,semi2:12,mix2:.35,mix3:0,cut:6000}}},
+  'FM Lab':{info:'สังเคราะห์แบบ FM: ระฆัง อีเปียโน เบสโลหะ',
+    params:[['ratio','Ratio',.25,12,.25],['index','FM Amount',0,12,.1],['isus','FM Sustain',0,1,.05],['idec','FM Decay',.02,3,.01],['fine','Detune',0,30,1]],
+    def:{ratio:1,index:2,isus:.3,idec:.4,fine:3},
+    presets:{'E-Piano':{ratio:1,index:1.6,d:1.4,s:.25,r:.3},'Glass Bell':{ratio:3.5,index:4,isus:.1,idec:1.5,d:2,s:0,r:1.5},'Metal Bass':{ratio:.5,index:5,isus:.2,idec:.18,d:.4,s:.6,vol:.4},'Brassy':{ratio:1,index:3.5,isus:.8,a:.06,s:.85},'Marimba':{ratio:4,index:2,isus:0,idec:.08,d:.5,s:0},'Organ FM':{ratio:2,index:1,isus:1,s:1,r:.05}}},
+  'Wire Pluck':{info:'จำลองสายดีด: กีตาร์ พิณ โกโต',
+    params:[['damp','Sustain สาย',.9,.999,.001],['bright','ความสว่าง',.05,1,.05],['pick','ตำแหน่งดีด',0,.5,.01]],
+    def:{damp:.994,bright:.6,pick:.15,s:1,d:.3,r:.25,vol:.6},
+    presets:{'Nylon':{bright:.35},'Steel':{bright:.9,damp:.996},'Harp':{damp:.998,bright:.5,pick:.4,r:.9},'Muted':{damp:.95,bright:.3,r:.05},'Koto':{bright:1,pick:.08},'Electric Drive':{bright:.8,damp:.998,drive:.7,vol:.35,cut:4500}}},
+  'Harmonics':{info:'ผสมฮาร์มอนิกแบบ additive',
+    params:[['count','จำนวนฮาร์มอนิก',1,48,1],['tilt','ความชันเสียงแหลม',0,3,.05],['even','ฮาร์มอนิกคู่',0,1,.05],['fine','Detune',0,30,1]],
+    def:{count:12,tilt:1.2,even:.6,fine:4},
+    presets:{'Organ':{count:8,tilt:.6,even:.8,s:1,d:.1,r:.06},'Hollow':{even:0,count:20},'Choir Air':{count:6,tilt:1.6,a:.35,r:1,vib:14,s:.9},'Bright Stack':{count:40,tilt:.7,env:2,cut:2500},'Sine Keys':{count:3,tilt:2,s:.2,d:1},'Buzz':{count:48,tilt:.25,drive:.4,vol:.2}}},
+  'Saw Stack':{info:'ซอว์ซ้อนหลายเสียงแบบ Supersaw',
+    params:[['voices','จำนวนเสียง',1,9,1],['spread','Detune',0,60,1],['width','ความกว้างสเตอริโอ',0,1,.05],['sub','Sub',0,1,.05]],
+    def:{voices:7,spread:22,width:.8,sub:.3,a:.01,r:.3,vol:.25},
+    presets:{'Trance Lead':{},'Wide Pad':{a:.5,r:1.4,cut:3200,spread:30,width:1,vol:.2},'Future Chord':{s:.5,d:.35,env:2.5,cut:1800,wah:.3,rate:4},'Big Drop':{voices:9,spread:35,drive:.3,sub:.7},'Stab':{s:0,d:.22,env:3,cut:900,fdec:.15},'Hoover':{spread:55,vib:25,rate:6,sub:.8}}},
+  'Sub Bass':{info:'เบสซินธ์ มี sub และสไลด์เสียง',
+    params:[['wave','คลื่น',0,3,1],['sub','Sub',0,1,.05],['glide','สไลด์ (วินาที)',0,.4,.01],['from','สไลด์จาก (ครึ่งเสียง)',-24,24,1]],
+    def:{wave:2,sub:.8,glide:0,from:-12,cut:700,env:2,fdec:.2,res:4,vol:.4,r:.08},
+    presets:{'Deep Sub':{wave:0,env:0,cut:2000,s:1},'Acid':{res:14,env:3.5,fdec:.16,sub:0,drive:.35,vol:.3},'808 Slide':{wave:0,d:1.4,s:0,r:.3,glide:.09,from:12,env:0,cut:3000,drive:.25,vol:.6},'Reese':{sub:.4,wah:.35,rate:2,cut:900},'Square Bass':{wave:3,cut:1100},'Growl':{wah:.9,rate:6,res:9,drive:.6,vol:.28}}}
+};
+for(const [name,x] of Object.entries(SYNTHS))BANK[name]=['sawtooth',.01,.5,.3,4000,0,Object.keys(x.presets).join('|')];
+const synPreset=name=>{const x=SYNTHS[name], n=song.v[name];return x.presets[n]?n:Object.keys(x.presets)[0]};
+const synP=name=>({...SYN_DEF,...SYNTHS[name].def,...SYNTHS[name].presets[synPreset(name)],...song.v.syn?.[name]});
+const KS=new Map();
+function wireBuf(rate,f,p,sec){
+  const key=[rate,f.toFixed(2),p.damp,p.bright,p.pick,Math.ceil(sec*4)].join();
+  let b=KS.get(key);if(b)return b;
+  const N=Math.max(2,Math.floor(rate/f-.5)), len=Math.ceil(Math.ceil(sec*4)/4*rate), seed=new Float32Array(N);
+  let x=1234567, low=0;
+  for(let i=0;i<N;i++){x=(x*16807)%2147483647;low+=p.bright*(x/1073741823-1-low);seed[i]=low}
+  const gap=Math.round(N*p.pick), y=new Float32Array(len);
+  let peak=1e-6;
+  for(let i=0;i<N&&i<len;i++){y[i]=seed[i]-(gap?seed[(i+gap)%N]:0);peak=Math.max(peak,Math.abs(y[i]))}
+  for(let i=0;i<N&&i<len;i++)y[i]/=peak;
+  for(let i=N;i<len;i++)y[i]=p.damp*.5*(y[i-N]+(y[i-N-1]||0));
+  b=new AudioBuffer({numberOfChannels:1,length:len,sampleRate:rate});b.copyToChannel(y,0);
+  if(KS.size>200)KS.clear();KS.set(key,b);return b;
+}
+function synthVoice(c,name,out,t,midi,dur){
+  const p=synP(name), f=440*2**((midi-69)/12), off=t+Math.max(dur,p.a), end=off+p.r+.05;
+  // สาย: ตัวเสียง -> filter -> drive -> ADSR -> release -> ช่อง
+  const rel=c.createGain(), amp=c.createGain(), lp=c.createBiquadFilter();
+  rel.connect(out);amp.connect(rel);
+  rel.gain.setValueAtTime(1,t);rel.gain.setValueAtTime(1,off);rel.gain.linearRampToValueAtTime(0,off+p.r);
+  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(p.vol,t+p.a);amp.gain.setTargetAtTime(p.vol*p.s,t+p.a,p.d/3);
+  lp.type='lowpass';lp.Q.value=p.res;
+  lp.frequency.setValueAtTime(Math.min(18000,p.cut*2**p.env),t);lp.frequency.setTargetAtTime(p.cut,t,p.fdec/3);
+  if(p.drive){const w=c.createWaveShaper(), curve=new Float32Array(512), k=1+p.drive*8;for(let i=0;i<512;i++)curve[i]=Math.tanh((i/255.5-1)*k)/Math.tanh(k);w.curve=curve;lp.connect(w).connect(amp)}else lp.connect(amp);
+  const lfo=(depth,target)=>{const o=c.createOscillator(), g=c.createGain();o.frequency.value=p.rate;g.gain.value=depth;o.connect(g).connect(target);o.start(t);o.stop(end)};
+  if(p.wah)lfo(p.cut*p.wah*.9,lp.frequency);
+  const gain=(v,to=lp)=>{const g=c.createGain();g.gain.value=v;g.connect(to);return g};
+  const osc=(type,freq,level=1,cents=0,to=lp)=>{
+    const o=c.createOscillator();if(typeof type==='string')o.type=type;else o.setPeriodicWave(type);
+    o.frequency.setValueAtTime(freq,t);o.detune.value=cents;o.connect(level===1?to:gain(level,to));o.start(t);o.stop(end);
+    if(p.vib)lfo(p.vib,o.detune);return o;
+  };
+  if(name==='Tri Osc'){
+    osc(WAVES[p.w1],f);
+    if(p.mix2)osc(WAVES[p.w2],f*2**(p.semi2/12),p.mix2,p.fine);
+    if(p.mix3)osc(WAVES[p.w3],f*2**(p.semi3/12),p.mix3,-p.fine);
+  }else if(name==='FM Lab'){
+    for(const cents of p.fine?[-p.fine,p.fine]:[0]){
+      const car=osc('sine',f,p.fine?.6:1,cents), m=c.createOscillator(), depth=c.createGain(), full=f*p.ratio*p.index;
+      m.frequency.value=f*p.ratio;depth.gain.setValueAtTime(full,t);depth.gain.setTargetAtTime(full*p.isus,t,p.idec/3);
+      m.connect(depth).connect(car.frequency);m.start(t);m.stop(end);
+    }
+  }else if(name==='Wire Pluck'){
+    const src=c.createBufferSource(), N=Math.max(2,Math.floor(c.sampleRate/f-.5));
+    src.buffer=wireBuf(c.sampleRate,f,p,Math.min(5,end-t));src.playbackRate.value=f*(N+.5)/c.sampleRate;src.connect(lp);src.start(t);src.stop(end);
+  }else if(name==='Harmonics'){
+    const re=new Float32Array(p.count+1), im=new Float32Array(p.count+1);
+    for(let k=1;k<=p.count;k++)im[k]=k**-p.tilt*(k%2?1:p.even);
+    const wave=c.createPeriodicWave(re,im);
+    for(const cents of p.fine?[-p.fine,p.fine]:[0])osc(wave,f,p.fine?.6:1,cents);
+  }else if(name==='Saw Stack'){
+    const n=p.voices, level=1/Math.sqrt(n);
+    for(let i=0;i<n;i++){
+      const x=n>1?i/(n-1)*2-1:0, pan=c.createStereoPanner();pan.pan.value=(i%2?-1:1)*Math.abs(x)*p.width;pan.connect(lp);
+      osc('sawtooth',f,level,x*p.spread,pan);
+    }
+    if(p.sub)osc('square',f/2,p.sub*.5);
+  }else{
+    const main=osc(WAVES[p.wave],f,.7), sub=p.sub?osc('sine',f/2,p.sub):null;
+    if(p.glide)for(const [o,hz] of [[main,f],[sub,f/2]])if(o){o.frequency.setValueAtTime(hz*2**(p.from/12),t);o.frequency.exponentialRampToValueAtTime(hz,t+p.glide)}
+  }
+}
+// หน้าปรับเสียงของซินธ์
+let synDlg=null;
+function openSynth(name){
+  if(!synDlg){synDlg=document.createElement('dialog');synDlg.id='synDlg';document.body.append(synDlg);
+    synDlg.addEventListener('close',()=>{if(!ed)return;drawRack();if($('roll').open)drawRoll(padName,true);else if(!$('beat').hidden)beatPanel()});}
+  let touched=false;
+  const before=()=>{if(!touched&&!rackBox.hidden){rackSave();touched=true}};
+  const play=m=>preview(name,m);
+  const draw=()=>{
+    const x=SYNTHS[name], p=synP(name), head=el('header','syn-head'), body=el('div','syn-body'), keys=el('div','syn-keys');
+    const pre=picker('พรีเซ็ต',Object.keys(x.presets).map(k=>[k,k]),synPreset(name),v=>{before();song.v[name]=v;delete song.v.syn?.[name];changed();draw();play(pitch(name))});
+    head.append(el('strong','',name),pre,btn('คืนค่าพรีเซ็ต',null,()=>{before();delete song.v.syn?.[name];changed();draw()}),btn('✕','ปิด',()=>synDlg.close()));
+    for(const [key,label,min,max,step] of [...x.params,...SYN_COMMON]){
+      const w=el('label','',label), i=el('input'), o=el('output'), show=v=>o.textContent=/^w(1|2|3|ave)$/.test(key)?WAVES[v].slice(0,3):v;
+      Object.assign(i,{type:'range',min,max,step});i.value=p[key];i.setAttribute('aria-label',label);i.dataset.syn=key;show(p[key]);
+      i.oninput=()=>{before();((song.v.syn??={})[name]??={})[key]=+i.value;show(+i.value)};
+      i.onchange=()=>{changed();play(pitch(name))};
+      w.append(i,o);body.append(w);
+    }
+    const base=pitch(name);
+    for(let k=0;k<13;k++){const b=btn(NN[k%12],'ลองเสียง '+noteName(base+k),()=>play(base+k));if([1,3,6,8,10].includes(k))b.className='bk';keys.append(b)}
+    synDlg.textContent='';synDlg.append(head,el('p','syn-info',x.info),body,keys);
+  };
+  draw();synDlg.showModal();
+}
+const SYN=BANK, CATS={'กลอง':Object.keys(DRUM),...Object.fromEntries([...Object.keys(SYNTHS),...Object.keys(BANK)].map(k=>[k,[k]]))};
 const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], noteName=m=>NN[m%12]+(Math.floor(m/12)-1);
 let song={bars:1,n:{},v:{}}, songId=null, loopSrc=null, loopRun=0, loopT0=0, loopLen=1, noteLen=2, lock=true, chord=false, curFrame=0, openCats={'กลอง':true};
 const variants=name=>BANK[name]?BANK[name][6].split('|'):[name];
@@ -5600,7 +5630,7 @@ const GMV=[['banjo','Banjo'],['acoustic_guitar_nylon','Nylon|Ukulele'],['acousti
 ['alto_sax','Alto Sax'],['tenor_sax','Tenor Sax'],['bagpipe','Bagpipe'],['bassoon','Bassoon'],['clarinet','Clarinet'],['harmonica','Harmonica|Melodica'],['oboe','Oboe'],['pan_flute','Pan Flute|Bottle|Suling'],['whistle','Whistle'],['flute','Flute'],
 ['glockenspiel','Glocken'],['kalimba','Kalimba'],['marimba','Marimba|Log Drum'],['steel_drums','Steel Drum'],['timpani','Timpani'],['tubular_bells','Tubular|Bells'],['vibraphone','Vibraphone'],['xylophone','Xylophone'],['choir_aahs','Choir|Ahh'],['voice_oohs','Ooh|Vocals']];
 const BUF=new Map(), REQ=new Map(), FLAT=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
-const gmOf=(cat,sound)=>/808|Synth Bass|Leads|Pads|^Synths/.test(cat)?null:GMV.find(([,r])=>new RegExp(r).test(sound))?.[0];
+const gmOf=(cat,sound)=>SYNTHS[cat]||/808|Synth Bass|Leads|Pads|^Synths/.test(cat)?null:GMV.find(([,r])=>new RegExp(r).test(sound))?.[0];
 // ตัดช่วงเงียบหัวไฟล์แซมเปิล ให้เสียงออกทันทีที่กด
 function trim(b){
   const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.004)i++;
@@ -5641,6 +5671,7 @@ function hit(c,name,t,midi,dur,velocity=100){
     return;
   }
   if(!DRUM[name]&&!BANK[name])return;
+  if(SYNTHS[name])return synthVoice(c,name,g,t,midi,dur);
   const gm=!DRUM[name]&&gmOf(name,soundOf(name));
   if(gm){const key=gm+':'+Math.max(21,Math.min(108,midi)), b=BUF.get(key);
     if(b){const o=c.createBufferSource();o.buffer=b;o.connect(g);g.gain.setValueAtTime(.9,t);g.gain.setTargetAtTime(0,t+dur,.08);o.start(t);o.stop(t+dur+.6);return}
@@ -5741,7 +5772,7 @@ async function preview(name,m,v){
   audio();if(ac.state==='suspended')ac.resume();
   const g=ac.createGain();g.connect(bus());
   const live={destination:g,sampleRate:ac.sampleRate};
-  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer','createStereoPanner'])live[k]=(...a)=>ac[k](...a);
+  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer','createStereoPanner','createPeriodicWave'])live[k]=(...a)=>ac[k](...a);
   hit(live,name,ac.currentTime,m,.35,v);setTimeout(()=>g.disconnect(),4000);
 }
 let applying=Promise.resolve();
@@ -5752,7 +5783,7 @@ function syncNow(){
   const json=JSON.stringify(song);if(json===tr.before)return;tr.before=json;
   applying=applying.then(()=>json===tr.before&&applyInst(tr.n,JSON.parse(json))).catch(()=>say('สร้างเสียงไม่สำเร็จ ลองอีกครั้ง'));
 }
-function changed(){fit();syncTrack();if(!trackRoll)try{localStorage.setItem('zx:roll:'+ed.id,JSON.stringify(song))}catch(e){}if(loopSrc)beatLoop()}
+function changed(){const d=curDoc();if(d&&!d.dirty){d.dirty=true;persist(d).catch(fail);showDirty()}fit();syncTrack();if(!trackRoll)try{localStorage.setItem('zx:roll:'+ed.id,JSON.stringify(song))}catch(e){}if(loopSrc)beatLoop()}
 async function beatInsert(reps,data){
   const me=ed;
   if(rec)return say('หยุดอัดก่อนจึงจะใส่บีทได้');
@@ -5791,7 +5822,11 @@ function picker(label,options,value,fn){
 const toggle=(text,on,fn)=>{const b=btn(text,null,()=>{const v=fn();b.setAttribute('aria-pressed',v)});b.setAttribute('aria-pressed',on);return b};
 const loopBtn=()=>{const b=btn(trackRoll?'▶ / ■ เล่น':'ฟังลูป',null,()=>loopSrc?beatStop():trackRoll?playBoth():beatLoop());b.className='loopbtn';b.setAttribute('aria-pressed',!!loopSrc);return b};
 const barPick=redraw=>picker('ความยาวแพตเทิร์น',[1,2,4].map(n=>['ยาว '+n+' ห้อง',n]),song.bars,v=>{song.bars=+v;changed();redraw()});
-const soundPick=name=>picker('แบบเสียง '+name,variants(name).map(x=>[x,x]),song.v[name]||variants(name)[0],v=>{song.v[name]=v;changed();preview(name,pitch(name))});
+const soundPick=name=>{
+  const pick=picker('แบบเสียง '+name,variants(name).map(x=>[x,x]),song.v[name]||variants(name)[0],v=>{song.v[name]=v;delete song.v.syn?.[name];changed();preview(name,pitch(name))});
+  if(!SYNTHS[name])return pick;
+  const box=el('span','syn-pick');box.append(pick,btn('🎛 ปรับเสียง','ปรับเสียง '+name,()=>openSynth(name)));return box;
+};
 function kitPick(){
   const s=picker('ชุดกลอง',[],'',v=>{song.v.kit=v;changed();preview('Kick',0)});
   for(const [label,names] of Object.entries(KITS)){const g=document.createElement('optgroup');g.label=label;for(const n of names.split('|'))g.append(new Option(n,n));s.append(g)}
@@ -5817,7 +5852,7 @@ function press(id,m,v=100){
   if(keysDown.has(id)||!ed||padName==='กลอง')return;
   audio();const g=ac.createGain();g.connect(bus());
   const live={destination:g,sampleRate:ac.sampleRate};
-  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer','createStereoPanner'])live[k]=(...a)=>ac[k](...a);
+  for(const k of ['createGain','createOscillator','createBiquadFilter','createWaveShaper','createBufferSource','createBuffer','createStereoPanner','createPeriodicWave'])live[k]=(...a)=>ac[k](...a);
   hit(live,padName,ac.currentTime,m,6,v);
   const note={g,m,v,name:padName}, s=recStep();
   if(s!==undefined){note.at=ac.currentTime;note.s=s}
@@ -6322,7 +6357,7 @@ async function applyInst(i,data,at){
   if(ed!==me||!track(i)?.inst)return;
   commit();const t=track(i), start=at??instStart(t);
   const copies=at===undefined?parts(t).filter(q=>midiPart(t,q)&&!q.off):[];
-  t.inst={ch,start,song:data};t.name='♪ '+sound;delete t.parts;
+  t.inst={ch,start,song:data};t.name='♪ '+(SYNTHS[ch]?ch+' · ':'')+sound;delete t.parts;
   if(buf){me.cache.set(aid,buf);Object.assign(t,{file:t.name,aid,start})}else{delete t.file;delete t.aid;delete t.start}
   if(buf&&copies.length>1){t.parts=copies.map(q=>({start:q.start,off:0}));t.start=Math.min(...t.parts.map(q=>q.start))}
   swapTrack(i);drawTrack(i);layout();
@@ -6351,7 +6386,7 @@ function addInst(ch,i,start){
   if(track(i)?.file||track(i)?.inst)return say('ลากไปใส่ track ที่ว่างเท่านั้น');
   const sound=ch==='กลอง'?song.v.kit||'Rock':song.v[ch]||variants(ch)[0];
   commit();let t=track(i);if(!t)ed.tracks.push(t={n:i});
-  t.inst={ch,start,song:{bars:1,n:{},v:ch==='กลอง'?{kit:sound}:{[ch]:sound}}};t.name='♪ '+sound;
+  t.inst={ch,start,song:{bars:1,n:{},v:ch==='กลอง'?{kit:sound}:{[ch]:sound,...(song.v.syn?.[ch]&&{syn:{[ch]:{...song.v.syn[ch]}}})}}};t.name='♪ '+(SYNTHS[ch]?ch+' · ':'')+sound;
   ed.sel=i;save();build();openTrackRoll(i);
 }
 // ลากเครื่องดนตรีไปวางบน track (ใช้ได้ทั้งเมาส์และนิ้ว) แตะเฉย ๆ = ใส่ track ว่างอันแรก
@@ -6803,8 +6838,87 @@ $('bpm').addEventListener('change',()=>setTimeout(()=>{
   for(const t of ed?.tracks||[])if(t.inst&&t.file&&!t.parts){const n=t.n;applying=applying.then(()=>track(n)?.inst&&applyInst(n,JSON.parse(JSON.stringify(track(n).inst.song)))).catch(()=>say('สร้างเสียงไม่สำเร็จ ลองอีกครั้ง'))}
 }));
 
-addEventListener('hashchange',render);
-mode(false);render();
+// ---------- Google Drive ของผู้ใช้ (ไม่บังคับ) ----------
+// วาง OAuth Client ID (ชนิด Web application) จาก Google Cloud Console ตรงนี้
+const GOOGLE_CLIENT_ID='1096368641419-hahegfgvndn54gpraf654t5c3rtunrpu.apps.googleusercontent.com';
+const CLOUD_MAX=500*1024*1024, API='https://www.googleapis.com/drive/v3', UP='https://www.googleapis.com/upload/drive/v3/files';
+let gToken='', gExpire=0, gClient=null, cloudBusy=false;
+const driveOk=()=>gToken&&Date.now()<gExpire;
+const acct=t=>{$('acctMsg').textContent=t;say(t)};
+function acctUi(email){$('acctOut').hidden=!!email;$('acctIn').hidden=!email;$('acctName').textContent=email||''}
+async function gFetch(url,opt={}){
+  if(!driveOk()){acctUi('');throw new Error('หมดเวลาเข้าสู่ระบบ กดเข้าสู่ระบบด้วย Google อีกครั้ง')}
+  const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+gToken}});
+  if(r.ok)return r;
+  if(r.status===401){gToken='';acctUi('')}
+  const e=new Error((await r.json().catch(()=>null))?.error?.message||'Drive ตอบกลับ '+r.status);e.status=r.status;throw e;
+}
+function signIn(){
+  if(!GOOGLE_CLIENT_ID)return acct('ยังไม่ได้ใส่ GOOGLE_CLIENT_ID ในไฟล์ index.html');
+  if(!window.google?.accounts)return acct('โหลดระบบของ Google ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่');
+  gClient??=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:async t=>{
+      if(t.error)return acct('เข้าสู่ระบบไม่สำเร็จ');
+      gToken=t.access_token;gExpire=Date.now()+(t.expires_in-60)*1000;
+      try{const d=await (await gFetch(API+'/about?fields=user(emailAddress)')).json();acctUi(d.user.emailAddress);acct('เข้าสู่ระบบแล้ว')}
+      catch(e){acct('เชื่อมต่อ Drive ไม่สำเร็จ: '+e.message)}
+    },
+    error_callback:()=>acct('หน้าต่างเข้าสู่ระบบถูกปิดหรือถูกบล็อก')});
+  gClient.requestAccessToken();
+}
+$('signIn').onclick=signIn;
+$('signOutBtn').onclick=()=>{window.google?.accounts.oauth2.revoke(gToken);gToken='';acctUi('');acct('ออกจากระบบแล้ว')};
+async function cloudUpload(){
+  if(!ed||rec||cloudBusy)return;
+  cloudBusy=true;
+  try{
+    const me=ed, p=curDoc(), name=projName();
+    acct('กำลังอัปโหลดลง Drive…');
+    await save(me);const blob=await projectBlob(me,name);
+    if(blob.size>CLOUD_MAX)return acct('โปรเจกต์ใหญ่เกิน 500 MB ให้บันทึกเป็นไฟล์แทน');
+    const meta={name:safeFile(name),appProperties:{zx:'1'}};
+    // ชื่อเดิมเขียนทับไฟล์เดิม ชื่อใหม่ (เวอร์ชันใหม่) สร้างไฟล์ใหม่
+    const start=id=>gFetch(UP+(id?'/'+id:'')+'?uploadType=resumable',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta)});
+    const old=p.gname===name?p.gid:null;
+    const r=await start(old).catch(e=>{if(old&&e.status===404)return start(null);throw e});
+    const file=await (await gFetch(r.headers.get('Location'),{method:'PUT',body:blob})).json();
+    p.gid=file.id;p.gname=name;await persist(p);
+    acct('เก็บ “'+name+'” ลง Drive แล้ว');
+  }catch(e){acct('อัปโหลดไม่สำเร็จ: '+e.message)}
+  finally{cloudBusy=false}
+}
+async function cloudList(title,pick){
+  try{
+    const q=encodeURIComponent("appProperties has { key='zx' and value='1' } and trashed=false");
+    let list=[], page='';
+    do{const d=await (await gFetch(API+'/files?q='+q+'&orderBy=modifiedTime desc&pageSize=100&fields=nextPageToken,files(id,name,modifiedTime)'+(page?'&pageToken='+page:''))).json();list.push(...d.files);page=d.nextPageToken}while(page);
+    if(!list.length)return acct('ยังไม่มีโปรเจกต์ใน Drive');
+    $('settings').close();
+    openSheet(title,'',list.map(m=>({label:m.name.replace(PROJ_EXT,'')+' · '+new Date(m.modifiedTime).toLocaleString('th-TH'),fn:()=>pick(m)})));
+  }catch(e){acct('โหลดรายการไม่สำเร็จ: '+e.message)}
+}
+async function cloudFetch(m){
+  if(!await leaveOk())return;
+  try{
+    say('กำลังดาวน์โหลด…');
+    const blob=await (await gFetch(API+'/files/'+m.id+'?alt=media')).blob(), before=current;
+    await openFile(new File([blob],m.name));
+    if(current!==before){const p=curDoc();p.gid=m.id;p.gname=p.name;await persist(p)}
+  }catch(e){say('เปิดจาก Drive ไม่สำเร็จ: '+e.message)}
+}
+async function cloudRemove(m){
+  if(!confirm('ย้าย “'+m.name+'” ไปถังขยะของ Drive ใช่ไหม'))return;
+  try{await gFetch(API+'/files/'+m.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'});say('ย้ายไปถังขยะแล้ว')}catch(e){say('ลบไม่สำเร็จ: '+e.message)}
+}
+$('cloudUp').onclick=cloudUpload;
+$('cloudOpen').onclick=()=>cloudList('เปิดจาก Drive',cloudFetch);
+$('cloudDel').onclick=()=>cloudList('ย้ายไปถังขยะ',cloudRemove);
+
+(async()=>{
+  try{for(const k of await audioDb('getAllKeys'))if(k.startsWith(docKey('')))cache.push(await audioDb('get',k))}catch(e){}
+  if(!curDoc())current=blankProject();
+  openProject(current);
+})();
 </script>
 <style>
 #mixer{background:#3a4247;color:#d5dde0}
@@ -6883,6 +6997,19 @@ mode(false);render();
 /* เส้นเล่น: แสงฟุ้งแบบเดิม หัวสามเหลี่ยมบนแถบเวลา */
 #playhead{width:1px;box-shadow:0 0 3px #3ee89a;will-change:transform}
 #marker{left:-6.5px;border-width:11px 7px 0;border-top-color:#5cff9d;filter:drop-shadow(0 1px 1px #000a);will-change:transform}
+/* หน้าปรับเสียงซินธ์ */
+.syn-pick{display:inline-flex;gap:4px;flex-wrap:wrap}
+#synDlg{width:min(560px,96vw);max-height:90vh;overflow:auto;padding:12px}
+#synDlg header.syn-head{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px;background:none;justify-content:flex-start}
+#synDlg button,#synDlg select{font:inherit;font-size:.85rem;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:6px 10px}
+#synDlg .syn-info{font-size:.8rem;color:var(--dim)}
+#synDlg .syn-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 14px;margin:8px 0;justify-content:stretch}
+#synDlg .syn-body label{display:grid;grid-template-columns:104px 1fr 44px;gap:6px;align-items:center;font-size:.75rem}
+#synDlg input[type=range]{padding:0;accent-color:var(--blue)}
+#synDlg output{color:var(--sky);text-align:right}
+#synDlg .syn-keys{display:flex;gap:2px;margin:0;justify-content:stretch}
+#synDlg .syn-keys button{flex:1;min-width:0;height:56px;padding:0;background:#eef1f2;color:#111}
+#synDlg .syn-keys button.bk{background:#1a1d20;color:#fff}
 </style>
 <script>
 $('mstQuick').onclick=()=>ed&&masterMenu();
