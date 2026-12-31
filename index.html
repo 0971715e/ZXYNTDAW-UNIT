@@ -3323,45 +3323,7 @@ function pickFx(i,k=fxTarget){
   body.append(find,tabs,grid,note);show(pickerCat);
   showFxWin();
 }
-const fxPresetName={};
-function presetBar(def,read,apply){
-  let all={};try{all=JSON.parse(localStorage.getItem('zx:fxpresets'))||{}}catch(e){}
-  const list=all[def.id]||[], cur=list.findIndex(x=>x.name===fxPresetName[def.id]);
-  const store=()=>{try{all[def.id]=list;localStorage.setItem('zx:fxpresets',JSON.stringify(all));return true}catch(e){say('เก็บ preset ในเครื่องนี้ไม่ได้');return false}};
-  const use=n=>{const x=list[n];fxPresetName[def.id]=x?.name;apply({...x?.p})};
-  const step=d=>use((cur+1+d+list.length+1)%(list.length+1)-1);
-  const sel=document.createElement('select');sel.setAttribute('aria-label','preset');sel.style.cssText='flex:1;min-width:0';
-  sel.append(new Option('ค่าเริ่มต้น',-1),...list.map((x,n)=>new Option(x.name,n)));sel.value=cur;
-  sel.onchange=()=>use(+sel.value);
-  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;margin:6px 0';
-  bar.append(btn('◀','preset ก่อนหน้า',()=>step(-1)),sel,btn('▶','preset ถัดไป',()=>step(1)),
-    btn('เซฟ','บันทึก preset',()=>{
-      const name=prompt('ชื่อ preset',list[cur]?.name||def.label)?.trim().slice(0,40);if(!name)return;
-      const n=list.findIndex(x=>x.name===name), item={name,p:{...read()}};
-      if(n>=0){if(!confirm('บันทึกทับ “'+name+'” ไหม'))return;list[n]=item}else list.push(item);
-      if(store()){pushPreset(fxFile(def.id,name),fxData(def.id,item));fxPresetName[def.id]=name;apply({...item.p})}
-    }),
-    btn('✕','ลบ preset',()=>{
-      if(cur<0||!confirm('ลบ preset “'+list[cur].name+'” ไหม'))return;
-      const gone=list.splice(cur,1)[0];if(store()){dropPreset(fxFile(def.id,gone.name));delete fxPresetName[def.id];apply({...read()})}
-    }));
-  const file=btn('ส่งออก','ดาวน์โหลด preset ไปส่งให้คนอื่น',()=>{
-    if(cur<0)return say('กดเซฟ preset ก่อน แล้วเลือกจากรายการเพื่อส่งออก');
-    giveFile(fxFile(def.id,list[cur].name),fxData(def.id,list[cur]));
-  });
-  const input=Object.assign(document.createElement('input'),{type:'file',hidden:true});
-  input.onchange=async()=>{
-    try{
-      const item=addFxPreset(JSON.parse(await input.files[0].text()));
-      if(item.fx!==def.id)return say('นำเข้าแล้ว เป็น preset ของ '+FX[item.fx].label);
-      fxPresetName[def.id]=item.name;apply({...item.p});
-    }catch(e){say('ไฟล์นี้ไม่ใช่ preset เอฟเฟกต์ของ ZXYNT')}
-  };
-  bar.style.flexWrap='wrap';
-  bar.append(file,btn('นำเข้า','เปิดไฟล์ preset ที่ได้รับ',()=>input.click()),btn('ซิงก์ Drive','ซิงก์ preset กับ Drive',async()=>{await syncPresets();apply({...read()})}),input);
-  return bar;
-}
-// ---------- preset ใน Drive: PROJECT ZXYNTDAWUNIT SAVE ALL / PRESET ----------
+// ---------- preset ใน Drive: appDataFolder (โฟลเดอร์ซ่อน ไม่ขึ้นในหน้า Drive) ----------
 const FX_EXT='.zxyntdawfxpreset', FOLDER='application/vnd.google-apps.folder';
 const fxFile=(id,name)=>id+'--'+name.replace(/[\\/:*?"<>|]/g,' ')+FX_EXT;
 const fxData=(id,x)=>({format:'zxyntdawfxpreset',fx:id,name:x.name,p:x.p});
@@ -3373,7 +3335,6 @@ function addFxPreset(d,keep){
   const n=list.findIndex(x=>x.name===item.name);
   if(n<0)list.push(item);else if(!keep&&confirm('บันทึกทับ “'+item.name+'” ไหม'))list[n]=item;
   localStorage.setItem('zx:fxpresets',JSON.stringify(all));
-  if(!keep)pushPreset(fxFile(slot.id,item.name),fxData(slot.id,item));
   return {...item,fx:slot.id};
 }
 function giveFile(name,data){
@@ -3385,45 +3346,86 @@ function giveFile(name,data){
 const JSONH={'Content-Type':'application/json'};
 const setLock=(id,on)=>gFetch(API+'/files/'+id,{method:'PATCH',headers:JSONH,body:JSON.stringify({contentRestrictions:[{readOnly:on}]})}).catch(e=>console.warn('lock',e));
 const find=async q=>(await (await gFetch(API+'/files?pageSize=1000&fields=files(id,name)&q='+encodeURIComponent(q+' and trashed=false'))).json()).files;
-async function folder(name,parent){
-  const [f]=await find("name='"+name+"' and mimeType='"+FOLDER+"' and '"+parent+"' in parents");
-  if(f)return f.id;
-  const id=(await (await gFetch(API+'/files',{method:'POST',headers:JSONH,body:JSON.stringify({name,mimeType:FOLDER,parents:[parent]})})).json()).id;
-  await setLock(id,true);return id;
-}
-const presetFolder=async()=>folder('PRESET',await folder('PROJECT ZXYNTDAWUNIT SAVE ALL','root'));
 let presetQueue=Promise.resolve();
 const queued=fn=>presetQueue=presetQueue.then(fn).catch(e=>say('preset กับ Drive ไม่สำเร็จ: '+e.message));
-const named=(dir,name)=>find("name='"+name.replace(/\\/g,'').replace(/'/g,"\\'")+"' and '"+dir+"' in parents");
-async function upload(dir,name,data){
-  const [old]=await named(dir,name);
-  await setLock(dir,false);
-  try{
-    if(old)await setLock(old.id,false);
-    const r=await gFetch(UP+(old?'/'+old.id:'')+'?uploadType=resumable',{method:old?'PATCH':'POST',headers:JSONH,body:JSON.stringify(old?{name}:{name,parents:[dir]})});
-    const f=await (await gFetch(r.headers.get('Location'),{method:'PUT',body:JSON.stringify(data)})).json();
-    await setLock(f.id,true);
-  }finally{await setLock(dir,true)}
+// งานที่ยังไม่ขึ้น Drive (เซฟ/ลบ) จำไว้ในเครื่อง ทำไม่สำเร็จจะลองใหม่รอบหน้า
+const PKEY='zx:presetjobs';
+const jobs=()=>{try{return JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){return {}}};
+const setJob=(name,v)=>{const j=jobs();if(v)j[name]=v;else delete j[name];try{localStorage.setItem(PKEY,JSON.stringify(j))}catch(e){}};
+const isPreset=name=>name.endsWith(FX_EXT)||name.endsWith(PRESET_EXT);
+function localPresets(){
+  const m=new Map(library.map(x=>[x.name+PRESET_EXT,x]));
+  for(const [id,list] of Object.entries(fxAll()))for(const x of list)m.set(fxFile(id,x.name),fxData(id,x));
+  return m;
 }
-function pushPreset(name,data){
-  if(!driveOk())return say('เก็บในเครื่องแล้ว เข้าสู่ระบบ Google แล้วกด “ซิงก์ Drive” เพื่อเก็บขึ้น Drive');
-  queued(async()=>upload(await presetFolder(),name,data));
+async function listFiles(q,space){
+  let list=[], page='';
+  do{const d=await (await gFetch(API+'/files?spaces='+space+'&pageSize=1000&fields=nextPageToken,files(id,name)&q='+encodeURIComponent(q+' and trashed=false')+(page?'&pageToken='+page:''))).json();list.push(...d.files);page=d.nextPageToken}while(page);
+  return list;
+}
+const vaultPresets=()=>listFiles("appProperties has { key='zxtype' and value='preset' }",VAULT);
+async function upload(name,data,old){
+  const r=await gFetch(UP+(old?'/'+old.id:'')+'?uploadType=resumable',{method:old?'PATCH':'POST',headers:JSONH,body:JSON.stringify(old?{name}:{name,parents:[VAULT],appProperties:{zxtype:'preset'}})});
+  await gFetch(r.headers.get('Location'),{method:'PUT',body:JSON.stringify(data)});
+}
+// ไฟล์แบบเก่าในโฟลเดอร์ PRESET ที่ยังเห็นในหน้า Drive
+async function oldPresets(){
+  const sub=async(name,parent)=>(await listFiles("name='"+name+"' and mimeType='"+FOLDER+"' and '"+parent+"' in parents",'drive'))[0]?.id;
+  const top=await sub('PROJECT ZXYNTDAWUNIT SAVE ALL','root'), dir=top&&await sub('PRESET',top);
+  if(!dir)return {dir:null,files:[]};
+  return {dir,files:(await listFiles("'"+dir+"' in parents",'drive')).filter(f=>isPreset(f.name))};
+}
+async function trashOld(dir,f){
+  await setLock(dir,false);
+  try{await setLock(f.id,false);await gFetch(API+'/files/'+f.id,{method:'PATCH',headers:JSONH,body:'{"trashed":true}'})}
+  finally{await setLock(dir,true)}
+}
+async function runJobs(){
+  const todo=Object.entries(jobs());if(!todo.length)return;
+  const remote=await vaultPresets(), local=localPresets();
+  const old=todo.some(([,v])=>v==='del')?await oldPresets():null;
+  for(const [name,job] of todo){
+    const same=remote.filter(f=>f.name===name);
+    if(job==='del'){
+      for(const f of same)await gFetch(API+'/files/'+f.id,{method:'DELETE'});
+      for(const f of old.files)if(f.name===name)await trashOld(old.dir,f);
+    }else if(local.has(name))await upload(name,local.get(name),same[0]);
+    if(jobs()[name]===job)setJob(name);
+  }
+}
+function sendJobs(done,waiting){
+  ensureSignIn().then(ok=>{
+    if(!ok)return say(waiting);
+    queued(async()=>{await runJobs();say(done)});
+  });
+}
+function pushPreset(name){
+  setJob(name,'put');
+  sendJobs('เซฟ preset ลง Drive แล้ว','ยังไม่ได้เซฟลง Drive จะอัปให้เมื่อเข้าสู่ระบบ Google');
 }
 function dropPreset(name){
-  if(!driveOk())return say('ลบในเครื่องแล้ว แต่ใน Drive ยังอยู่ เพราะยังไม่ได้เข้าสู่ระบบ');
-  queued(async()=>{for(const f of await named(await presetFolder(),name)){await setLock(f.id,false);await gFetch(API+'/files/'+f.id,{method:'PATCH',headers:JSONH,body:'{"trashed":true}'})}});
+  setJob(name,'del');
+  sendJobs('ลบ preset ใน Drive แล้ว','ลบในเครื่องแล้ว จะลบใน Drive เมื่อเข้าสู่ระบบ Google');
 }
 async function syncPresets(){
   if(!await ensureSignIn())return say('เข้าสู่ระบบ Google ก่อน');
   await queued(async()=>{
     say('กำลังซิงก์ preset…');
-    const dir=await presetFolder(), remote=await find("'"+dir+"' in parents"), names=new Set(remote.map(f=>f.name));
-    const local=new Map(library.map(x=>[x.name+PRESET_EXT,x]));
-    for(const [id,list] of Object.entries(fxAll()))for(const x of list)local.set(fxFile(id,x.name),fxData(id,x));
-    for(const [name,data] of local)if(!names.has(name))await upload(dir,name,data);
+    await runJobs();
+    const remote=await vaultPresets(), names=new Set(remote.map(f=>f.name));
+    const old=await oldPresets(), local=localPresets();
+    const read=async f=>(await gFetch(API+'/files/'+f.id+'?alt=media')).json();
+    // ย้ายของเก่าเข้าโฟลเดอร์ซ่อน คัดลอกสำเร็จก่อนจึงทิ้งของเดิมลงถังขยะ
+    for(const f of old.files){
+      try{
+        if(!names.has(f.name)){const d=local.get(f.name)||await read(f);await upload(f.name,d);names.add(f.name);if(!local.has(f.name))remote.push({...f,data:d})}
+        await trashOld(old.dir,f);
+      }catch(e){console.warn(f.name,e)}
+    }
+    for(const [name,data] of local)if(!names.has(name))await upload(name,data);
     for(const f of remote)if(!local.has(f.name)){
       try{
-        const d=await (await gFetch(API+'/files/'+f.id+'?alt=media')).json();
+        const d=f.data||await read(f);
         if(f.name.endsWith(FX_EXT))addFxPreset(d,true);
         else{const x=cleanPreset(d);if(x&&!library.some(y=>y.name===x.name))library.push(x)}
       }catch(e){console.warn(f.name,e)}
@@ -3447,7 +3449,7 @@ function openFx(i,k=fxTarget){
   const lit=()=>{power.setAttribute('aria-pressed',now().on);card.classList.toggle('off',!now().on)};
   head.append(power,Object.assign(document.createElement('h3'),{textContent:def.label}),Object.assign(document.createElement('small'),{textContent:def.cat}));
   const card=document.createElement('div');card.className='card';
-  body.append(head,presetBar(def,()=>now().p,p=>{if(!alive())return;commit();setSlot(k,i,{...now(),p});save();openFx(i,k)}),card);
+  body.append(head,card);
   if(def.ui==='eq')eqView(card,k,i,()=>paramsOf(now()),change,done);
   else{
     const grid=document.createElement('div'), values=paramsOf(now());grid.className='knobs';
@@ -3619,7 +3621,7 @@ function applyPreset(k,preset){
 }
 function keepPreset(preset){
   library=[preset,...library.filter(x=>x.name!==preset.name)].slice(0,100);saveLibrary();drawTray();
-  pushPreset(preset.name+PRESET_EXT,preset);
+  pushPreset(preset.name+PRESET_EXT);
 }
 // อ่านไฟล์ preset แล้วเก็บเข้ารายการ ถ้าระบุ Insert จะใส่ให้ด้วย
 async function openPresetFile(file,k){
@@ -3650,7 +3652,7 @@ function drawTray(){
     });
     name.style.background=preset.color||'';bindChip(name,preset);
     chip.append(name,btn('⤓','ดาวน์โหลด preset '+preset.name,()=>giveFile(preset.name+PRESET_EXT,preset)),btn('✕','ลบ preset '+preset.name,()=>{
-      if(!confirm('ลบ preset “'+preset.name+'” ออกจากเครื่องนี้?'))return;
+      if(!confirm('ลบ preset “'+preset.name+'” ออกจากเครื่องและ Drive?'))return;
       library=library.filter(x=>x!==preset);saveLibrary();drawTray();dropPreset(preset.name+PRESET_EXT);
     }));
     tray.append(chip);
@@ -3729,31 +3731,10 @@ $('presetDlg').addEventListener('close',()=>{
   const m=mixOf(n.k), preset=cleanPreset({format:'zxyntdawpreset',name,fx:slotsOf(n.k),tune:n.k?m.tune:null,color:m.color});
   savePresetFile(preset,n.me);
 });
-// เลือกที่เก็บไฟล์ได้: คอม/เบราว์เซอร์ที่รองรับ = หน้าต่าง Save As, iPad/iPhone = แชร์ไปที่ “ไฟล์”, อื่น ๆ = ดาวน์โหลด
-async function savePresetFile(preset,me){
-  const fileName=preset.name+PRESET_EXT, blob=new Blob([JSON.stringify(preset)],{type:'application/octet-stream'});
-  let done='';
-  if(window.showSaveFilePicker){
-    try{
-      const handle=await showSaveFilePicker({id:'zxpreset',suggestedName:fileName,types:[{description:'ZXYNT DAW preset',accept:{'application/octet-stream':[PRESET_EXT]}}]});
-      const w=await handle.createWritable();await w.write(blob);await w.close();
-      done='บันทึกไฟล์ “'+handle.name+'” ในที่ที่เลือกแล้ว';
-    }catch(e){if(e.name==='AbortError')return}
-  }
-  if(!done&&/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){
-    const file=new File([blob],fileName,{type:blob.type});
-    if(navigator.canShare?.({files:[file]})){
-      try{await navigator.share({files:[file]});done='ส่งไฟล์ preset “'+preset.name+'” แล้ว'}catch(e){if(e.name==='AbortError')return}
-    }
-  }
-  if(!done){
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName;a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    done='ดาวน์โหลด preset “'+preset.name+'” แล้ว (เบราว์เซอร์นี้เลือกโฟลเดอร์จากในเว็บไม่ได้)';
-  }
+function savePresetFile(preset,me){
   if(ed!==me)return;
-  if(!library.some(x=>x.name===preset.name)||confirm('ในรายการมี preset “'+preset.name+'” อยู่แล้ว บันทึกทับ?'))keepPreset(preset);
-  say(done);
+  if(library.some(x=>x.name===preset.name)&&!confirm('ในรายการมี preset “'+preset.name+'” อยู่แล้ว บันทึกทับ?'))return;
+  keepPreset(preset);showTray(true);
 }
 // สีของ Insert
 $('stripColor').onclick=()=>{
@@ -7106,7 +7087,7 @@ function signIn(){
     callback:async t=>{
       if(t.error)return signDone(false),acct('เข้าสู่ระบบไม่สำเร็จ');
       gToken=t.access_token;gExpire=Date.now()+(t.expires_in-60)*1000;
-      try{const d=await (await gFetch(API+'/about?fields=user(emailAddress)')).json();acctUi(d.user.emailAddress);rememberGoogle({email:d.user.emailAddress,token:gToken,expire:gExpire});acct('เข้าสู่ระบบแล้ว');signDone(true)}
+      try{const d=await (await gFetch(API+'/about?fields=user(emailAddress)')).json();acctUi(d.user.emailAddress);rememberGoogle({email:d.user.emailAddress,token:gToken,expire:gExpire});acct('เข้าสู่ระบบแล้ว');signDone(true);syncPresets()}
       catch(e){acct('เชื่อมต่อ Drive ไม่สำเร็จ: '+e.message);signDone(false)}
     },
     error_callback:()=>{acct('หน้าต่างเข้าสู่ระบบถูกปิดหรือถูกบล็อก');signDone(false)}});
@@ -7115,6 +7096,7 @@ function signIn(){
 }
 $('signIn').onclick=signIn;
 {const who=remembered();if(who){gToken=who.token;gExpire=who.expire;acctUi(who.email)}}
+setTimeout(()=>{if(driveOk())syncPresets()});
 $('signOutBtn').onclick=()=>{window.google?.accounts.oauth2.revoke(gToken);gToken='';gExpire=0;rememberGoogle(null);acctUi('');drawProj();acct('ออกจากระบบแล้ว')};
 // ไฟล์เสียงแยกเก็บตามลายนิ้วมือ (SHA-256) อันที่เคยอัปแล้วไม่อัปซ้ำ
 async function assetPacker(){
