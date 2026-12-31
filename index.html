@@ -4413,6 +4413,7 @@ function movePlayhead(){
   }
   const dpr=devicePixelRatio||1, x=Math.round(b*px*dpr)/dpr;
   $('playhead').style.transform='translateX('+x+'px)';
+  const gd=Math.min(3,dpr);$('playhead').style.width=Math.max(1,Math.floor(gd))/gd+'px'; // หนาเท่าเส้น bar
   $('marker').style.transform='translateX('+x+'px)';
   $('time').textContent=clock(b*60/ed.bpm);
   $('pos').textContent=(Math.floor(b/BEATS)+1)+'.'+(Math.floor(b%BEATS)+1);
@@ -6880,7 +6881,7 @@ mode(false);render();
 #ruler #recRange{height:100%;background:color-mix(in srgb,var(--blue) 30%,transparent);border-top:6px solid var(--blue);border-inline:2px solid var(--blue)}
 #ruler #recRange.punch{background:#ff4d5e33;border-color:#ff4d5e}
 /* เส้นเล่น: แสงฟุ้งแบบเดิม หัวสามเหลี่ยมบนแถบเวลา */
-#playhead{will-change:transform}
+#playhead{width:1px;box-shadow:0 0 3px #3ee89a;will-change:transform}
 #marker{left:-6.5px;border-width:11px 7px 0;border-top-color:#5cff9d;filter:drop-shadow(0 1px 1px #000a);will-change:transform}
 </style>
 <script>
