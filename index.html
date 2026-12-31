@@ -616,8 +616,20 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 #magnet[aria-pressed=true]{background:#0e5f8f;border-color:#38c8f0;color:#fff}
 #magnet[aria-pressed=false] svg{opacity:.35}
 </style>
+<style>#brand{align-self:center;white-space:nowrap;padding:0 10px;font-size:1.15rem;font-weight:700;letter-spacing:.08em;color:var(--sky)}</style>
 </head>
 <body>
+<div id="rotate" role="alert"><b>⟳</b>หมุนเครื่องเป็นแนวนอน<small>ZXYNT DAW UNIT ใช้งานได้เฉพาะแนวนอน</small></div>
+<style>
+#rotate{display:none}
+/* เฉพาะจอสัมผัส (มือถือ / แท็บเล็ต) ที่ถือแนวตั้ง */
+@media (orientation:portrait) and (any-pointer:coarse){
+  #rotate{display:flex;position:fixed;inset:0;z-index:2147483647;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:var(--bg);color:var(--text);font-size:1.3rem;font-weight:700}
+  #rotate b{font-size:4rem;color:var(--sky)}
+  #rotate small{font-size:.9rem;font-weight:400;color:var(--dim)}
+  dialog{visibility:hidden}
+}
+</style>
 <input id="newfile" type="file" hidden>
 
 <section id="Edit" hidden>
@@ -627,6 +639,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
     <div class="grp"><button id="metro" aria-pressed="false" title="Metronome">เมโทร</button><button id="qWait" aria-pressed="false" title="รอเสียงเข้า (Ctrl+I)">รอเสียง</button><button id="qCount" aria-pressed="false" title="นับก่อนอัด (Ctrl+P)">นับ 3·2·1</button><button id="qLoop" aria-pressed="false" title="อัดวนลูป (Ctrl+L)">ลูป</button></div>
     <div class="grp"><label class="tempo"><input id="bpm" type="number" min="20" max="300" inputmode="numeric"><small>BPM</small></label><div class="lcd"><span id="time">0:00.00</span><span id="pos">1.1</span></div></div>
     <div class="grp"><span id="outbox"><canvas id="scope" width="320" height="76" role="img" aria-label="กราฟเสียงที่กำลังออก"></canvas><span id="vu" role="meter" aria-label="ระดับเสียงรวม" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span class="vubar"><i></i></span><output>-∞ dB</output></span></span></div>
+    <strong id="brand">ZXYNT DAW UNIT</strong>
     <div class="grp"><button id="beatBtn" aria-pressed="false" aria-controls="beat">เครื่องดนตรี</button><button id="projBtn" aria-pressed="false" aria-controls="projPanel">PROJECT</button><button id="mix" aria-pressed="false">🎚 Mix/Master</button><button id="magnet" aria-pressed="true" aria-label="Snap" title="Snap เข้ากริด: เปิดอยู่"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="#fff" stroke-width="5" style="vertical-align:middle"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M3 7.5h6M15 7.5h6" stroke="#181a1e" stroke-width="1.5"/></svg></button><button id="undo" aria-label="ย้อนกลับ" title="ย้อนกลับ (Ctrl+Z)" disabled>↶</button><button id="redo" aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)" disabled>↷</button><button id="zout" aria-label="ซูมออก">−</button><button id="zin" aria-label="ซูมเข้า">+</button></div>
     <div class="grp"><label>Key<button id="keyBtn" aria-haspopup="dialog">C Major</button><select id="key" hidden></select></label><button id="genreBtn" aria-haspopup="dialog">แนวเพลง: —</button></div>
   </div>
@@ -4576,11 +4589,19 @@ function dragHead(el){
     if(magnet&&!e.altKey&&Math.abs(line-beat)*px<=Math.min(7,gridStep()*px/4))beat=line;
     ed.beat=Math.min(beat,bars()*BEATS);movePlayhead();
   };
-  const barAt=e=>Math.floor(Math.min(beatAt(e),bars()*BEATS-.001)/BEATS)+1;
-  const pickRange=bar=>{const R=recRange();Object.assign(R,{a:Math.min(anchor,bar),b:Math.max(anchor,bar),sel:true,loop:true,punch:false});drawRecRange();quickUi()};
+  // ช่วงลูปเลือกได้อิสระ เข้าใกล้เส้นกริดจึงดูดเข้า (ปิดแม่เหล็ก หรือกด Alt = ไม่ดูด)
+  const loopAt=e=>{
+    let beat=beatAt(e);
+    const line=Math.round(beat/gridStep())*gridStep();
+    if(magnet&&!e.altKey&&Math.abs(line-beat)*px<=Math.min(7,gridStep()*px/4))beat=line;
+    return Math.max(0,Math.min(beat,bars()*BEATS));
+  };
+  const setLoop=(from,to)=>{const R=recRange();Object.assign(R,{a:1+from/BEATS,b:to/BEATS,sel:true,loop:true,punch:false});drawRecRange();quickUi()};
+  const dragRange=beat=>{const from=Math.min(anchor,beat), to=Math.max(anchor,beat);if(to-from>=.25)setLoop(from,to)};
   const startSelect=e=>{
-    const R=recRange();anchor=barAt(e);wasIn=!!R.sel&&R.loop&&anchor>=R.a&&anchor<=R.b;moved=false;
-    navigator.vibrate?.(20);if(!wasIn)pickRange(anchor);
+    const R=recRange();anchor=loopAt(e);wasIn=!!R.sel&&R.loop&&anchor>=(R.a-1)*BEATS&&anchor<=R.b*BEATS;moved=false;downX=e.clientX;
+    // กดค้างเฉย ๆ = เลือกทั้งห้องนั้น
+    navigator.vibrate?.(20);if(!wasIn){const bar=Math.floor(Math.min(anchor,bars()*BEATS-.001)/BEATS)*BEATS;setLoop(bar,bar+BEATS)}
   };
   const ruler=()=>el.parentElement?.id==='ruler';
   el.onpointerdown=e=>{
@@ -4595,7 +4616,7 @@ function dragHead(el){
   el.onpointermove=e=>{
     if(e.pointerId!==id)return;
     if(anchor===null){if(Math.abs(e.clientX-downX)>6)clearTimeout(hold);return move(e)}
-    autoScroll(e);const bar=barAt(e);if(bar!==anchor)moved=true;if(moved)pickRange(bar);
+    autoScroll(e);if(Math.abs(e.clientX-downX)>6)moved=true;if(moved)dragRange(loopAt(e));
   };
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
     if(e.pointerId!==id)return;
@@ -4604,7 +4625,7 @@ function dragHead(el){
       const R=recRange();
       // กดค้างในช่วงเดิมโดยไม่ลาก = ยกเลิกการเลือก
       if(wasIn&&!moved){R.sel=false;say('ยกเลิกช่วงลูป: วนทั้งเพลง')}
-      else say('ลูปห้อง '+R.a+'–'+R.b);
+      else say(loopText(R));
       anchor=null;drawRecRange();
     }
     if(resume&&ed)playFromHere();
@@ -4737,6 +4758,9 @@ function toggleArm(i){
   drawTrack(i);
 }
 const recRange=()=>ed.range??={loop:false,punch:false,a:1,b:4};
+// ตำแหน่งแบบ ห้อง.จังหวะ
+const barBeat=x=>'ห้อง '+(Math.floor(x/BEATS+1e-6)+1)+' จังหวะ '+(+((x%BEATS+BEATS+1e-6)%BEATS+1).toFixed(2));
+const loopText=R=>'ลูป '+barBeat((R.a-1)*BEATS)+' → '+barBeat(R.b*BEATS);
 function drawRecRange(){
   $('recRange')?.remove();
   const r=ed?.range;if(!r||!(r.punch||r.loop&&(r.sel||rec||armRec)))return;
@@ -4997,7 +5021,7 @@ async function drawArmList(){
 function showRecOpts(){
   const R=recRange();
   $('recCount').value=prefs.recCount||0;$('recWait').checked=!!prefs.recWait;$('recKeep').checked=!!prefs.recKeep;$('recBoost').checked=prefs.recBoost!==false;
-  $('recLoop').checked=R.loop;$('recPunch').checked=R.punch;$('recA').value=R.a;$('recB').value=R.b;
+  $('recLoop').checked=R.loop;$('recPunch').checked=R.punch;$('recA').value=Math.floor(R.a+1e-6);$('recB').value=Math.ceil(R.b-1e-6);
 }
 $('recOpt').onclick=()=>{if(!ed)return;if(rec)return say('หยุดอัดก่อนจึงจะเปลี่ยนตัวเลือกได้');showRecOpts();drawArmList();$('recDlg').showModal()};
 $('recDlgClose').onclick=()=>$('recDlg').close();
@@ -5008,8 +5032,8 @@ $('recDlg').onchange=e=>{
   R.loop=$('recLoop').checked;R.punch=$('recPunch').checked;
   // ลูปกับ Punch ใช้ช่วงเดียวกัน เปิดได้ทีละอย่าง
   if(id==='recPunch'&&R.punch)R.loop=false;else if(R.loop)R.punch=false;
-  R.a=Math.max(1,Math.floor(+$('recA').value)||1);R.b=Math.max(R.a,Math.floor(+$('recB').value)||R.a);
-  if(id==='recA'||id==='recB')R.sel=true;
+  // พิมพ์เลขห้องเอง = ช่วงเต็มห้อง ส่วนตัวเลือกอื่นไม่แตะช่วงที่ลากไว้
+  if(id==='recA'||id==='recB'){R.a=Math.max(1,Math.floor(+$('recA').value)||1);R.b=Math.max(R.a,Math.floor(+$('recB').value)||R.a);R.sel=true}
   showRecOpts();drawRecRange();quickUi();
   if(playing&&!rec)restart(()=>{});
 };
@@ -5051,7 +5075,7 @@ function toggleLoop(){
   const R=recRange();
   const flip=()=>{R.loop=!R.loop;if(R.loop)R.punch=false};
   playing&&!rec?restart(flip):flip();
-  say(!R.loop?'ลูป: ปิด':R.sel?'ลูปห้อง '+R.a+'–'+R.b:'ลูปทั้งเพลง — กดค้างแถบเวลาแล้วลากเพื่อเลือกช่วง');
+  say(!R.loop?'ลูป: ปิด':R.sel?loopText(R):'ลูปทั้งเพลง — กดค้างแถบเวลาแล้วลากเพื่อเลือกช่วง');
 }
 $('qLoop').onclick=()=>quick(toggleLoop);
 quickUi();
