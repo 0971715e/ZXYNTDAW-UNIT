@@ -669,7 +669,14 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 
 <dialog id="settings" aria-label="ตั้งค่า">
   <strong>ตั้งค่า</strong>
-  <div class="tabrow" role="tablist"><button role="tab" id="tabBtnAudio" aria-selected="true">Audio</button><button role="tab" id="tabBtnTheme" aria-selected="false">ธีม</button><button role="tab" id="tabBtnAcct" aria-selected="false">บัญชี</button><button role="tab" id="tabBtnHelp" aria-selected="false">Help</button></div>
+  <div class="tabrow" role="tablist"><button role="tab" id="tabBtnAudio" aria-selected="true">Audio</button><button role="tab" id="tabBtnTheme" aria-selected="false">ธีม</button><button role="tab" id="tabBtnAcct" aria-selected="false">บัญชี</button><button role="tab" id="tabBtnHelp" aria-selected="false">Help</button><button role="tab" id="tabBtnShare" aria-selected="false">แชร์</button></div>
+  <div id="tabShare" hidden>
+    <p><b>ทำเพลงด้วยกัน · 300 บาท/เดือน</b></p>
+    <p class="msg" role="status">ยังไม่เปิดเก็บเงิน กรุณาอย่าเพิ่งโอนเงิน</p>
+    <p><small>ระบบด้านบนเป็นรุ่นทดลอง ใช้ฟรีในตอนนี้</small></p>
+    <p>ช่องทางชำระ (แอปธนาคาร)<br>ธนาคารกสิกรไทย<br>เลขบัญชี 222-8-50001-4<br>ชื่อบัญชี นายจันทกานต์ ฐิตินันทา</p>
+    <p><small>Google Pay: ยังไม่รองรับ</small></p>
+  </div>
   <div id="tabAudio">
     <fieldset><legend>Input / output</legend>
       <div class="fr" id="outRow"><select id="outDev" aria-label="ลำโพง / หูฟัง"></select><span>Device (Output)</span></div>
@@ -737,6 +744,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 
 <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 // ---------- ที่เก็บโปรเจกต์ในเครื่อง (ไฟล์กำลังทำงาน + ไฟล์ล่าสุด) ----------
 const $=id=>document.getElementById(id);
@@ -5298,11 +5306,12 @@ function drawTune(){
 }
 function settingsTab(theme){
   if(theme)stopTest();
-  for(const [id,on] of [['Audio',!theme],['Theme',theme===true],['Acct',theme==='acct'],['Help',theme==='help']]){$('tab'+id).hidden=!on;$('tabBtn'+id).setAttribute('aria-selected',on)}
+  for(const [id,on] of [['Audio',!theme],['Theme',theme===true],['Acct',theme==='acct'],['Help',theme==='help'],['Share',theme==='share']]){$('tab'+id).hidden=!on;$('tabBtn'+id).setAttribute('aria-selected',on)}
 }
 $('tabBtnAudio').onclick=()=>settingsTab(false);
 $('tabBtnTheme').onclick=()=>settingsTab(true);
 $('tabBtnAcct').onclick=()=>settingsTab('acct');
+$('tabBtnShare').onclick=()=>settingsTab('share');
 addEventListener('resize',()=>{if(!fx.hidden)sizeFx()});
 applyTheme();
 
@@ -7291,7 +7300,175 @@ const HELP_APP=[
     add(mel,'h4',head);const ul=add(mel,'ul');for(const t of items)add(ul,'li',t);
   }
   const vid=add(mel,'a','▶ ค้นหาคลิปสอนใน YouTube');vid.href='https://www.youtube.com/results?search_query='+encodeURIComponent('สอนแต่งเมโลดี้ ทำนองเพลง');vid.target='_blank';vid.rel='noopener';
+  // ---------- บทที่ 13: คอร์ดกีตาร์ ----------
+  const gtr=add(music,'details');add(gtr,'summary','13. คอร์ดกีตาร์ทั้งหมด และตำแหน่งโน้ต');
+  add(gtr,'p','ตั้งสายมาตรฐาน E A D G B E · ตัวเลขเฟรตเรียงจากสาย 6 (ทุ้ม) ไปสาย 1 · x = ไม่ดีด · 0 = สายเปิด · โน้ตคือเสียงจริงเรียงตามสาย ใส่ใน Piano Roll ได้เลย');
+  // [ชื่อท้ายคอร์ด, ระยะจาก Root, ทรงราก E (สาย 6), ทรงราก A (สาย 5)]
+  const GT=[
+    ['',[0,4,7],'0 2 2 1 0 0','x 0 2 2 2 0'],
+    ['m',[0,3,7],'0 2 2 0 0 0','x 0 2 2 1 0'],
+    ['7',[0,4,7,10],'0 2 0 1 0 0','x 0 2 0 2 0'],
+    ['maj7',[0,4,7,11],'0 x 1 1 0 x','x 0 2 1 2 0'],
+    ['m7',[0,3,7,10],'0 2 0 0 0 0','x 0 2 0 1 0'],
+    ['sus2',[0,2,7],null,'x 0 2 2 0 0'],
+    ['sus4',[0,5,7],'0 2 2 2 0 0','x 0 2 2 3 0'],
+    ['7sus4',[0,5,7,10],'0 2 0 2 0 0','x 0 2 0 3 0'],
+    ['6',[0,4,7,9],'0 2 2 1 2 0','x 0 2 2 2 2'],
+    ['m6',[0,3,7,9],'0 2 2 0 2 0','x 0 2 2 1 2'],
+    ['add9',[0,2,4,7],null,'x 0 2 4 2 0'],
+    ['9',[0,2,4,7,10],null,'x 0 -1 0 0 0'],
+    ['dim',[0,3,6],null,'x 0 1 2 1 x'],
+    ['dim7',[0,3,6,9],null,'x 0 1 2 1 2'],
+    ['m7b5',[0,3,6,10],null,'x 0 1 0 1 x'],
+    ['aug',[0,4,8],'0 3 2 1 1 0','x 0 3 2 2 1'],
+    ['5',[0,7],'0 2 2 x x x','x 0 2 2 x x']];
+  const OPEN={C:'x 3 2 0 1 0',A:'x 0 2 2 2 0',G:'3 2 0 0 0 3',E:'0 2 2 1 0 0',D:'x x 0 2 3 2',Am:'x 0 2 2 1 0',Em:'0 2 2 0 0 0',Dm:'x x 0 2 3 1',C7:'x 3 2 3 1 0',G7:'3 2 0 0 0 1',D7:'x x 0 2 1 2',B7:'x 2 1 2 0 2',Cmaj7:'x 3 2 0 0 0',Fmaj7:'x x 3 2 1 0',Dmaj7:'x x 0 2 2 2',Gmaj7:'3 2 0 0 0 2',Dsus2:'x x 0 2 3 0',Dsus4:'x x 0 2 3 3'};
+  const GNAME=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'], TUNE=[40,45,50,55,59,64];
+  const shape=(pc,suf,e,a)=>{
+    const open=OPEN[GNAME[pc]+suf];
+    if(open)return open.split(' ').map(f=>f==='x'?null:+f);
+    return [[e,4],[a,9]].filter(s=>s[0]).map(([s,base])=>{
+      const t=s.split(' ').map(f=>f==='x'?null:+f);let r=(pc-base+12)%12;
+      if(t.some(f=>f!==null&&f+r<0))r+=12;
+      return {r,f:t.map(f=>f===null?null:f+r)};
+    }).sort((x,y)=>x.r-y.r)[0].f;
+  };
+  GNAME.forEach((root,pc)=>{
+    const d=add(gtr,'details');add(d,'summary','คอร์ด '+root);
+    for(const [suf,iv,e,a] of GT){
+      const f=shape(pc,suf,e,a);
+      add(d,'p',root+suf+' = '+f.map((v,i)=>v===null?'':noteName(TUNE[i]+v)).filter(Boolean).join('  '));
+      add(d,'small','เฟรต: '+f.map(v=>v===null?'x':v).join(' '));
+    }
+  });
   $('tabBtnHelp').onclick=()=>settingsTab('help');
+})();
+</script>
+<script>
+// ---------- ทำเพลงด้วยกัน (เชื่อมตรงระหว่างเครื่องด้วย PeerJS) ----------
+(()=>{
+  const tab=$('tabShare'), box=document.createElement('div');
+  box.innerHTML=`<p><b>ทำเพลงด้วยกัน (ทดลองใช้ฟรี)</b></p>
+  <label>ชื่อของคุณ <input id="shName" maxlength="20"></label>
+  <div id="shStart"><button class="go" id="shHost">แชร์โปรเจกต์นี้</button>
+  <label>รหัสเชิญจากเพื่อน <input id="shCode" autocomplete="off"></label><button id="shJoin">ขอเข้าร่วม</button></div>
+  <div id="shLive" hidden><label id="shInvite">รหัสเชิญ <input id="shOut" readonly></label><button id="shCopy">คัดลอกลิงก์เชิญ</button>
+  <div id="shPeople"></div><button id="shStop">หยุดแชร์ / ออก</button></div>
+  <p class="msg" id="shMsg" role="status"></p>`;
+  tab.prepend(box);
+  let peer=null, host=false, conns=[], base={}, sent=new Set(), pid=null, timer=0, queue=Promise.resolve(), busy=false;
+  const msg=t=>{$('shMsg').textContent=t;say(t)};
+  const who=()=>$('shName').value.trim()||'เพื่อน';
+  const flat=()=>{
+    const o={bpm:JSON.stringify(ed.bpm??null),key:JSON.stringify(ed.key??null),mix:JSON.stringify(ed.mix??null),roll:JSON.stringify(lsGet(rollKey(ed.id)))};
+    for(const t of ed.tracks)o['t:'+t.n]=JSON.stringify(t);
+    return o;
+  };
+  const audioList=async()=>{const pre=akey(pid,'');return (await audioDb('getAllKeys')).filter(k=>k.startsWith(pre)&&!k.startsWith(pre+'ver/')).map(k=>k.slice(pre.length))};
+  async function sendAudio(c,all){
+    for(const k of await audioList()){
+      const v=await audioDb('get',akey(pid,k)), sig=k+':'+(v?.byteLength??v?.size??JSON.stringify(v));
+      if(!all&&sent.has(sig))continue;
+      for(const x of all?[c]:conns.filter(x=>x.ok))x.send({type:'audio',k,v});
+      sent.add(sig);
+    }
+  }
+  async function flush(){
+    if(busy||!ed||rec||ed.id!==pid)return;
+    const cur=flat(), patch={};
+    for(const k of new Set([...Object.keys(cur),...Object.keys(base)]))if(cur[k]!==base[k])patch[k]=cur[k]??null;
+    if(!Object.keys(patch).length)return;
+    busy=true;
+    try{await sendAudio();for(const c of conns)if(c.ok)c.send({type:'patch',patch});base=cur}
+    finally{busy=false}
+  }
+  async function applyPatch(patch){
+    while(rec||busy)await new Promise(r=>setTimeout(r,500));
+    if(!ed||ed.id!==pid)return;
+    if('roll' in patch)beatClose();
+    restart(()=>{
+      for(const [k,s] of Object.entries(patch)){
+        if(k.startsWith('t:')){
+          const i=ed.tracks.findIndex(t=>String(t.n)===k.slice(2));
+          if(s===null){if(i>=0)ed.tracks.splice(i,1)}else if(i>=0)ed.tracks[i]=JSON.parse(s);else ed.tracks.push(JSON.parse(s));
+        }else if(k==='roll'){const v=JSON.parse(s);if(v!==null){lsSet(rollKey(ed.id),v);songId=null}}
+        else if(['bpm','key','mix'].includes(k))ed[k]=JSON.parse(s)??undefined;
+        if(s===null)delete base[k];else base[k]=s;
+      }
+      $('bpm').value=ed.bpm;$('key').value=ed.key;showKey();showGenre();build();drawMix();applyMix();refreshPanels();
+    });
+    await save().catch(()=>{});loadAudio();
+  }
+  function people(){
+    const list=$('shPeople');list.textContent='';
+    for(const c of conns){
+      const p=document.createElement('p');p.textContent=(c.who||'กำลังเชื่อมต่อ')+(c.ok?(c.edit?' · แก้ไขได้':' · ดูอย่างเดียว'):' · รออนุมัติ')+' ';
+      if(host){
+        if(!c.ok)p.append(btn('ให้แก้ไข',null,()=>accept(c,true)),btn('ให้ดูอย่างเดียว',null,()=>accept(c,false)));
+        p.append(btn(c.ok?'นำออก':'ปฏิเสธ',null,()=>c.close()));
+      }
+      list.append(p);
+    }
+  }
+  async function accept(c,edit){
+    if(c.ok||!ed||ed.id!==pid)return msg('เปิดโปรเจกต์ที่แชร์ก่อนอนุมัติ');
+    await flush();
+    c.edit=edit;c.send({type:'welcome',edit,name:projName()});
+    await sendAudio(c,true);
+    c.send({type:'state',state:base});c.ok=true;people();
+  }
+  function wire(c){
+    conns.push(c);
+    let inbox={audio:[]};
+    c.on('data',m=>{queue=queue.then(async()=>{
+      if(host){
+        if(!c.ok||!c.edit)return;
+        if(m.type==='audio'){await audioDb('put',akey(pid,m.k),m.v)}
+        else if(m.type==='patch'){
+          await applyPatch(m.patch);
+          for(const x of conns)if(x!==c&&x.ok){await sendAudio(x,true);x.send(m)}
+        }
+        return;
+      }
+      if(m.type==='welcome'){inbox={audio:[],name:m.name};c.edit=m.edit;msg('ได้รับอนุมัติแล้ว กำลังรับโปรเจกต์…')}
+      else if(m.type==='audio'){if(c.ok)await audioDb('put',akey(pid,m.k),m.v);else inbox.audio.push(m)}
+      else if(m.type==='state'){
+        const ref=col().doc(), s=m.state;pid=ref.id;
+        for(const a of inbox.audio)await audioDb('put',akey(pid,a.k),a.v);
+        const doc={name:String(inbox.name).slice(0,60),opened:Date.now(),tracks:Object.keys(s).filter(k=>k.startsWith('t:')).map(k=>JSON.parse(s[k]))};
+        for(const k of ['bpm','key','mix']){const v=JSON.parse(s[k]);if(v!==null)doc[k]=v}
+        const roll=JSON.parse(s.roll);if(roll!==null)lsSet(rollKey(pid),roll);
+        await ref.set(doc);switchTo(pid);
+        base=flat();sent=new Set();c.ok=true;people();
+        if(c.edit){for(const a of inbox.audio)sent.add(a.k+':'+(a.v?.byteLength??a.v?.size??JSON.stringify(a.v)));timer=setInterval(()=>flush().catch(()=>{}),1500)}
+        msg(c.edit?'เข้าร่วมแล้ว ทำเพลงด้วยกันได้เลย':'เข้าร่วมแบบดูอย่างเดียว (สิ่งที่คุณแก้จะไม่ส่งกลับ)');
+      }else if(m.type==='patch'&&c.ok)await applyPatch(m.patch);
+    }).catch(e=>msg('ซิงก์ไม่สำเร็จ: '+e.message))});
+    c.on('close',()=>{conns=conns.filter(x=>x!==c);people();if(!host&&peer){stop();msg('การเชื่อมต่อกับเจ้าของโปรเจกต์สิ้นสุดแล้ว')}});
+  }
+  function stop(){clearInterval(timer);const p=peer;peer=null;conns=[];p?.destroy();$('shStart').hidden=false;$('shLive').hidden=true;people()}
+  function start(asHost){
+    if(!window.Peer)return msg('โหลดระบบแชร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วรีเฟรช');
+    if(!ed)return msg('เปิดโปรเจกต์ก่อน');
+    host=asHost;sent=new Set();$('shStart').hidden=true;$('shLive').hidden=false;$('shInvite').hidden=$('shCopy').hidden=!host;
+    const id=host?'zxynt-'+[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''):undefined;
+    peer=id?new Peer(id):new Peer();
+    peer.on('error',e=>{stop();msg('เชื่อมต่อไม่สำเร็จ: '+e.type)});
+    peer.on('open',()=>{
+      if(host){pid=ed.id;base=flat();$('shOut').value=id;timer=setInterval(()=>flush().catch(()=>{}),1500);msg('แชร์แล้ว ส่งรหัสให้เพื่อน และเปิดหน้านี้ไว้')}
+      else{const c=peer.connect($('shCode').value.trim(),{reliable:true,metadata:{name:who()}});wire(c);msg('ส่งคำขอแล้ว รอเจ้าของอนุมัติ…')}
+    });
+    if(host)peer.on('connection',c=>{
+      if(conns.length>=4)return c.on('open',()=>c.close());
+      c.who=String(c.metadata?.name||'เพื่อน').slice(0,20);wire(c);people();msg(c.who+' ขอเข้าร่วม ไปที่ ตั้งค่า > แชร์ เพื่ออนุมัติ');
+    });
+  }
+  $('shHost').onclick=()=>start(true);
+  $('shJoin').onclick=async()=>{if($('shCode').value.trim()&&await leaveOk())start(false)};
+  $('shStop').onclick=()=>{stop();msg('หยุดแชร์แล้ว')};
+  $('shCopy').onclick=()=>navigator.clipboard.writeText(location.href.split('#')[0]+'#join='+$('shOut').value).then(()=>msg('คัดลอกลิงก์แล้ว'),()=>msg('คัดลอกไม่ได้ กรุณาคัดลอกรหัสเอง'));
+  const m=/^#join=([\w-]+)$/.exec(location.hash);
+  if(m){$('shCode').value=m[1];setTimeout(()=>{settingsTab('share');if(!$('settings').open)$('settings').showModal()},800)}
 })();
 </script>
 </body>
