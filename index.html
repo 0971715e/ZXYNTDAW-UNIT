@@ -537,7 +537,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 #roll .pr-note[data-tip]{overflow:visible;z-index:2}
 #roll .pencil .pr-row{cursor:crosshair}
 #roll .pr-row>button:first-child{background:#e9ecef;color:#111;text-align:right;padding-right:3px;border-bottom:1px solid #888}
-#roll .pr-row>button:first-child.bk{background:#1a1d20;color:#fff}
+#roll .pr-row>button:first-child.bk{background:#1a1d20;color:#fff!important;-webkit-text-fill-color:#fff;font-weight:700}
 #roll .drum .pr-row>button:first-child{background:#1a1d20;color:#fff;text-align:center;padding:0}
 #roll .pr-box{position:absolute;z-index:2;border:1px dashed #fff;background:#ffffff22;pointer-events:none}
 #roll .pr-menu{position:fixed;z-index:60;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px #000a;padding:4px;min-width:130px}
@@ -6327,7 +6327,7 @@ function drawRoll(name,keep){
   rows.forEach((r,ri)=>{
     const black=!drum&&NN[r.m%12].includes('♯');
     const row=el('div','pr-row'+(!drum&&r.m%12===0?' c':'')+(!drum&&!inKey(r.m)?' out':''));row.style.width=at(steps);
-    const key=btn(drum?r.label:r.m%12===0||H>=14?r.label:'','ฟัง '+r.label,e=>{e.stopPropagation();preview(r.ch,r.m)});if(black)key.className='bk';
+    const key=btn(drum?r.label:r.label,'ฟัง '+r.label,e=>{e.stopPropagation();preview(r.ch,r.m)});if(black)key.className='bk';
     if(drum)key.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true">'+ICON[r.ch]+'</svg><small>'+r.label+'</small>';
     row.append(key);
     for(const q of song.n[r.ch]||[]){
