@@ -6879,9 +6879,8 @@ mode(false);render();
 /* ช่วงลูปบนแถบเวลา */
 #ruler #recRange{height:100%;background:color-mix(in srgb,var(--blue) 30%,transparent);border-top:6px solid var(--blue);border-inline:2px solid var(--blue)}
 #ruler #recRange.punch{background:#ff4d5e33;border-color:#ff4d5e}
-/* เส้นเล่นแบบ FL: เส้นบางคม ไม่มีแสงฟุ้ง หัวสามเหลี่ยมบนแถบเวลา */
-#playhead{width:2px;background:#3dff8b;box-shadow:none;will-change:transform}
-#playhead::before{content:none}
+/* เส้นเล่น: แสงฟุ้งแบบเดิม หัวสามเหลี่ยมบนแถบเวลา */
+#playhead{will-change:transform}
 #marker{left:-6.5px;border-width:11px 7px 0;border-top-color:#5cff9d;filter:drop-shadow(0 1px 1px #000a);will-change:transform}
 </style>
 <script>
