@@ -687,7 +687,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
       <small>แอปเห็นเฉพาะไฟล์ที่แอปนี้สร้างใน Drive ของคุณ</small>
     </fieldset>
     <fieldset id="acctIn" hidden><legend id="acctName"></legend>
-      <button id="cloudUp">เก็บโปรเจกต์นี้ลง Drive</button><button id="cloudOpen">เปิดจาก Drive</button><button id="cloudDel">ย้ายไปถังขยะของ Drive</button><button id="signOutBtn">ออกจากระบบ</button>
+      <button id="cloudUp">เก็บโปรเจกต์นี้ลง Drive</button><button id="cloudOpen">เปิดจาก Drive</button><button id="cloudDel">ลบจาก Driveของ Drive</button><button id="signOutBtn">ออกจากระบบ</button>
     </fieldset>
     <p id="acctMsg" role="status"></p>
   </div>
@@ -6875,24 +6875,18 @@ async function gFetch(url,opt={}){
   if(r.status===401){gToken='';acctUi('')}
   const e=new Error((await r.json().catch(()=>null))?.error?.message||'Drive ตอบกลับ '+r.status);e.status=r.status;throw e;
 }
-const FOLDER='PROJECT ZXYNTDAWUNIT SAVE ALL';
-let folderId='', signWait=[];
+// โปรเจกต์เก็บใน appDataFolder: โฟลเดอร์ซ่อนของแอปใน Drive ที่แชร์ / คัดลอกลิงก์ / ดาวน์โหลดผ่านหน้า Drive ไม่ได้
+const VAULT='appDataFolder';
+let signWait=[];
 const signDone=ok=>{signWait.splice(0).forEach(f=>f(ok));drawProj()};
 function ensureSignIn(){
   if(driveOk())return Promise.resolve(true);
   return new Promise(ok=>{signWait.push(ok);signIn()});
 }
-async function driveFolder(){
-  if(folderId)return folderId;
-  const q=encodeURIComponent("name='"+FOLDER+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-  const d=await (await gFetch(API+'/files?q='+q+'&fields=files(id)')).json();
-  folderId=d.files[0]?.id||(await (await gFetch(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
-  return folderId;
-}
 function signIn(){
   if(!GOOGLE_CLIENT_ID)return signDone(false),acct('ยังไม่ได้ใส่ GOOGLE_CLIENT_ID ในไฟล์ index.html');
   if(!window.google?.accounts)return signDone(false),acct('โหลดระบบของ Google ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่');
-  gClient??=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file',
+  gClient??=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appdata',
     callback:async t=>{
       if(t.error)return signDone(false),acct('เข้าสู่ระบบไม่สำเร็จ');
       gToken=t.access_token;gExpire=Date.now()+(t.expires_in-60)*1000;
@@ -6903,7 +6897,7 @@ function signIn(){
   gClient.requestAccessToken();
 }
 $('signIn').onclick=signIn;
-$('signOutBtn').onclick=()=>{window.google?.accounts.oauth2.revoke(gToken);gToken='';folderId='';acctUi('');drawProj();acct('ออกจากระบบแล้ว')};
+$('signOutBtn').onclick=()=>{window.google?.accounts.oauth2.revoke(gToken);gToken='';acctUi('');drawProj();acct('ออกจากระบบแล้ว')};
 async function saveDrive(){
   if(!ed||rec||cloudBusy)return false;
   if(!await ensureSignIn()){say('ยังไม่ได้เซฟลง Drive กรุณาเข้าสู่ระบบแล้วกด SAVE อีกครั้ง');return false}
@@ -6915,30 +6909,35 @@ async function saveDrive(){
     acct('กำลังเซฟลง Drive…');
     await save(me);const blob=await projectBlob(me,name);
     if(blob.size>CLOUD_MAX){acct('โปรเจกต์ใหญ่เกิน 500 MB ลดจำนวนหรือความยาวไฟล์เสียงแล้วลองใหม่');return false}
-    const folder=await driveFolder();
     // เขียนทับไฟล์เดิม (บันทึกเป็น / เวอร์ชันใหม่ จะล้าง gid เพื่อสร้างไฟล์ใหม่)
-    let old=null;
+    let old=null, from='';
     if(p.gid){
-      try{old=await (await gFetch(API+'/files/'+p.gid+'?fields=id,parents,trashed')).json()}catch(e){if(e.status!==404)throw e}
+      try{old=await (await gFetch(API+'/files/'+p.gid+'?fields=id,spaces,trashed')).json()}catch(e){if(e.status!==404)throw e}
       if(old?.trashed)old=null;
+      // ไฟล์แบบเก่าที่ยังมองเห็นใน Drive: สร้างสำเนาใหม่ในโฟลเดอร์ล็อก (ไม่แตะต้นฉบับ)
+      else if(old&&!old.spaces?.includes(VAULT)){from=old.id;old=null}
     }
-    const meta={name:safeFile(name),appProperties:{zx:'1'}};let q='?uploadType=resumable';
-    if(!old)meta.parents=[folder];
-    else if(!old.parents?.includes(folder))q+='&addParents='+folder+'&removeParents='+(old.parents||[]).join(',');
+    const meta={name:safeFile(name),appProperties:{zx:'1',...(from&&{from})}};const q='?uploadType=resumable';
+    if(!old)meta.parents=[VAULT];
     const r=await gFetch(UP+(old?'/'+old.id:'')+q,{method:old?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta)});
     const file=await (await gFetch(r.headers.get('Location'),{method:'PUT',body:blob})).json();
     Object.assign(p,{name,gid:file.id,gname:name,saved:true,dirty:false});await persist(p);
     keepVersion(me).catch(()=>{});showDirty();drawProj();
     acct('เซฟ “'+name+'” ลง Drive แล้ว');return true;
-  }catch(e){folderId='';acct('เซฟลง Drive ไม่สำเร็จ: '+e.message);return false}
+  }catch(e){acct('เซฟลง Drive ไม่สำเร็จ: '+e.message);return false}
   finally{cloudBusy=false}
 }
 // ---------- แผง PROJECT ----------
 async function driveFiles(){
   const q=encodeURIComponent("appProperties has { key='zx' and value='1' } and trashed=false");
-  let list=[], page='';
-  do{const d=await (await gFetch(API+'/files?q='+q+'&orderBy=modifiedTime desc&pageSize=100&fields=nextPageToken,files(id,name,modifiedTime)'+(page?'&pageToken='+page:''))).json();list.push(...d.files);page=d.nextPageToken}while(page);
-  return list;
+  const read=async space=>{
+    let list=[], page='';
+    do{const d=await (await gFetch(API+'/files?spaces='+space+'&q='+q+'&orderBy=modifiedTime desc&pageSize=100&fields=nextPageToken,files(id,name,modifiedTime,appProperties)'+(page?'&pageToken='+page:''))).json();list.push(...d.files);page=d.nextPageToken}while(page);
+    return list;
+  };
+  const locked=await read(VAULT), moved=new Set(locked.map(m=>m.appProperties?.from));
+  const open=(await read('drive')).filter(m=>!moved.has(m.id)).map(m=>({...m,old:true}));
+  return [...locked,...open];
 }
 // กดค้างหรือคลิกขวาที่ชื่อโปรเจกต์ แล้วขึ้นเมนูลบ
 function projRow(open,name,remove){
@@ -6961,9 +6960,6 @@ async function drawProj(){
   const run=++projDraw, title=t=>Object.assign(document.createElement('strong'),{textContent:t});
   box.replaceChildren(Object.assign(document.createElement('p'),{className:'savehint',textContent:'⚠ ควรเซฟงานของคุณทุกครั้ง'}),btn('+ NEW project',null,newProject),btn('เปิดไฟล์จากเครื่อง',null,openPicker));
   box.append(title('ใน Google Drive'));
-  // โปรเจกต์ที่เปิดอยู่ (ไฮไลต์)
-  const open=(label,fn)=>{const b=btn(label,null,fn);b.setAttribute('aria-current',true);return b};
-  if(!curDoc()?.gid||!driveOk())box.append(open(curDoc()?.name||'Untitled',null));
   if(!driveOk())return box.append(btn('เข้าสู่ระบบเพื่อดูโปรเจกต์',null,ensureSignIn));
   const note=title('กำลังโหลด…');box.append(note);
   try{
@@ -6971,10 +6967,10 @@ async function drawProj(){
     note.remove();
     if(!list.length)box.append(title('ยังไม่มีโปรเจกต์'));
     for(const m of list){
-      const n=m.name.replace(PROJ_EXT,''), on=m.id===curDoc()?.gid;
+      const n=m.name.replace(PROJ_EXT,'')+(m.old?' (ยังไม่ล็อก)':''), on=m.id===curDoc()?.gid;
       const item=btn(on?curDoc().name:n,null,()=>{if(m.id!==curDoc()?.gid)cloudFetch(m)});
       if(on)item.setAttribute('aria-current',true);
-      box.append(projRow(item,n,async()=>{await cloudRemove(m);if(curDoc()?.gid===m.id){curDoc().gid=null;curDoc().dirty=true;showDirty()}drawProj()}));
+      box.append(projRow(item,n,async()=>{if(!await cloudRemove(m))return;if(curDoc()?.gid===m.id){curDoc().gid=null;curDoc().dirty=true;showDirty()}drawProj()}));
     }
   }catch(e){note.textContent='โหลดไม่สำเร็จ: '+e.message}
 }
@@ -6984,7 +6980,7 @@ async function cloudList(title,pick){
     const list=await driveFiles();
     if(!list.length)return acct('ยังไม่มีโปรเจกต์ใน Drive');
     $('settings').close();
-    openSheet(title,'',list.map(m=>({label:m.name.replace(PROJ_EXT,'')+' · '+new Date(m.modifiedTime).toLocaleString('th-TH'),fn:()=>pick(m)})));
+    openSheet(title,'',list.map(m=>({label:m.name.replace(PROJ_EXT,'')+(m.old?' (ยังไม่ล็อก)':'')+' · '+new Date(m.modifiedTime).toLocaleString('th-TH'),fn:()=>pick(m)})));
   }catch(e){acct('โหลดรายการไม่สำเร็จ: '+e.message)}
 }
 async function cloudFetch(m){
@@ -6997,12 +6993,16 @@ async function cloudFetch(m){
   }catch(e){say('เปิดจาก Drive ไม่สำเร็จ: '+e.message)}
 }
 async function cloudRemove(m){
-  if(!confirm('ย้าย “'+m.name+'” ไปถังขยะของ Drive ใช่ไหม'))return;
-  try{await gFetch(API+'/files/'+m.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'});say('ย้ายไปถังขยะแล้ว')}catch(e){say('ลบไม่สำเร็จ: '+e.message)}
+  // โฟลเดอร์ล็อกไม่มีถังขยะ ลบแล้วกู้คืนไม่ได้
+  if(!confirm(m.old?'ย้าย “'+m.name+'” ไปถังขยะของ Drive ใช่ไหม':'ลบ “'+m.name+'” ถาวรใช่ไหม กู้คืนไม่ได้'))return false;
+  try{
+    await gFetch(API+'/files/'+m.id,m.old?{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'}:{method:'DELETE'});
+    say(m.old?'ย้ายไปถังขยะแล้ว':'ลบแล้ว');return true;
+  }catch(e){say('ลบไม่สำเร็จ: '+e.message);return false}
 }
 $('cloudUp').onclick=saveDrive;
 $('cloudOpen').onclick=()=>cloudList('เปิดจาก Drive',cloudFetch);
-$('cloudDel').onclick=()=>cloudList('ย้ายไปถังขยะ',cloudRemove);
+$('cloudDel').onclick=()=>cloudList('ลบจาก Drive',cloudRemove);
 
 (async()=>{
   try{for(const k of await audioDb('getAllKeys'))if(k.startsWith(docKey('')))cache.push(await audioDb('get',k))}catch(e){}
