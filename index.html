@@ -2217,7 +2217,8 @@ function playLoop(){
   if(r.sel)return {a:(r.a-1)*BEATS,b:r.b*BEATS};
   let end=0;
   for(const t of ed.tracks)for(const q of parts(t)){const b=bufOf(t,q);if(b)end=Math.max(end,q.start+partDur(q,b)*ed.bpm/60)}
-  return end?{a:0,b:Math.ceil(end/BEATS-1e-6)*BEATS}:null;
+  // จบตรงท้ายคลิปสุดท้ายพอดี ไม่ปัดขึ้นเต็มห้อง
+  return end?{a:0,b:end}:null;
 }
 function click(time,accent){
   const o=ac.createOscillator(), g=ac.createGain();
