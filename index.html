@@ -7275,7 +7275,8 @@ const HELP_APP=[
       sc.forEach((_,i)=>{
         const notes=[0,2,4].map(k=>sc[(i+k)%7]), third=(notes[1].pc-notes[0].pc+12)%12, fifth=(notes[2].pc-notes[0].pc+12)%12;
         const name=notes[0].name+(fifth===6?'dim':third===3?'m':'');
-        const b=add(list,'button',roman[i]+'  '+name+' = '+notes.map(n=>n.name).join(' '));b.type='button';b.className='pc';
+        let low=-1;const roll=notes.map(n=>{let m=n.pc;while(m<=low)m+=12;low=m;return noteName(60+m)});
+        const b=add(list,'button',roman[i]+'  '+name+' = '+roll.join('  '));b.type='button';b.className='pc';
         b.onclick=()=>keyboard(view,notes);
       });
       d.append(view);
