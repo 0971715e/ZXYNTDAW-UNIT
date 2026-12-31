@@ -2893,6 +2893,15 @@ cat('Car test',[
   car('carstock','ลำโพงเดิมติดรถ',{low:110,boom:160,bass:3,dip:700,honk:5,high:8000,size:.04,cabin:25,noise:500,out:-1}),
   car('carsub','รถติดซับ / เครื่องเสียง',{low:25,boom:50,bass:12,dip:500,honk:0,high:16000,size:.06,cabin:30,noise:350,out:-7})
 ]);
+// ---------- ลำดับการใส่เอฟเฟกต์ที่นิยมใช้ในการมิกซ์ ----------
+const STEPS=['ล้างเสียงรบกวน','ตัดย่านที่ไม่ใช้','คุมเสียง ส / ซ','คุมไดนามิก','แต่งโทนเสียง (EQ)','เพิ่มสีสัน','มอดูเลชัน','Delay / Echo','Reverb','คุมความดังท้ายสาย','ฟังทดสอบ'];
+const stepOf=id=>{
+  const own={denoise:0,gate:0,lowcut:1,highcut:1,bandpass:1,deesser:2,comp:3,glue:3,multiband:3,utility:9,limiter:9,maximizer:9};
+  return own[id]??({'EQ / Filter':4,'Dynamics':3,'Modulation':6,'Delay / Echo':7,'Reverb':8,'Car test':10}[FX[id].cat]??5);
+};
+const ordered=list=>list.every((s,i)=>!i||stepOf(list[i-1].id)<=stepOf(s.id));
+const sortChain=list=>list.slice().sort((a,b)=>stepOf(a.id)-stepOf(b.id));
+const padSlots=list=>Array.from({length:SLOTS},(_,i)=>list[i]||null);
 const paramsOf=s=>({...Object.fromEntries(FX[s.id].params.map(p=>[p.key,p.def])),...s.p});
 // ต่อสายเอฟเฟกต์ของ strip สร้างใหม่เฉพาะตอนเปลี่ยนชนิดหรือเปิด/ปิด
 function routeFx(c,slots){
@@ -3253,15 +3262,6 @@ function knob(p,value,change,done){
   wrap.append(Object.assign(document.createElement('b'),{textContent:p.name}),dial,out);
   return wrap;
 }
-// ---------- ลำดับการใส่เอฟเฟกต์ที่นิยมใช้ในการมิกซ์ ----------
-const STEPS=['ล้างเสียงรบกวน','ตัดย่านที่ไม่ใช้','คุมเสียง ส / ซ','คุมไดนามิก','แต่งโทนเสียง (EQ)','เพิ่มสีสัน','มอดูเลชัน','Delay / Echo','Reverb','คุมความดังท้ายสาย','ฟังทดสอบ'];
-const stepOf=id=>{
-  const own={denoise:0,gate:0,lowcut:1,highcut:1,bandpass:1,deesser:2,comp:3,glue:3,multiband:3,utility:9,limiter:9,maximizer:9};
-  return own[id]??({'EQ / Filter':4,'Dynamics':3,'Modulation':6,'Delay / Echo':7,'Reverb':8,'Car test':10}[FX[id].cat]??5);
-};
-const ordered=list=>list.every((s,i)=>!i||stepOf(list[i-1].id)<=stepOf(s.id));
-const sortChain=list=>list.slice().sort((a,b)=>stepOf(a.id)-stepOf(b.id));
-const padSlots=list=>Array.from({length:SLOTS},(_,i)=>list[i]||null);
 function pickFx(i,k=fxTarget){
   fxOpen=null;
   const me=ed, body=$('fxBody');
