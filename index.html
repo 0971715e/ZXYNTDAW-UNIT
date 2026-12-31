@@ -80,7 +80,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #ruler em{position:absolute;bottom:3px;padding-left:4px;font-style:normal;font-size:.65rem;color:var(--sky);pointer-events:none;font-variant-numeric:tabular-nums}
 #ruler b.sub{font-size:.65rem;opacity:.7}
 #marker{position:absolute;top:0;left:-7px;width:0;height:0;border:8px solid transparent;border-top:10px solid #fff;border-bottom:0;pointer-events:none}
-#grab{position:absolute;top:0;bottom:0;left:-8px;width:18px;pointer-events:auto;touch-action:none;cursor:ew-resize}
+#grab{position:absolute;top:0;bottom:0;left:-12px;width:26px;pointer-events:auto;touch-action:none;cursor:ew-resize}
 #time{font-variant-numeric:tabular-nums;min-width:5em}
 #ruler b{position:absolute;top:4px;padding-left:4px;font-size:.75rem;font-weight:400;color:var(--dim);pointer-events:none}
 #playhead{position:absolute;top:0;bottom:0;left:var(--head);width:2px;background:#fff;z-index:2;pointer-events:none}
@@ -292,6 +292,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #projPanel button[aria-current=true]{background:var(--blue);color:#1c1f21}
 #projPanel button{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tmenu button.danger:hover,.tmenu button.danger:active,.tmenu button.danger:focus-visible{background:#d92d20;color:#fff}
+#projPanel .savehint{margin:2px 2px 8px;font-size:.85rem;font-weight:700;color:#ffc14d}
 #projPanel strong{display:block;margin:10px 2px 6px;font-size:.8rem}
 #beat .rk-openbtn{display:block;width:calc(100% - 12px);margin:6px;background:var(--blue);color:#1c1f21;font-weight:700}
 #rack{position:fixed;left:0;right:0;bottom:0;height:60vh;z-index:6;display:flex;flex-direction:column;background:var(--bg);border-top:2px solid var(--blue);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -619,7 +620,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 <input id="newfile" type="file" hidden>
 
 <section id="Edit" hidden>
-  <header><nav id="menus" aria-label="เมนู"><button data-m="file">ไฟล์</button><button data-m="edit">แก้ไข</button><button data-m="add">เพิ่ม</button><button data-m="view">ดู</button><button data-m="opt">ตัวเลือก</button><button data-m="tool">เครื่องมือ</button></nav><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">บันทึก</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
+  <header><nav id="menus" aria-label="เมนู"><button data-m="file">ไฟล์</button><button data-m="edit">แก้ไข</button><button data-m="add">เพิ่ม</button><button data-m="view">ดู</button><button data-m="opt">ตัวเลือก</button><button data-m="tool">เครื่องมือ</button></nav><input id="pname" aria-label="ชื่อโปรเจกต์" maxlength="60"><button class="opensettings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="go" id="savebtn">SAVE</button><button id="mon" aria-pressed="false" aria-label="ฟังเสียงตัวเองตอนอัด" title="ฟังเสียงตัวเองตอนอัด (ใช้หูฟัง)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="#fff"/><rect x="16" y="14" width="5" height="7" rx="2" fill="#fff"/></svg></button></header>
   <div class="bar">
     <div class="grp transport"><button id="rec" aria-pressed="false" aria-label="อัด" title="อัด (R): กดเพื่อ Arm แล้วกดเล่น">●</button><button id="play" aria-label="เล่น" title="เล่น / พัก (Space)">▶</button><button id="halt" aria-label="หยุด" title="หยุด">■</button><button id="recOpt" aria-label="ตัวเลือกการอัด" title="ตัวเลือกการอัด">▾</button></div>
     <div class="grp"><button id="metro" aria-pressed="false" title="Metronome">เมโทร</button><button id="qWait" aria-pressed="false" title="รอเสียงเข้า (Ctrl+I)">รอเสียง</button><button id="qCount" aria-pressed="false" title="นับก่อนอัด (Ctrl+P)">นับ 3·2·1</button><button id="qLoop" aria-pressed="false" title="อัดวนลูป (Ctrl+L)">ลูป</button></div>
@@ -739,7 +740,7 @@ const curDoc=()=>cache.find(x=>x.id===current);
 function showDirty(){
   const p=curDoc();if(!p)return;
   document.title=(p.dirty?'* ':'')+p.name+' - ZXYNT DAW UNIT';
-  $('savebtn').textContent=p.dirty?'บันทึก *':'บันทึก';
+  $('savebtn').textContent=p.dirty?'SAVE *':'SAVE';
 }
 function render(){
   const p=curDoc();if(!p)return;
@@ -1091,7 +1092,19 @@ async function exportNow(){
 $('expGo').onclick=exportNow;
 $('expNo').onclick=()=>$('exp').close();
 let doomed;
-$('pname').onchange=()=>col().doc(current).update({name:$('pname').value.trim()||'Untitled'}).catch(fail);
+let renameTimer;
+$('pname').oninput=()=>{
+  const p=curDoc();if(!p)return;
+  p.name=$('pname').value.trim()||'Untitled';persist(p).catch(fail);showDirty();
+  const label=$('projPanel').querySelector('[aria-current=true]');if(label)label.textContent=p.name;
+  clearTimeout(renameTimer);
+  const gid=p.gid;
+  if(!gid||!driveOk()){p.dirty=true;showDirty();return}
+  renameTimer=setTimeout(async()=>{
+    try{await gFetch(API+'/files/'+gid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:safeFile(p.name)})})}
+    catch(e){p.dirty=true;showDirty();say('เปลี่ยนชื่อใน Drive ไม่สำเร็จ: '+e.message)}
+  },500);
+};
 // ---------- หน้าอัด / ทำเพลง ----------
 // ไฟล์เสียงเก็บใน IndexedDB ของเครื่องนี้ ส่วนตำแหน่ง, mute, BPM, key เก็บใน Firestore
 const TRACKS=150, BEATS=4;
@@ -4533,6 +4546,22 @@ $('magnet').onclick=()=>{magnet=!magnet;try{localStorage.setItem('magnet',magnet
 showMagnet();
 
 // ลากเส้นขาว: เลื่อนอิสระ ลงล็อกเมื่อเข้าใกล้เส้นกริด (กด Alt ค้างเพื่อปิดการล็อก)
+// คลิกหรือแตะตรงไหนใน Track เส้นเล่นเพลงไปตรงนั้น (ลากยังเป็นการเลือกคลิปเหมือนเดิม)
+let seekTap=null;
+addEventListener('pointerdown',e=>{
+  seekTap=ed&&!rec&&!e.button&&e.isPrimary&&!document.querySelector('.tmenu')&&e.target.closest('#grid .row:not(#ruler) .lane')?{id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()}:null;
+},true);
+addEventListener('pointerup',e=>{
+  const d=seekTap;seekTap=null;
+  if(!d||e.pointerId!==d.id||!ed||rec||Date.now()-d.t>450||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;
+  const sc=$('scroll');
+  let beat=(sc.scrollLeft+Math.max(0,e.clientX-sc.getBoundingClientRect().left-112))/px;
+  const line=Math.round(beat/gridStep())*gridStep();
+  if(magnet&&!e.altKey&&Math.abs(line-beat)*px<=Math.min(7,gridStep()*px/4))beat=line;
+  const was=!!playing;stopPlay();
+  ed.beat=Math.min(beat,bars()*BEATS);movePlayhead();
+  if(was)playFromHere();
+},true);
 function dragHead(el){
   let resume=false, id=null, hold=0, anchor=null, downX=0, moved=false, wasIn=false;
   const beatAt=e=>{const s=$('scroll');return (s.scrollLeft+Math.max(0,e.clientX-s.getBoundingClientRect().left-112))/px};
@@ -4993,7 +5022,7 @@ addEventListener('keydown',e=>{
 },true);
 $('rec').onclick=toggleRec;
 const MENUS={
-  file:()=>[['ใหม่ (New)',newProject],['ใหม่จากไฟล์เสียง…',async()=>{if(await leaveOk()){$('newfile').accept=$('file').accept;$('newfile').click()}}],['เปิด… (Ctrl+O)',openPicker],['เปิดล่าสุด',openRecent],['บันทึก (Ctrl+S)',saveNow],['บันทึกเป็น… (Ctrl+Shift+S)',saveAs],['บันทึกเวอร์ชันใหม่ (Ctrl+Alt+S)',saveNewVersion],['ย้อนไปข้อมูลสำรอง (Backup)',showVersions],['นำเข้าไฟล์เสียง / วิดีโอ',()=>{fileTrack=ed.sel||1;$('file').click()}],['ส่งออก WAV / MP3 / FLAC / MIDI',()=>download({...curDoc(),tracks:ed.tracks,bpm:ed.bpm,key:ed.key,mix:ed.mix})]],
+  file:()=>[['ใหม่ (New)',newProject],['ใหม่จากไฟล์เสียง…',async()=>{if(await leaveOk()){$('newfile').accept=$('file').accept;$('newfile').click()}}],['เปิด… (Ctrl+O)',openPicker],['Save (Ctrl+S)',saveNow],['Save as… (Ctrl+Shift+S)',saveAs],['Save new version (Ctrl+Alt+S)',saveNewVersion],['ย้อนไปข้อมูลสำรอง (Backup)',showVersions],['นำเข้าไฟล์เสียง / วิดีโอ',()=>{fileTrack=ed.sel||1;$('file').click()}],['ส่งออก WAV / MP3 / FLAC / MIDI',()=>download({...curDoc(),tracks:ed.tracks,bpm:ed.bpm,key:ed.key,mix:ed.mix})]],
   edit:()=>[['ย้อนกลับ (Ctrl+Z)',()=>travel('past','future')],['ทำซ้ำ (Ctrl+Y)',()=>travel('future','past')],['คัดลอก (Ctrl+C)',()=>copyClips(ed.picked.size?[...ed.picked]:ed.sel?keysOf(ed.sel):[])],['วาง (Ctrl+V)',pasteClips],['ตัดแบ่ง',()=>splitClips([...ed.picked])],['ลบคลิปที่เลือก',()=>removeClips([...ed.picked])]],
   add:()=>[['เครื่องดนตรี / บีท',()=>$('beatBtn').click()],['ไฟล์เสียงลง track ที่เลือก',()=>{fileTrack=ed.sel||1;$('file').click()}],['Arm อัด track '+(ed.sel||1),()=>toggleArm(ed.sel||1)]],
   view:()=>[['Channel Rack (F6)',openRack],['Master Rack',openMr],['Automation Clip',openAuto],['Mixer',()=>$('mix').click()],['เครื่องดนตรี',()=>$('beatBtn').click()],['ซูมเข้า',()=>zoom(2)],['ซูมออก',()=>zoom(.5)]],
@@ -5284,49 +5313,38 @@ async function projectBlob(me,name){
   }
   return new Blob([JSON.stringify(data)],{type:'application/octet-stream'});
 }
-// คืนค่า true เมื่อเขียนไฟล์แล้ว, false เมื่อยกเลิกหรือผิดพลาด
-async function saveFile(as){
-  if(!ed||rec)return false;
-  const me=ed, p=curDoc();let name=projName(), handle=as===true?null:p.handle;
-  try{
-    if(!handle&&window.showSaveFilePicker){
-      handle=await showSaveFilePicker({suggestedName:safeFile(name)});
-      name=handle.name.replace(PROJ_EXT,'');
-    }else if(!handle&&(as===true||!p.saved)){
-      const n=prompt('ชื่อไฟล์โปรเจกต์',name);if(!n?.trim())return false;name=n.trim().slice(0,60);
-    }
-    if(handle&&await handle.requestPermission?.({mode:'readwrite'})==='denied')return false;
-    say('กำลังบันทึก…');
-    await save(me);const blob=await projectBlob(me,name);
-    if(handle){const w=await handle.createWritable();await w.write(blob);await w.close()}
-    else saveBlob(blob,safeFile(name));
-    Object.assign(p,{name,handle,saved:true,dirty:false});await persist(p);
-    if(ed===me){$('pname').value=name;showDirty();say(handle?'บันทึกแล้ว: '+safeFile(name):'ดาวน์โหลดไฟล์ '+safeFile(name)+' แล้ว')}
-    keepVersion(me).catch(()=>{});return true;
-  }catch(e){if(e.name!=='AbortError')say(saveError(e));return false}
-}
-const saveAs=()=>saveFile(true);
 // ปุ่มบันทึก: เซฟลง Google Drive
 const saveNow=()=>saveDrive();
 $('savebtn').onclick=saveNow;
+function saveAs(){
+  if(!ed||rec)return;
+  const n=prompt('บันทึกเป็น (ใน Google Drive)',projName())?.trim().slice(0,60);if(!n)return;
+  $('pname').value=curDoc().name=n;curDoc().gid=null;return saveNow();
+}
 // แบบ FL: ชื่อ → ชื่อ_2 → ชื่อ_3
 function saveNewVersion(){
   if(!ed||rec)return;
   const m=projName().match(/^(.*?)(?:_(\d+))?$/);
   $('pname').value=m[1].slice(0,55)+'_'+(+(m[2]||1)+1);
-  return saveNow();
+  curDoc().gid=null;return saveNow();
 }
 // ถามก่อนออกจากโปรเจกต์ที่ยังไม่บันทึก (งานยังอยู่ในรายการล่าสุดเสมอ)
 async function leaveOk(){
   if(rec)return false;
-  if(curDoc()?.dirty&&confirm('บันทึก “'+projName()+'” ลง Drive ก่อนไหม'))
-    return await saveNow()||confirm('ยังบันทึกไม่สำเร็จ ไปต่อเลยไหม (งานยังเก็บไว้ในเครื่อง)');
-  return true;
+  if(!curDoc()?.dirty)return true;
+  if(confirm('บันทึก “'+projName()+'” ลง Drive ก่อนไหม')&&await saveNow())return true;
+  return confirm('ทิ้งการแก้ไขของ “'+projName()+'” ใช่ไหม กู้คืนไม่ได้');
+}
+// โปรเจกต์ที่ปิดแล้วไม่เก็บไว้ในเครื่อง
+async function purge(id){
+  await col().doc(id).delete();
+  for(const k of await audioDb('getAllKeys'))if(k.startsWith(akey(id,'')))await audioDb('delete',k);
+  try{localStorage.removeItem(rollKey(id))}catch(e){}
 }
 function switchTo(id){
   const old=curDoc();
   leaveEditor();document.activeElement?.blur();openProject(id);
-  if(old&&old.id!==id&&!old.saved&&!old.dirty)col().doc(old.id).delete().catch(()=>{});
+  if(old&&old.id!==id)purge(old.id).catch(()=>{});
 }
 function blankProject(){
   const ref=col().doc();
@@ -5334,12 +5352,6 @@ function blankProject(){
   return ref.id;
 }
 async function newProject(){if(await leaveOk())switchTo(blankProject())}
-async function openRecent(){
-  if(!await leaveOk())return;
-  const list=cache.filter(p=>p.id!==current&&(p.saved||p.dirty)).sort((a,b)=>(b.opened||0)-(a.opened||0)).slice(0,20);
-  if(!list.length)return say('ยังไม่มีโปรเจกต์ล่าสุด');
-  openSheet('เปิดล่าสุด','* = มีการแก้ไขที่ยังไม่ได้บันทึกลงไฟล์',list.map(p=>({label:(p.dirty?'* ':'')+p.name,fn:()=>{p.opened=Date.now();persist(p);switchTo(p.id)}})));
-}
 async function openFile(f,handle){
   try{
     say('กำลังเปิดไฟล์…');
@@ -6894,7 +6906,7 @@ $('signIn').onclick=signIn;
 $('signOutBtn').onclick=()=>{window.google?.accounts.oauth2.revoke(gToken);gToken='';folderId='';acctUi('');drawProj();acct('ออกจากระบบแล้ว')};
 async function saveDrive(){
   if(!ed||rec||cloudBusy)return false;
-  if(!await ensureSignIn()){say('ยังไม่ได้เซฟลง Drive (ใช้ ไฟล์ → บันทึกเป็น เพื่อเซฟลงเครื่อง)');return false}
+  if(!await ensureSignIn()){say('ยังไม่ได้เซฟลง Drive กรุณาเข้าสู่ระบบแล้วกด SAVE อีกครั้ง');return false}
   if(!ed||rec||cloudBusy)return false;
   cloudBusy=true;
   try{
@@ -6902,11 +6914,11 @@ async function saveDrive(){
     if(name==='Untitled'){name=prompt('ชื่อโปรเจกต์',name)?.trim().slice(0,60);if(!name)return false;$('pname').value=p.name=name}
     acct('กำลังเซฟลง Drive…');
     await save(me);const blob=await projectBlob(me,name);
-    if(blob.size>CLOUD_MAX){acct('โปรเจกต์ใหญ่เกิน 500 MB ให้บันทึกเป็นไฟล์แทน');return false}
+    if(blob.size>CLOUD_MAX){acct('โปรเจกต์ใหญ่เกิน 500 MB ลดจำนวนหรือความยาวไฟล์เสียงแล้วลองใหม่');return false}
     const folder=await driveFolder();
-    // ชื่อเดิมเขียนทับไฟล์เดิม ชื่อใหม่สร้างไฟล์ใหม่
+    // เขียนทับไฟล์เดิม (บันทึกเป็น / เวอร์ชันใหม่ จะล้าง gid เพื่อสร้างไฟล์ใหม่)
     let old=null;
-    if(p.gid&&p.gname===name){
+    if(p.gid){
       try{old=await (await gFetch(API+'/files/'+p.gid+'?fields=id,parents,trashed')).json()}catch(e){if(e.status!==404)throw e}
       if(old?.trashed)old=null;
     }
@@ -6943,36 +6955,27 @@ function projRow(open,name,remove){
   open.onclick=e=>{if(held){held=false;return}tap(e)};
   return open;
 }
-// ลบสำเนาในเครื่อง พร้อมเสียงและข้อมูลสำรอง (ไฟล์ใน Drive ไม่ถูกลบ)
-async function removeLocal(p){
-  if(rec)return say('หยุดอัดก่อน');
-  if(!confirm('ลบ “'+p.name+'” ออกจากเครื่องนี้ใช่ไหม เสียงและข้อมูลสำรองจะถูกลบด้วย กู้คืนไม่ได้'+(p.dirty?' และมีการแก้ไขที่ยังไม่ได้บันทึก':'')))return;
-  try{
-    if(p.id===current)switchTo(blankProject());
-    await col().doc(p.id).delete();
-    for(const k of await audioDb('getAllKeys'))if(k.startsWith(akey(p.id,'')))await audioDb('delete',k);
-    try{localStorage.removeItem(rollKey(p.id))}catch(e){}
-    say('ลบ “'+p.name+'” แล้ว');
-  }catch(e){say('ลบไม่สำเร็จ: '+e.message)}
-  drawProj();
-}
 let projDraw=0;
 async function drawProj(){
   const box=$('projPanel');if(box.hidden)return;
   const run=++projDraw, title=t=>Object.assign(document.createElement('strong'),{textContent:t});
-  box.replaceChildren(btn('+ NEW project',null,newProject),btn('เปิดไฟล์จากเครื่อง',null,openPicker),title('ในเครื่องนี้'));
-  for(const p of cache.filter(p=>p.id===current||p.saved||p.dirty).sort((a,b)=>(b.opened||0)-(a.opened||0))){
-    const b=btn((p.dirty?'* ':'')+p.name,null,async()=>{if(p.id===current||!await leaveOk())return;p.opened=Date.now();persist(p);switchTo(p.id)});
-    b.setAttribute('aria-current',p.id===current);box.append(projRow(b,p.name,()=>removeLocal(p)));
-  }
+  box.replaceChildren(Object.assign(document.createElement('p'),{className:'savehint',textContent:'⚠ ควรเซฟงานของคุณทุกครั้ง'}),btn('+ NEW project',null,newProject),btn('เปิดไฟล์จากเครื่อง',null,openPicker));
   box.append(title('ใน Google Drive'));
+  // โปรเจกต์ที่เปิดอยู่ (ไฮไลต์)
+  const open=(label,fn)=>{const b=btn(label,null,fn);b.setAttribute('aria-current',true);return b};
+  if(!curDoc()?.gid||!driveOk())box.append(open(curDoc()?.name||'Untitled',null));
   if(!driveOk())return box.append(btn('เข้าสู่ระบบเพื่อดูโปรเจกต์',null,ensureSignIn));
   const note=title('กำลังโหลด…');box.append(note);
   try{
     const list=await driveFiles();if(run!==projDraw)return;
     note.remove();
     if(!list.length)box.append(title('ยังไม่มีโปรเจกต์'));
-    for(const m of list){const n=m.name.replace(PROJ_EXT,'');box.append(projRow(btn(n,null,()=>cloudFetch(m)),n,async()=>{await cloudRemove(m);drawProj()}))}
+    for(const m of list){
+      const n=m.name.replace(PROJ_EXT,''), on=m.id===curDoc()?.gid;
+      const item=btn(on?curDoc().name:n,null,()=>{if(m.id!==curDoc()?.gid)cloudFetch(m)});
+      if(on)item.setAttribute('aria-current',true);
+      box.append(projRow(item,n,async()=>{await cloudRemove(m);if(curDoc()?.gid===m.id){curDoc().gid=null;curDoc().dirty=true;showDirty()}drawProj()}));
+    }
   }catch(e){note.textContent='โหลดไม่สำเร็จ: '+e.message}
 }
 $('projBtn').onclick=()=>{const box=$('projPanel');box.hidden=!box.hidden;$('projBtn').setAttribute('aria-pressed',!box.hidden);drawProj()};
@@ -7082,7 +7085,7 @@ $('cloudDel').onclick=()=>cloudList('ย้ายไปถังขยะ',cloud
 #ruler #recRange{height:100%;background:color-mix(in srgb,var(--blue) 30%,transparent);border-top:6px solid var(--blue);border-inline:2px solid var(--blue)}
 #ruler #recRange.punch{background:#ff4d5e33;border-color:#ff4d5e}
 /* เส้นเล่น: แสงฟุ้งแบบเดิม หัวสามเหลี่ยมบนแถบเวลา */
-#playhead{width:1px;box-shadow:0 0 3px #3ee89a;will-change:transform}
+#playhead{width:1px;box-shadow:0 0 3px #3ee89a;will-change:transform;z-index:3}
 #marker{left:-6.5px;border-width:11px 7px 0;border-top-color:#5cff9d;filter:drop-shadow(0 1px 1px #000a);will-change:transform}
 /* หน้าปรับเสียงซินธ์ */
 .syn-pick{display:inline-flex;gap:4px;flex-wrap:wrap}
