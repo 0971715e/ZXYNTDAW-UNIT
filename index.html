@@ -556,6 +556,7 @@ body:has(#Edit:not([hidden])){position:fixed;inset:env(safe-area-inset-top,0px) 
 #roll .pr-ruler{z-index:4}
 #roll #rollCur{z-index:2}
 #roll .pr-row .pr-note{z-index:2;height:calc(var(--h) - 3px)}
+#roll .pr-row .pr-note{overflow:hidden;white-space:nowrap;text-align:left;padding:0 0 0 3px;font-size:.65rem;font-weight:700;line-height:calc(var(--h) - 5px);color:#111;text-shadow:0 0 3px #fff}
 /* คลิปแบบ FL Studio: แถบชื่อด้านบน คลื่นเสียงด้านล่าง */
 .clip .nm{right:0;padding-left:16px;background:#0005;overflow:hidden;text-overflow:ellipsis}
 .clip:not(.midi) canvas.wf{top:13px;bottom:0;height:calc(100% - 13px);opacity:.95}
@@ -6066,7 +6067,7 @@ function keyboard(){
     for(let i=0;i<12;i++){
       const m=(octave+1+row)*12+i, black=NN[i].includes('♯'), code=HOT[row][i], hot=code?code.replace('Key','').replace('Semicolon',';').replace('Quote',"'"):'';
       const k=el('button',black?'bk':'wk');k.dataset.m=m;k.setAttribute('aria-label',noteName(m)+(hot?' คีย์ลัด '+hot:''));
-      k.append(el('span','',(m%12===root?noteName(m)+' ':'')+(inKey(m)?'•':'')));if(hot)k.append(el('kbd','',hot));
+      k.append(el('span','',noteName(m)+(inKey(m)?' •':'')));if(hot)k.append(el('kbd','',hot));
       if(black)k.style.left=white*100/7-4.75+'%';else white++;
       k.onpointerdown=e=>{e.preventDefault();k.releasePointerCapture?.(e.pointerId);press('p'+e.pointerId,m,typeVel)};
       line.append(k);
@@ -6306,7 +6307,7 @@ function drawRoll(name,keep){
     if(tool==='pencil'||twice){
       // ดินสอ: คลิกวางโน้ต ลากเพื่อกำหนดความยาว
       const s=snapTo(at,e.ctrlKey||e.metaKey,Math.floor);let l=noteLen;
-      const n=el('button','pr-note sel');paintVel(n,100);place(n,s,l);row.append(n);hear(r.ch,r.m);
+      const n=el('button','pr-note sel');if(!drum)n.textContent=r.label;paintVel(n,100);place(n,s,l);row.append(n);hear(r.ch,r.m);
       row.onpointermove=ev=>{if(Math.abs(ev.clientX-x)>4){l=Math.max(snapOn?prGrid:.25,snapTo(stepAt(ev,row),ev.ctrlKey||ev.metaKey,Math.ceil)-s);place(n,s,l)}};
       row.onpointerup=()=>{row.onpointermove=row.onpointerup=null;noteLen=r3(l);lastTap={};edit(()=>addNote(r,s,r3(l)))};
       return;
@@ -6326,12 +6327,12 @@ function drawRoll(name,keep){
   rows.forEach((r,ri)=>{
     const black=!drum&&NN[r.m%12].includes('♯');
     const row=el('div','pr-row'+(!drum&&r.m%12===0?' c':'')+(!drum&&!inKey(r.m)?' out':''));row.style.width=at(steps);
-    const key=btn(drum?r.label:r.m%12===0||H>=26&&!black?r.label:'','ฟัง '+r.label,e=>{e.stopPropagation();preview(r.ch,r.m)});if(black)key.className='bk';
+    const key=btn(drum?r.label:r.m%12===0||H>=14?r.label:'','ฟัง '+r.label,e=>{e.stopPropagation();preview(r.ch,r.m)});if(black)key.className='bk';
     if(drum)key.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true">'+ICON[r.ch]+'</svg><small>'+r.label+'</small>';
     row.append(key);
     for(const q of song.n[r.ch]||[]){
       if((!drum&&q.m!==r.m)||q.s>=steps)continue;
-      const n=el('button','pr-note'+(sel.has(q)?' sel':''));n.setAttribute('aria-label','โน้ต '+r.label+' velocity '+vel(q));
+      const n=el('button','pr-note'+(sel.has(q)?' sel':''));if(!drum)n.textContent=r.label;n.setAttribute('aria-label','โน้ต '+r.label+' velocity '+vel(q));
       paintVel(n,vel(q));place(n,q.s,q.l);Object.defineProperty(q,'el',{value:n,writable:true,configurable:true,enumerable:false});
       const o={r,ri,q,n};notes.push(o);
       n.onpointerdown=e=>noteDown(e,o);
@@ -7227,6 +7228,7 @@ const HELP_APP=[
     const at=notes.map(n=>{let p=n.pc;while(p<=pos)p+=12;return pos=p});
     const row=add(box,'span');row.className='pk';
     for(let p=0;p<24;p++){const k=add(row,'i');k.className=([1,3,6,8,10].includes(p%12)?'b':'w')+(at.includes(p)?' on':'')}
+    add(box,'p','วางใน Piano Roll: '+at.map(p=>noteName(60+p)).join(' + ')+'  ·  เบส: '+noteName(36+notes[0].pc));
     add(box,'p','ตำแหน่ง: '+notes.map((n,i)=>n.name+(at[i]>11?' (octave บน)':'')).join(' · '));
     add(box,'p','ปุ่มบนแป้นพิมพ์ (หน้าคีย์บอร์ด): '+at.map(p=>p<12?PC_KEY[p]:['K','O','L','P',';',"'"][p-12]||PC_KEY[p%12]+' (กด X ขึ้น octave)').join(' + '));
   };
@@ -7240,6 +7242,8 @@ const HELP_APP=[
       const sc=scaleOf(root,steps), d=add(chordLesson,'details');add(d,'summary',root+' '+mode);
       add(d,'p','สเกล: '+sc.map(n=>n.name).join(' '));
       add(d,'p','Pentatonic (แต่งเมโลดี้ง่าย): '+(mode==='Major'?[0,1,2,4,5]:[0,2,3,4,6]).map(i=>sc[i].name).join(' '));
+      let prev=-1;
+      add(d,'p','โน้ตเมโลดี้ใน Piano Roll: '+(mode==='Major'?[0,1,2,4,5,0]:[0,2,3,4,6,0]).map(i=>{let m=sc[i].pc;while(m<=prev)m+=12;prev=m;return noteName((sc[0].pc>5?60:72)+m)}).join(' '));
       const list=add(d,'p'), view=document.createElement('p');
       sc.forEach((_,i)=>{
         const notes=[0,2,4].map(k=>sc[(i+k)%7]), third=(notes[1].pc-notes[0].pc+12)%12, fifth=(notes[2].pc-notes[0].pc+12)%12;
