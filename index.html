@@ -409,7 +409,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 #grid .row:nth-of-type(6n+4){--clip:#c9729a}
 #grid .row:nth-of-type(6n+5){--clip:#c98a4b}
 #grid .row:nth-of-type(6n){--clip:#7fa650}
-#grid .row.colored{--clip:var(--tc)}
+#grid .row.colored:not(#ruler){--clip:var(--tc)}
 #grid .head{border-bottom:1px solid #000;border-right:2px solid #000;font-size:.8rem}
 #grid .row:not(#ruler) .head{box-shadow:inset 4px 0 var(--clip)}
 #grid .row.sel .head{background:var(--hi,#4b555b)}
@@ -1454,7 +1454,7 @@ function drawTrack(i){
   const dot=r.querySelector('.on');dot.setAttribute('aria-pressed',!t?.mute);dot.setAttribute('aria-label',(t?.mute?'เปิด':'ปิด')+' track '+i);
   r.querySelector('span').textContent=t?.name||t?.file||'Track '+i;
   if(i<=INSERTS)drawStrip(i);
-  r.classList.toggle('colored',!!t?.color);r.style.setProperty('--tc',t?.color||'');
+  r.classList.toggle('colored',!!t?.color);r.style.setProperty('--tc',t?.color||'');r.style.setProperty('--tk',t?.color?inkOn(t.color):'');
   lane.ondblclick=()=>{if(track(i)?.inst)openTrackRoll(i)};
   if(t?.inst&&!t.file){const c=document.createElement('div');c.className='clip midi';c.textContent=t.name;c.style.left='calc(var(--beat)*'+(t.inst.start||0)+')';c.style.width='calc(var(--beat)*4)';
     let hold=0;const stop=()=>clearTimeout(hold);
@@ -1470,7 +1470,7 @@ function drawTrack(i){
     name.textContent=buf?q.name||q.file||t.file:'ไม่มีไฟล์ในเครื่องนี้';c.append(name);
     if(q.gain!==undefined&&q.gain!==1)name.textContent+=' '+(20*Math.log10(q.gain)).toFixed(1)+' dB';
     if(q.mute){c.style.opacity=.35;name.textContent='(ปิดเสียง) '+name.textContent}
-    if(q.color)c.style.setProperty('background',q.color,'important');
+    if(q.color){c.style.setProperty('--clip',q.color);c.style.setProperty('--tk',inkOn(q.color))}
     if(ed.picked.has(key))c.classList.add('picked');
     if(buf){const cv=document.createElement('canvas');cv.className='wf';c.append(cv);addHandles(c,key)}
     placeClip(c,q,buf);
@@ -1921,14 +1921,38 @@ $('ren').addEventListener('close',()=>{
   if($('ren').returnValue==='ok'&&ed&&renaming?.me===ed&&!rec)setTrack(renaming.i,'name',$('renName').value.trim());
   renaming=null;
 });
-const COLORS=[['','สีเดิม'],['#a83a45','แดง'],['#a85a1c','ส้ม'],['#8a7412','เหลือง'],['#2f7d4a','เขียว'],['#1f7a80','ฟ้าอมเขียว'],['#2e62a8','น้ำเงิน'],['#6b4aa6','ม่วง'],['#a33d7c','ชมพู']];
+const COLORS=[['','สีเดิม'],['#a83a45','แดง'],['#a85a1c','ส้ม'],['#8a7412','เหลือง'],['#2f7d4a','เขียว'],['#1f7a80','ฟ้าอมเขียว'],['#2e62a8','น้ำเงิน'],['#6b4aa6','ม่วง'],['#a33d7c','ชมพู'],['#e0565f','แดงสด'],['#f08c3a','ส้มสด'],['#e8c33c','เหลืองสด'],['#9ccc4f','เขียวอ่อน'],['#46c58a','มินต์'],['#41b9c9','ฟ้าสด'],['#5b9bf0','น้ำเงินสด'],['#9b7bea','ม่วงสด'],['#e472b4','ชมพูสด'],['#8d9aa3','เทา']];
+// สีตัวอักษรบนพื้นสี: พื้นสว่างใช้ตัวอักษรเข้ม
+const inkOn=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return r*.299+g*.587+b*.114>145?'#14171a':'#fff'};
+const RAINBOW=['#e0565f','#f08c3a','#e8c33c','#9ccc4f','#46c58a','#41b9c9','#5b9bf0','#9b7bea','#e472b4'];
+// จานสีสำเร็จรูป + เลือกสีเอง
+function swatches(box,now,pick){
+  for(const [c,name] of COLORS){
+    const b=btn(c?'':'✕',name,()=>pick(c));b.style.background=c||'var(--panel)';b.title=name;b.setAttribute('aria-pressed',now===c);box.append(b);
+  }
+  const own=document.createElement('input');own.type='color';own.value=now||'#5b9bf0';own.title='เลือกสีเอง';own.setAttribute('aria-label','เลือกสีเอง');
+  own.onchange=()=>pick(own.value);box.append(own);
+}
+// ลงสีหลาย track ในครั้งเดียว (ย้อนกลับได้ในขั้นเดียว)
+function paintTracks(colorAt){
+  commit();
+  ALL_TRACKS().forEach((n,k)=>{
+    const c=colorAt(k);let t=track(n);
+    if(!t){if(!c)return;ed.tracks.push(t={n})}
+    if(c)t.color=c;else delete t.color;
+  });
+  for(const n of ALL_TRACKS())drawTrack(n);save();
+}
 function colorMenu(i,x,y){
   closeTrackMenu();
   const m=document.createElement('div'), box=document.createElement('div');m.className='tmenu';box.className='swatches';
-  for(const [c,name] of COLORS){
-    const b=btn(c?'':'✕',name,()=>{closeTrackMenu();setTrack(i,'color',c)});
-    b.style.background=c||'var(--panel)';b.title=name;b.setAttribute('aria-pressed',(track(i)?.color||'')===c);box.append(b);
-  }
+  swatches(box,track(i)?.color||'',c=>{closeTrackMenu();setTrack(i,'color',c)});
+  const all=document.createElement('div');all.className='color-all';
+  const bulk=(text,fn)=>all.append(btn(text,null,()=>{closeTrackMenu();if(!rec)paintTracks(fn)}));
+  bulk('ไล่สีรุ้งทุก track',k=>RAINBOW[k%RAINBOW.length]);
+  bulk('สุ่มสีทุก track',()=>RAINBOW[Math.random()*RAINBOW.length|0]);
+  bulk('ล้างสีทุก track',()=>'');
+  box.append(all);
   m.append(box);document.body.append(m);
   m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
@@ -3438,7 +3462,7 @@ function cleanPreset(d){
     return {id:s.id,on:s.on!==false,p};
   });
   const out={format:'zxyntdawpreset',version:1,name:String(d.name||'Preset').slice(0,40),fx}, t=d.tune;
-  if(COLORS.some(c=>c[0]&&c[0]===d.color))out.color=d.color;
+  if(/^#[0-9a-f]{6}$/i.test(d.color))out.color=d.color;
   if(t&&has(RANGES,t.input)){
     out.tune={on:t.on!==false,input:t.input,key:Math.round(num(t.key,0,11,0)),scale:['Major','Minor','Chromatic'].includes(t.scale)?t.scale:'Major',
       speed:num(t.speed,0,200,20),flex:num(t.flex,0,100,0),human:num(t.human,0,100,0),vib:num(t.vib,0,100,50),trans:num(t.trans,-12,12,0),ref:num(t.ref,415,466,440),track:num(t.track,0,100,50),
@@ -3601,14 +3625,11 @@ $('stripColor').onclick=()=>{
   const k=fxTarget, me=ed, r=$('stripColor').getBoundingClientRect();
   closeTrackMenu();
   const m=document.createElement('div'), box=document.createElement('div');m.className='tmenu';box.className='swatches';
-  for(const [c,name] of COLORS){
-    const b=btn(c?'':'✕',name,()=>{
-      closeTrackMenu();
-      if(ed!==me||(mixOf(k).color||'')===c)return;
-      commit();setMix(k,{color:c});save();
-    });
-    b.style.background=c||'var(--panel)';b.title=name;b.setAttribute('aria-pressed',(mixOf(k).color||'')===c);box.append(b);
-  }
+  swatches(box,mixOf(k).color||'',c=>{
+    closeTrackMenu();
+    if(ed!==me||(mixOf(k).color||'')===c)return;
+    commit();setMix(k,{color:c});save();
+  });
   m.append(box);document.body.append(m);
   m.style.left=Math.max(4,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-4))+'px';
   m.style.top=Math.max(4,Math.min(r.top-m.offsetHeight-4,innerHeight-m.offsetHeight-4))+'px';
@@ -4204,7 +4225,8 @@ const panText=p=>p?(p<0?'ซ้าย ':'ขวา ')+Math.abs(p)+'%':'กลา
 function drawStrip(k){
   const el=$('strips').children[k], m=mixOf(k);
   el.classList.toggle('tuned',!!m.tune?.on);el.classList.toggle('hasfx',!!m.fx?.some(Boolean));
-  el.classList.toggle('colored',!!m.color);el.style.setProperty('--tc',m.color||'');
+  const tint=m.color||(k&&track(k)?.color)||'';
+  el.classList.toggle('colored',!!tint);el.style.setProperty('--tc',tint);el.style.setProperty('--tk',tint?inkOn(tint):'');
   if(k===fxTarget)drawSlots();drawRoutes();el.querySelector('.solo')?.setAttribute('aria-pressed',!!m.solo);el.classList.toggle('bl',m.tune?.style==='bl');
   if(!k)el.querySelector('.mst').setAttribute('aria-pressed',!!m.master);
   const fader=el.querySelector('.fader'), knob=el.querySelector('.knob'), led=el.querySelector('.led');
@@ -6654,6 +6676,7 @@ function drawPlaylist(body){
   body.append(ruler);
   pats().forEach((p,i)=>{
     const row=el('div','rk-row'), head=el('div','rk-head'), n=patBars(i), at=p.at||[];
+    row.style.setProperty('--pc',RAINBOW[(i*2+5)%RAINBOW.length]);
     const nm=btn(p.name,'เลือก '+p.name,()=>{if(i!==song.cur)patGo(i)});nm.className='rk-name';nm.setAttribute('aria-pressed',i===song.cur);
     head.append(nm);row.append(head);
     for(let b=0;b<cols;b++){
@@ -6780,6 +6803,21 @@ mode(false);render();
 #playhead{background:#3ee89a;width:2px;box-shadow:0 0 6px #3ee89a}
 #playhead::before{content:"";position:absolute;top:0;bottom:0;right:100%;width:14px;background:linear-gradient(90deg,transparent,#3ee89a40);pointer-events:none}
 #marker{border-top-color:#3ee89a}
+/* สีของ track: หัว track, คลิป, waveform, Mixer */
+#grid .row.colored .head{background:var(--tc);color:var(--tk)}
+#grid .row.colored.sel .head{box-shadow:inset 5px 0 #fff;filter:brightness(1.18)}
+#grid .clip:not(.live) .nm{color:var(--tk,#fff);text-shadow:none;background:none}
+#grid .row.colored .lane{background-color:color-mix(in srgb,var(--tc) 9%,transparent)}
+#mixer .strip.colored{background:linear-gradient(var(--tc),color-mix(in srgb,var(--tc) 55%,#16191c))}
+#mixer .strip.colored>span{color:var(--tk);background:var(--tc)}
+.tmenu .swatches{max-width:228px;max-height:70vh;overflow:auto}
+.tmenu .swatches input[type=color]{width:80px;height:36px;padding:2px}
+.tmenu .color-all{display:grid;width:100%;gap:4px}
+.tmenu .swatches .color-all button{width:100%;height:auto;padding:6px}
+#rack .pl-cell[aria-pressed=true]{background:var(--pc);border-color:var(--pc)}
+#rack .pl-cell.body{border-left-color:var(--pc)}
+#rack .pl-cell.head{border-left-color:#fff}
+.rk-row .rk-head .rk-name{box-shadow:inset 5px 0 var(--pc,transparent)}
 </style>
 <script>
 $('mstQuick').onclick=()=>ed&&masterMenu();
