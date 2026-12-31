@@ -2255,8 +2255,20 @@ $('scroll').addEventListener('pointerdown',()=>{if(document.activeElement?.match
 const position=()=>{
   if(!playing)return ed.beat;
   const run=Math.max(0,ac.currentTime-playing.t0)*ed.bpm/60;
-  return playing.from+(playing.loop?run%(playing.loop.b-playing.from):run);
+  return loopBeat(playing.from,playing.loop,playing.from+run);
 };
+function loopBeat(from,loop,beat){
+  if(!loop||beat<loop.b)return beat;
+  const a=loop.a??from;return a+(beat-loop.b)%(loop.b-a);
+}
+// ช่วงที่วนตอนเล่นปกติ แบบ FL: เลือกช่วงไว้ = วนช่วงนั้น, ไม่เลือก = วนทั้งเพลง
+function playLoop(){
+  const r=ed.range;if(!r?.loop)return null;
+  if(r.sel)return {a:(r.a-1)*BEATS,b:r.b*BEATS};
+  let end=0;
+  for(const t of ed.tracks)for(const q of parts(t)){const b=bufOf(t,q);if(b)end=Math.max(end,q.start+partDur(q,b)*ed.bpm/60)}
+  return end?{a:0,b:Math.ceil(end/BEATS-1e-6)*BEATS}:null;
+}
 function click(time,accent){
   const o=ac.createOscillator(), g=ac.createGain();
   o.frequency.value=accent?1600:1000;
@@ -4323,39 +4335,44 @@ function startPlay(opt={}){
   // เผื่อเวลาเริ่ม ให้ track ที่เปิด Auto Tune ส่งเสียงล่วงหน้าได้เท่าดีเลย์ของมัน
   const lateOf=n=>n<=INSERTS?tuneLate(mixOf(n).tune,ac.sampleRate):0;
   const t0=ac.currentTime+.03+(opt.delay||0)+Math.max(0,...ed.tracks.map(t=>lateOf(t.n)));
-  const from=opt.fromAt?opt.fromAt(t0):ed.beat, loop=opt.loop, span=loop?(loop.b-from)*spb:Infinity;
+  // การอัดส่ง loop มาเอง ส่วนการเล่นปกติใช้ช่วงที่เลือกบนแถบเวลา
+  const loop='loop' in opt?opt.loop:playLoop();
+  let from=opt.fromAt?opt.fromAt(t0):ed.beat;
+  if(loop&&!opt.fromAt&&loop.a!==undefined&&(from<loop.a||from>=loop.b-1e-6))from=loop.a;
+  const back=loop?loop.a??from:from, first=loop?(loop.b-from)*spb:Infinity, len=loop?(loop.b-back)*spb:0;
   noiseRun(true);
   playing={from,t0,nodes,loop,clicks:new Set(),next:Math.ceil(from-1e-6)};
   chain(0);applyMix();
   const rows=[];
   for(const t of ed.tracks){
-    if(opt.silent?.has(t.n)||!parts(t).some(q=>bufOf(t,q)))continue;
+    if(opt.silent?.has(t.n)||!loop&&!parts(t).some(q=>bufOf(t,q)))continue;
     const gain=ac.createGain(), an=ac.createAnalyser(), list=[];
     gain.gain.value=t.mute?0:1;an.fftSize=1024;gain.connect(an).connect(chain(t.n<=INSERTS?t.n:0).input);
     rows.push({t,gain,list,late:lateOf(t.n)});
     nodes.set(t.n,{src:{stop(){list.forEach(x=>x.stop())},disconnect(){list.forEach(x=>x.disconnect())}},gain,an,data:new Float32Array(1024)});
   }
-  // ตั้งคิวเสียง 1 รอบ (ตอนอัดวนลูปจะเรียกซ้ำทุกรอบ)
-  const queue=base=>{
-    autoPass(from,base,spb,loop?loop.b:Infinity);
-    for(const {t,gain,list,late} of rows)for(const q of parts(t)){
-      const buf=bufOf(t,q);if(!buf)continue;
-      const offset=(from-q.start)*spb, dur=partDur(q,buf), skipped=Math.max(0,offset), wait=Math.max(0,-offset);
-      const len=Math.min(dur-skipped,span-wait);
-      if(skipped>=dur||len<=0)continue;
+  // ตั้งคิวเสียง 1 รอบ (เมื่อวนลูปจะเรียกซ้ำทุกรอบ อ่านคลิปล่าสุด จึงแก้ระหว่างเล่นได้)
+  const queue=(base,start)=>{
+    autoPass(start,base,spb,loop?loop.b:Infinity);
+    const span=loop?(loop.b-start)*spb:Infinity;
+    for(const {t,gain,list,late} of rows){const now=track(t.n)||t;for(const q of parts(now)){
+      const buf=bufOf(now,q);if(!buf)continue;
+      const offset=(start-q.start)*spb, dur=partDur(q,buf), skipped=Math.max(0,offset), wait=Math.max(0,-offset);
+      const length=Math.min(dur-skipped,span-wait);
+      if(skipped>=dur||length<=0)continue;
       const src=ac.createBufferSource();src.buffer=buf;
       const at=base+wait-late;
       fadeInto(ac,src,gain,q,dur,at,skipped);
-      src.start(at,(q.off||0)+skipped,len);list.push(src);
-    }
+      src.start(at,(q.off||0)+skipped,length);list.push(src);
+    }}
   };
-  queue(t0);
-  let passes=1;
+  queue(t0,from);
+  let next=t0+first;
   const tick=()=>{
-    while(loop&&t0+passes*span<ac.currentTime+.4)queue(t0+passes++*span);
+    while(loop&&next<ac.currentTime+.4){queue(next,back);next+=len}
     while(t0+(playing.next-from)*spb<ac.currentTime+.12){
-      const time=t0+(playing.next-from)*spb, beat=loop?from+(playing.next-from)%(loop.b-from):playing.next;
-      if(metroOn&&time>=ac.currentTime-.02)click(time,beat%BEATS===0);
+      const time=t0+(playing.next-from)*spb, beat=loopBeat(from,loop,playing.next);
+      if(metroOn&&time>=ac.currentTime-.02)click(time,Math.round(beat)%BEATS===0);
       playing.next++;
     }
   };
@@ -4388,9 +4405,15 @@ const instStart=t=>t.file?Math.max(0,t.parts?Math.min(...t.parts.map(q=>q.start-
 const rollStart=()=>instStart(track(trackRoll.n));
 function movePlayhead(){
   rollFollow();
-  const b=position();
-  $('playhead').style.transform='translateX('+b*px+'px)';
-  $('marker').style.transform='translateX('+b*px+'px)';
+  // เส้นแสดงตำแหน่งที่ "ได้ยิน" จริง (หักดีเลย์ของลำโพง/หูฟัง) และวางตรงพิกเซลให้คมแบบ FL
+  let b=position();
+  if(playing){
+    const late=Math.min(.5,ac.outputLatency||ac.baseLatency||0), run=Math.max(0,ac.currentTime-late-playing.t0)*ed.bpm/60;
+    b=loopBeat(playing.from,playing.loop,playing.from+run);
+  }
+  const dpr=devicePixelRatio||1, x=Math.round(b*px*dpr)/dpr;
+  $('playhead').style.transform='translateX('+x+'px)';
+  $('marker').style.transform='translateX('+x+'px)';
   $('time').textContent=clock(b*60/ed.bpm);
   $('pos').textContent=(Math.floor(b/BEATS)+1)+'.'+(Math.floor(b%BEATS)+1);
 }
@@ -4417,7 +4440,7 @@ function frame(){
   const last=playing.seen===undefined?undefined:playing.seen*px;
   if(last===undefined||last>=s.scrollLeft-2&&last<=s.scrollLeft+view){if(x>s.scrollLeft+view-8||x<s.scrollLeft)s.scrollLeft=x-16}
   playing.seen=x/px;
-  if(!rec&&position()>=songBars()*BEATS){stopPlay();ed.beat=0;movePlayhead();return}
+  if(!rec&&!playing.loop&&position()>=songBars()*BEATS){stopPlay();ed.beat=0;movePlayhead();return}
   playing.frame=requestAnimationFrame(frame);
 }
 // ed.mark = จุดที่เริ่มเล่นหรืออัด
@@ -4588,25 +4611,51 @@ showMagnet();
 
 // ลากเส้นขาว: เลื่อนอิสระ ลงล็อกเมื่อเข้าใกล้เส้นกริด (กด Alt ค้างเพื่อปิดการล็อก)
 function dragHead(el){
-  let resume=false, id=null;
+  let resume=false, id=null, hold=0, anchor=null, downX=0, moved=false, wasIn=false;
+  const beatAt=e=>{const s=$('scroll');return (s.scrollLeft+Math.max(0,e.clientX-s.getBoundingClientRect().left-112))/px};
+  const autoScroll=e=>{const s=$('scroll'), r=s.getBoundingClientRect();
+    if(e.clientX>r.right-24)s.scrollLeft+=16;else if(e.clientX<r.left+128)s.scrollLeft-=16};
   const move=e=>{
-    const s=$('scroll'), r=s.getBoundingClientRect();
-    if(e.clientX>r.right-24)s.scrollLeft+=16;else if(e.clientX<r.left+128)s.scrollLeft-=16;
-    let beat=(s.scrollLeft+Math.max(0,e.clientX-r.left-112))/px;
+    autoScroll(e);
+    let beat=beatAt(e);
     const line=Math.round(beat/gridStep())*gridStep();
     if(magnet&&!e.altKey&&Math.abs(line-beat)*px<=Math.min(7,gridStep()*px/4))beat=line;
     ed.beat=Math.min(beat,bars()*BEATS);movePlayhead();
   };
-  el.onpointerdown=e=>{
-    if(e.button||rec||id!==null)return;
-    e.preventDefault();getSelection().removeAllRanges();document.activeElement?.blur();id=e.pointerId;el.setPointerCapture(id);
-    resume=!!playing;stopPlay();move(e);
+  const barAt=e=>Math.floor(Math.min(beatAt(e),bars()*BEATS-.001)/BEATS)+1;
+  const pickRange=bar=>{const R=recRange();Object.assign(R,{a:Math.min(anchor,bar),b:Math.max(anchor,bar),sel:true,loop:true,punch:false});drawRecRange();quickUi()};
+  const startSelect=e=>{
+    const R=recRange();anchor=barAt(e);wasIn=!!R.sel&&R.loop&&anchor>=R.a&&anchor<=R.b;moved=false;
+    navigator.vibrate?.(20);if(!wasIn)pickRange(anchor);
   };
-  el.onpointermove=e=>{if(e.pointerId===id)move(e)};
+  const ruler=()=>el.parentElement?.id==='ruler';
+  el.onpointerdown=e=>{
+    const select=ruler()&&(e.ctrlKey||e.metaKey||e.button===2);
+    if(e.button&&!select||rec||id!==null)return;
+    e.preventDefault();getSelection().removeAllRanges();document.activeElement?.blur();id=e.pointerId;el.setPointerCapture(id);
+    resume=!!playing;stopPlay();anchor=null;downX=e.clientX;
+    if(select)return startSelect(e);
+    move(e);
+    if(ruler()){const at={clientX:e.clientX};hold=setTimeout(()=>startSelect(at),450)}
+  };
+  el.onpointermove=e=>{
+    if(e.pointerId!==id)return;
+    if(anchor===null){if(Math.abs(e.clientX-downX)>6)clearTimeout(hold);return move(e)}
+    autoScroll(e);const bar=barAt(e);if(bar!==anchor)moved=true;if(moved)pickRange(bar);
+  };
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
     if(e.pointerId!==id)return;
-    id=null;if(resume&&ed)playFromHere();
+    id=null;clearTimeout(hold);
+    if(anchor!==null&&ed){
+      const R=recRange();
+      // กดค้างในช่วงเดิมโดยไม่ลาก = ยกเลิกการเลือก
+      if(wasIn&&!moved){R.sel=false;say('ยกเลิกช่วงลูป: วนทั้งเพลง')}
+      else say('ลูปห้อง '+R.a+'–'+R.b);
+      anchor=null;drawRecRange();
+    }
+    if(resume&&ed)playFromHere();
   };
+  el.oncontextmenu=e=>{if(ruler())e.preventDefault()};
 }
 
 // ---------- อัดเสียง ----------
@@ -4736,8 +4785,8 @@ function toggleArm(i){
 const recRange=()=>ed.range??={loop:false,punch:false,a:1,b:4};
 function drawRecRange(){
   $('recRange')?.remove();
-  const r=ed?.range;if(!r||!(r.loop||r.punch))return;
-  const el=document.createElement('i');el.id='recRange';
+  const r=ed?.range;if(!r||!(r.punch||r.loop&&(r.sel||rec||armRec)))return;
+  const el=document.createElement('i');el.id='recRange';el.className=r.punch?'punch':'';
   el.style.left=(r.a-1)*BEATS*px+'px';el.style.width=(r.b-r.a+1)*BEATS*px+'px';$('ruler').lastChild.append(el);
 }
 
@@ -5006,14 +5055,16 @@ $('recDlg').onchange=e=>{
   // ลูปกับ Punch ใช้ช่วงเดียวกัน เปิดได้ทีละอย่าง
   if(id==='recPunch'&&R.punch)R.loop=false;else if(R.loop)R.punch=false;
   R.a=Math.max(1,Math.floor(+$('recA').value)||1);R.b=Math.max(R.a,Math.floor(+$('recB').value)||R.a);
+  if(id==='recA'||id==='recB')R.sel=true;
   showRecOpts();drawRecRange();quickUi();
+  if(playing&&!rec)restart(()=>{});
 };
 addEventListener('keydown',e=>{
   if(!ed||rec||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||document.querySelector('dialog[open]'))return;
   const R=recRange();
   if(e.code==='KeyP'){prefs.recCount=prefs.recCount?0:1;say(prefs.recCount?'นับก่อนอัด: เปิด':'นับก่อนอัด: ปิด')}
   else if(e.code==='KeyI'){prefs.recWait=!prefs.recWait;say(prefs.recWait?'รอเสียงเข้า: เปิด':'รอเสียงเข้า: ปิด')}
-  else if(e.code==='KeyL'){R.loop=!R.loop;if(R.loop)R.punch=false;drawRecRange();say(R.loop?'อัดวนลูป ห้อง '+R.a+'–'+R.b+': เปิด':'อัดวนลูป: ปิด')}
+  else if(e.code==='KeyL'){toggleLoop();drawRecRange()}
   else return;
   e.preventDefault();savePrefs();quickUi();
 },true);
@@ -5042,7 +5093,13 @@ function quickUi(){
 function quick(change){if(!ed)return;if(rec)return say('หยุดอัดก่อน');change();savePrefs();quickUi();drawRecRange()}
 $('qWait').onclick=()=>quick(()=>prefs.recWait=!prefs.recWait);
 $('qCount').onclick=()=>quick(()=>prefs.recCount=prefs.recCount?0:1);
-$('qLoop').onclick=()=>quick(()=>{const R=recRange();R.loop=!R.loop;if(R.loop){R.punch=false;say('ลูปห้อง '+R.a+'–'+R.b+' เปลี่ยนช่วงได้ที่ ▾')}});
+function toggleLoop(){
+  const R=recRange();
+  const flip=()=>{R.loop=!R.loop;if(R.loop)R.punch=false};
+  playing&&!rec?restart(flip):flip();
+  say(!R.loop?'ลูป: ปิด':R.sel?'ลูปห้อง '+R.a+'–'+R.b:'ลูปทั้งเพลง — กดค้างแถบเวลาแล้วลากเพื่อเลือกช่วง');
+}
+$('qLoop').onclick=()=>quick(toggleLoop);
 quickUi();
 
 // ---------- ฟังเสียงตัวเองตอนอัด ----------
@@ -6274,6 +6331,7 @@ async function applyInst(i,data,at){
 }
 function swapTrack(n){
   if(!playing)return;
+  if(playing.loop){if(!rec)restart(()=>{});return}
   const t=track(n), old=playing.nodes.get(n), buf=t.file&&bufOf(t,t);
   old?.src.stop();old?.src.disconnect();
   if(!buf){playing.nodes.delete(n);$('t'+n).querySelector('.meter i').style.height=0;return}
@@ -6818,6 +6876,13 @@ mode(false);render();
 #rack .pl-cell.body{border-left-color:var(--pc)}
 #rack .pl-cell.head{border-left-color:#fff}
 .rk-row .rk-head .rk-name{box-shadow:inset 5px 0 var(--pc,transparent)}
+/* ช่วงลูปบนแถบเวลา */
+#ruler #recRange{height:100%;background:color-mix(in srgb,var(--blue) 30%,transparent);border-top:6px solid var(--blue);border-inline:2px solid var(--blue)}
+#ruler #recRange.punch{background:#ff4d5e33;border-color:#ff4d5e}
+/* เส้นเล่นแบบ FL: เส้นบางคม ไม่มีแสงฟุ้ง หัวสามเหลี่ยมบนแถบเวลา */
+#playhead{width:2px;background:#3dff8b;box-shadow:none;will-change:transform}
+#playhead::before{content:none}
+#marker{left:-6.5px;border-width:11px 7px 0;border-top-color:#5cff9d;filter:drop-shadow(0 1px 1px #000a);will-change:transform}
 </style>
 <script>
 $('mstQuick').onclick=()=>ed&&masterMenu();
